@@ -1,0 +1,129 @@
+import socket
+
+import pytest
+from requests import Response
+from requests.structures import CaseInsensitiveDict
+
+import web
+
+
+def answer(status=200, text="", **headers):
+    response = Response()
+    response.status_code = status
+    response._content = text.encode()
+    response.headers = CaseInsensitiveDict({"content-type": "text/html", **headers})
+    return response
+
+
+@pytest.fixture
+def internet(monkeypatch):
+    """A small pretend internet: address -> answer. Remembers what was opened."""
+    pages, opened = {}, []
+
+    def download(url):
+        web.check_address(url)
+        opened.append(url)
+        if url not in pages:
+            return answer(404)
+        return pages[url]
+    monkeypatch.setattr(web, "download", download)
+    monkeypatch.setattr(socket, "getaddrinfo", lambda host, port: [
+        (0, 0, 0, "", ("192.168.1.1" if host == "router.example" else "93.184.215.14", 0))])
+    web.robots.cache_clear()
+    return pages, opened
+
+
+def test_robots_is_read_first_and_obeyed(internet):
+    pages, opened = internet
+    pages["https://a.example/robots.txt"] = answer(text="User-agent: *\nDisallow: /private")
+    pages["https://a.example/"] = answer(text="hello")
+    assert web.get_page("https://a.example/").text == "hello"
+    assert opened == ["https://a.example/robots.txt", "https://a.example/"]
+    with pytest.raises(PermissionError, match="does not allow"):
+        web.get_page("https://a.example/private/team")
+    assert opened[-1] == "https://a.example/", "the page itself was never opened"
+
+
+def test_a_site_with_broken_robots_is_left_alone(internet):
+    pages, opened = internet
+    pages["https://a.example/robots.txt"] = answer(503)
+    with pytest.raises(OSError):
+        web.get_page("https://a.example/")
+    assert opened == ["https://a.example/robots.txt"]
+
+
+def test_the_rules_of_the_new_site_count_after_a_redirect(internet):
+    pages, _ = internet
+    pages["https://a.example/"] = answer(301, location="https://b.example/home")
+    pages["https://b.example/robots.txt"] = answer(text="User-agent: *\nDisallow: /")
+    pages["https://b.example/home"] = answer(text="secret")
+    with pytest.raises(PermissionError):
+        web.get_page("https://a.example/")
+
+
+def test_a_redirect_loop_ends(internet):
+    pages, _ = internet
+    pages["https://a.example/"] = answer(302, location="/")
+    with pytest.raises(ValueError, match="too many"):
+        web.get_page("https://a.example/")
+
+
+@pytest.mark.parametrize("url", [
+    "http://router.example/", "file:///etc/passwd", "http://a.example:8080/", "ftp://a.example/"])
+def test_only_public_websites_are_opened(internet, url):
+    with pytest.raises(PermissionError):
+        web.get_page(url)
+    assert internet[1] == []
+
+
+def test_a_redirect_to_the_home_network_is_refused(internet):
+    pages, opened = internet
+    pages["https://a.example/"] = answer(302, location="http://router.example/")
+    with pytest.raises(PermissionError, match="public"):
+        web.get_page("https://a.example/")
+    assert "http://router.example/" not in opened
+
+
+def test_files_are_not_pages(internet):
+    internet[0]["https://a.example/menu"] = answer(**{"content-type": "application/pdf"})
+    with pytest.raises(ValueError, match="not a web page"):
+        web.get_page("https://a.example/menu")
+
+
+def test_long_pauses_and_crawl_delay(internet, monkeypatch):
+    waited = []
+    monkeypatch.setattr(web.time, "sleep", waited.append)
+    pages, _ = internet
+    pages["https://a.example/robots.txt"] = answer(text="User-agent: *\nCrawl-delay: 10")
+    pages["https://a.example/"] = answer(text="hello")
+    web.get_page("https://a.example/")
+    assert waited == [10 - web.PAUSE]
+    pages["https://b.example/robots.txt"] = answer(text="User-agent: *\nCrawl-delay: 600")
+    with pytest.raises(PermissionError, match="long"):
+        web.get_page("https://b.example/")
+
+
+class Stream:
+    """A server that never stops sending."""
+    is_redirect = False
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        pass
+
+    def iter_content(self, size):
+        while True:
+            yield b"x" * size
+
+
+def test_endless_pages_are_cut_off_and_visits_are_spaced(monkeypatch):
+    waited = []
+    monkeypatch.setattr(web, "check_address", lambda url: None)
+    monkeypatch.setattr(web.time, "sleep", waited.append)
+    monkeypatch.setattr(web.requests.Session, "get", lambda self, url, **options: Stream())
+    for _ in range(2):
+        with pytest.raises(ValueError, match="too big"):
+            web.download("https://endless.example/")
+    assert len(waited) == 1 and 1 < waited[0] <= web.PAUSE

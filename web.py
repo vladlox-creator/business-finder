@@ -1,0 +1,117 @@
+"""Download pages politely and safely: every request of this program goes through here."""
+import functools
+import ipaddress
+import socket
+import threading
+import time
+from urllib.parse import urljoin, urlsplit
+
+import requests
+from protego import Protego
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+BOT_NAME = "business-finder"
+USER_AGENT = f"{BOT_NAME}/1.0 (portfolio project)"
+PAUSE = 2  # seconds between two pages of one website
+LONGEST_PAUSE = 30  # a site that asks for more is skipped
+MAX_BYTES = 3_000_000
+MAX_SECONDS = 30
+
+# The two OpenStreetMap services get a second chance when they are busy. Small websites don't:
+# if one does not answer, it is better to leave it alone.
+api = requests.Session()
+api.headers["User-Agent"] = USER_AGENT
+api.mount("https://", HTTPAdapter(max_retries=Retry(
+    total=4, backoff_factor=5, status_forcelist=[429, 502, 503, 504], allowed_methods=["GET", "POST"],
+    retry_after_max=90)))
+
+last_visit: dict[str, float] = {}  # website -> when we last asked it for something
+own = threading.local()
+
+
+def session():
+    """Give every thread its own session, because one session is not made for several threads."""
+    if not hasattr(own, "session"):
+        own.session = requests.Session()
+        own.session.headers["User-Agent"] = USER_AGENT
+    return own.session
+
+
+def check_address(url):
+    """Allow only normal public websites.
+
+    Anyone can write any link on the map, also http://192.168.1.1 or http://localhost, and a
+    program must not open those on your own network. (The name is looked up once here and once by the
+    download, so a very determined attacker could still answer differently the second time.)
+    """
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise PermissionError("not a web address")
+    if parts.port not in (None, 80, 443):
+        raise PermissionError("not a normal website port")
+    for *_, address in socket.getaddrinfo(parts.hostname, None):
+        if not ipaddress.ip_address(address[0]).is_global:
+            raise PermissionError("not a public website")
+
+
+def download(url):
+    """Get one address, without following redirects, and stop if it is too big or too slow."""
+    check_address(url)
+    site = "{0.scheme}://{0.netloc}".format(urlsplit(url))
+    if site in last_visit:
+        time.sleep(max(0, last_visit[site] + PAUSE - time.monotonic()))
+    end = time.monotonic() + MAX_SECONDS
+    try:
+        with session().get(url, timeout=15, stream=True, allow_redirects=False) as response:
+            body = b""
+            for part in response.iter_content(50_000):
+                body += part
+                if len(body) > MAX_BYTES or time.monotonic() > end:
+                    raise ValueError("the page is too big or too slow")
+    finally:
+        last_visit[site] = time.monotonic()
+    response._content = body
+    return response
+
+
+def follow(url, check):
+    """Get a page and up to 5 redirects. check() sees every address before it is opened."""
+    for _ in range(6):
+        check(url)
+        response = download(url)
+        if not response.is_redirect:
+            response.url = url
+            return response
+        url = urljoin(url, response.headers["location"])
+    raise ValueError("too many redirects")
+
+
+@functools.lru_cache(maxsize=10_000)
+def robots(site):
+    """Read the rules a website has for programs. No robots.txt means everything is allowed."""
+    response = follow(f"{site}/robots.txt", lambda url: None)
+    if 400 <= response.status_code < 500:
+        return Protego.parse("")
+    response.raise_for_status()
+    return Protego.parse(response.text)
+
+
+def check_robots(url):
+    check_address(url)
+    rules = robots("{0.scheme}://{0.netloc}".format(urlsplit(url)))
+    if not rules.can_fetch(url, BOT_NAME):
+        raise PermissionError("robots.txt does not allow this page")
+    delay = rules.crawl_delay(BOT_NAME) or 0
+    if delay > LONGEST_PAUSE:
+        raise PermissionError("robots.txt asks for very long pauses")
+    time.sleep(max(0, delay - PAUSE))
+
+
+def get_page(url):
+    """Download a page of a business website, only if its robots.txt allows it."""
+    response = follow(url, check_robots)
+    response.raise_for_status()
+    if "html" not in response.headers.get("content-type", "html"):
+        raise ValueError("not a web page")
+    return response

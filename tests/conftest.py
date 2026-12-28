@@ -1,0 +1,29 @@
+import socket
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parents[1]))  # the modules live one folder up
+
+
+@pytest.fixture
+def place():
+    """Make a row, change only what the test needs."""
+    def make(**changes):
+        return {"id": "node/1", "name": "Smile Dental", "address": "Main Street 1", "postcode": "10115",
+                "city": "Berlin", "phone": "+49 30 123456", "email": "", "email_from": "",
+                "website": "https://smile.example", "map_email": "", "opening_hours": "Mo-Fr 09:00-18:00",
+                "latitude": 52.5, "longitude": 13.4, "map_link": "https://www.openstreetmap.org/node/1",
+                "note": "", **changes}
+    return make
+
+
+@pytest.fixture(autouse=True)
+def no_internet(monkeypatch):
+    """A test that forgets to replace the network fails instead of visiting real sites."""
+    def refuse(*args, **kwargs):
+        raise AssertionError(f"a test tried to use the internet: {args[:2]}")
+    monkeypatch.setattr(socket, "getaddrinfo", refuse)
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr("time.sleep", lambda seconds: None)
