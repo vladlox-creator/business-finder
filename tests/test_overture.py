@@ -68,7 +68,7 @@ def test_a_wrong_point_on_the_map_does_not_make_two_businesses(place):
 
 def test_other_businesses_stay_apart(place):
     here = place(phone="", website="https://facebook.com/smile")
-    far = overture_place(id="far", latitude=52.6, websites=["other.example"])
+    far = overture_place(id="far", latitude=52.6, address="Hill Road 5", websites=["other.example"])
     social = overture_place(id="social", phones=[], websites=["facebook.com/other"])
     nearly_same = overture_place(id="again", websites=[], phones=["+254 30 123456"])
     assert len(merge([here], [overture_place(), far, social, nearly_same])) == 4
