@@ -61,6 +61,11 @@ def test_both_sources_become_one_list(place):
     assert here["website"] == ""
 
 
+def test_a_wrong_point_on_the_map_does_not_make_two_businesses(place):
+    here = place(phone="030 123456", address="Ringstraße 37")
+    assert len(merge([here], [overture_place(phones=["+49 30 123456"], address="Ringstraße 37", latitude=52.6)])) == 1
+
+
 def test_other_businesses_stay_apart(place):
     here = place(phone="", website="https://facebook.com/smile")
     far = overture_place(id="far", latitude=52.6, websites=["other.example"])

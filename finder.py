@@ -58,7 +58,7 @@ def add_emails(db, places, visit_websites=True):
     websites = dict.fromkeys(place["website"] for place in missing if place["website"])
     new = [website for website in websites if website not in known]
     if visit_websites and new:
-        print(f"Looking for emails on {len(new)} websites, this takes about {len(new) // 90 + 1} minutes. "
+        print(f"Looking for emails on {len(new)} websites, this takes about {len(new) // 90 + 1} min. "
               "You can stop with Ctrl+C and continue later.")
         for number, (website, email, note) in enumerate(visit_all(new), start=1):
             save_website(db, website, email, note)  # at once, so stopping loses nothing

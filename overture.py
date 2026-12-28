@@ -108,8 +108,8 @@ def keys(place):
 def merge(places, more):
     """Add the new businesses. If one is already there, only fill its empty cells and name both sources.
 
-    The same business means the same phone or website, less than 300 meters apart. (The same name is
-    checked for all sources later.)
+    The same business means the same phone or website, and the same address or less than 300 meters apart.
+    (The same name is checked for all sources later.)
     """
     known: dict[str, list[dict]] = {}
     result = [dict(place) for place in places]
@@ -117,7 +117,8 @@ def merge(places, more):
         for key in keys(place):
             known.setdefault(key, []).append(place)
     for place in more:
-        same = next((other for key in keys(place) for other in known.get(key, []) if meters(place, other) < 300), None)
+        same = next((other for key in keys(place) for other in known.get(key, []) if meters(place, other) < 300
+                     or place["address"].casefold() == other["address"].casefold() != ""), None)
         if same:
             fill(same, place)
         else:
