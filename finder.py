@@ -149,7 +149,8 @@ def main():
 
     for place in unique:
         place["source"] = "OpenStreetMap contributors, ODbL"
-    summary = summarize(f"{kind.capitalize()}: {city['full_name']}", unique)
+    country = city["full_name"].split(", ")[-1]
+    summary = summarize(f"{kind.capitalize()} in {city['name']}, {country}", unique)
     folder = Path("results")
     folder.mkdir(exist_ok=True)
     name = folder / f"{simple(city['name'])}-{kind}".replace(" ", "-")

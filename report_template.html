@@ -143,7 +143,7 @@ function show() {
     add(row, "td", place.phone).dataset.name = "Phone";
     const email = add(row, "td");
     email.dataset.name = "Email";
-    if (place.email) addLink(email, place.email, `mailto:${encodeURIComponent(place.email)}`);
+    if (place.email) addLink(email, place.email, `mailto:${place.email}`);
     else email.replaceChildren();
     const links = add(row, "td");
     if (place.website) { addLink(links, "Website", place.website, `Website of ${place.name}`); links.append(" "); }

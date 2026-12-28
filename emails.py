@@ -153,7 +153,7 @@ def visit(website):
         found = choose_email(emails, domains)
     if found:
         return found, ""
-    return "", "only personal or foreign addresses" if emails else "no email on the website"
+    return "", "only addresses of people or other companies" if emails else "no email on the website"
 
 
 def visit_all(websites):

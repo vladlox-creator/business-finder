@@ -106,7 +106,7 @@ def test_every_empty_result_has_a_reason(sites):
     assert visit("https://down.example/") == ("", "the website did not answer")
     assert visit("https://closed.example/") == ("", "the website answered with error 403")
     assert visit("https://odd.example/") == ("", "the page cannot be read: too deep")
-    assert visit("https://person.example/") == ("", "only personal or foreign addresses")
+    assert visit("https://person.example/") == ("", "only addresses of people or other companies")
     assert visit("https://empty.example/") == ("", "no email on the website")
     before = len(opened)
     assert visit("https://www.facebook.com/cafe")[1] == "the link is a social network or a directory"
