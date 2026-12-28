@@ -19,7 +19,7 @@ SURE = 0.7  # Overture says from 0 to 1 how sure it is that a place exists
 # What you type -> how Overture calls it
 CATEGORIES = {
     "bakery": ["bakery"], "bar": ["bar"], "beauty salon": ["beauty_salon"], "bicycle shop": ["bike_store"],
-    "bookshop": ["bookstore"], "cafe": ["cafe", "coffee_shop"], "car dealer": ["car_dealer"],
+    "bookshop": ["bookstore"], "cafe": ["cafe", "coffee_shop"], "car dealer": ["auto_dealer", "used_auto_dealer"],
     "car repair": ["automotive_repair"], "clothes shop": ["clothing_store", "fashion_boutique"],
     "dentist": ["dental_clinic"], "doctor": ["doctors_office"], "driving school": ["driving_school"],
     "electrician": ["electrician"], "estate agent": ["real_estate_agent"], "florist": ["florist"], "gym": ["gym"],
