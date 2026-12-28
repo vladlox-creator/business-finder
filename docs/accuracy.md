@@ -16,10 +16,21 @@ On 28 December 2026, I took 50 random businesses that have a website: 25 dentist
 - **Found 25 of 31:** six websites show an address of the business that the program did not take. Four don't look like a business address to it, for example `beacon@` and `jostea@`. One is on another domain, and one appears only in a browser
 - **Chains:** 4 of the 30 are the address of the head office, not of the one cafe
 
+## The second source, `--overture`
+
+I also took 48 random dentists that only Overture knows, 12 each in Nairobi, São Paulo, Belgrade and Berlin:
+
+- **27 have a website.** 20 opened, and all 20 belong to the right business. 18 of them show the same phone number
+- 3 website addresses no longer exist, and 4 did not let the program in
+- **21 have no website,** so they could not be checked this way
+
+So most entries are real, but some are old. That's why this source is optional.
+
 ## Other things to know
 
 - 3 of the 50 links on the map were out of date or wrong
 - One "cafe" is really a ramen restaurant. The kind of business is what people wrote on the map
+- Later the program also learned the tag `shop=coffee`, so the example list for Bristol has 448 cafes, a few more than on the day of the check
 - Two postcodes differ in the last letters
 - The check found a mistake: `twodaycoffee@gmail.com` was refused. The table shows the result after that fix, so it is a little better than a completely new sample would be
 
