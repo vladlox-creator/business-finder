@@ -28,7 +28,8 @@ ROLES = {"accueil", "anfrage", "anmeldung", "bar", "book", "booking", "bookings"
          "reservierung", "restaurant", "rezeption", "sales", "salon", "service", "shop", "store", "studio",
          "support", "team", "termin", "termine", "verwaltung", "willkommen", "zentrale"}
 # ...or contain one of these, because people write them together: zahnarztpraxis-mitte@
-ROLE_PARTS = ("praxis", "zahn", "dental", "dentist", "kontakt", "contact", "enquir", "reserv", "booking", "buero")
+ROLE_PARTS = ("praxis", "zahn", "dental", "dentist", "kontakt", "contact", "enquir", "reserv", "booking", "buero",
+              "bakery", "cafe", "catering", "clinic", "coffee", "hotel", "kaffee", "restaurant", "salon")
 NOT_FOR_CUSTOMERS = {"abuse", "bewerbung", "career", "careers", "datenschutz", "dpo", "gdpr", "hr", "jobs", "karriere",
                      "noreply", "postmaster", "press", "presse", "privacy", "reply", "webmaster"}
 FREE_MAIL = re.compile(r"(aol|arcor|btinternet|email|freenet|gmail|gmx|googlemail|hotmail|icloud|live|mail|me|msn"

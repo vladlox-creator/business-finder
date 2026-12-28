@@ -7,13 +7,13 @@ from emails import choose_email, is_business_email, main_domain, map_email, read
 
 @pytest.mark.parametrize("email", [
     "info@a.de", "Kontakt@a.de", "praxis.mueller@gmx.de", "zahnarztpraxis-mitte@a.de", "hello@a.com",
-    "office.berlin@a.de", "bookings2@a.co.uk", "info-mitte@a.de"])
+    "office.berlin@a.de", "bookings2@a.co.uk", "info-mitte@a.de", "twodaycoffee@gmail.com"])
 def test_addresses_of_a_business(email):
     assert is_business_email(email)
 
 
 @pytest.mark.parametrize("email", [
-    "anna.schmidt@a.de", "a.schmidt@a.de", "schmidt@a.de", "barbara@a.de", "maria.shopova@a.com",
+    "anna.schmidt@a.de", "a.schmidt@a.de", "schmidt@a.de", "barbara@a.de", "maria.shopova@a.com", "bishop@a.com",
     "noreply@a.de", "no-reply@a.de", "datenschutz@a.de", "jobs@a.de", "webmaster@a.de"])
 def test_addresses_of_people_and_machines(email):
     assert not is_business_email(email)
