@@ -22,11 +22,10 @@ EMAIL = re.compile(r"(?<![\w.+-])[a-z0-9][\w.+-]*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-
 # The first part of the address must have one of these words...
 ROLES = {"accueil", "anfrage", "anmeldung", "bar", "book", "booking", "bookings", "buchung", "bureau", "cafe",
          "clinic", "contact", "contacto", "email", "empfang", "enquiries", "enquiry", "events", "general", "hallo",
-         "hello",
-         "help", "hi", "hola", "hotel", "info", "infos", "inquiries", "inquiry", "kanzlei", "klinik", "kontakt",
-         "laden", "mail", "office", "order", "orders", "post", "reception", "reservation", "reservations",
-         "reservierung", "restaurant", "rezeption", "sales", "salon", "service", "shop", "store", "studio",
-         "support", "team", "termin", "termine", "verwaltung", "willkommen", "zentrale"}
+         "hello", "help", "hi", "hola", "hotel", "info", "infos", "inquiries", "inquiry", "kanzlei", "klinik",
+         "kontakt", "laden", "mail", "office", "order", "orders", "post", "reception", "reservation",
+         "reservations", "reservierung", "restaurant", "rezeption", "sales", "salon", "service", "shop", "store",
+         "studio", "support", "team", "termin", "termine", "verwaltung", "willkommen", "zentrale"}
 # ...or contain one of these, because people write them together: zahnarztpraxis-mitte@
 ROLE_PARTS = ("praxis", "zahn", "dental", "dentist", "kontakt", "contact", "enquir", "reserv", "booking", "buero",
               "bakery", "cafe", "catering", "clinic", "coffee", "hotel", "kaffee", "restaurant", "salon")
