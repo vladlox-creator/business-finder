@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Businesses</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f4f5f7; --surface: #ffffff; --line: #dcdfe4;
+  --text: #191919; --muted: #5c5f66; --bar: #257de0; --link: #0b5cad;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #101113; --surface: #191919; --line: #34363a;
+    --text: #efefef; --muted: #a6a8ad; --bar: #338ced; --link: #7db7f5;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1160px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { margin: 0; font-size: 1.9rem; line-height: 1.2; }
+h2 { margin: 0 0 4px; font-size: 1.15rem; }
+p { margin: 0; }
+.muted { color: var(--muted); font-size: .9rem; }
+.tiles { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 24px 0; }
+.tiles dt { color: var(--muted); font-size: .9rem; }
+.tiles dd { margin: 0; font-size: 1.7rem; font-weight: 650; line-height: 1.25; }
+.panels { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+.bars { list-style: none; margin: 14px 0 0; padding: 0; }
+.bars .row { display: grid; grid-template-columns: 8.5em 1fr; gap: 10px; align-items: center; min-height: 30px; }
+.track { display: flex; align-items: center; gap: 8px; }
+.bar { height: 16px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--bar); }
+.count { font-size: .9rem; font-variant-numeric: tabular-nums; }
+.plain { width: 100%; margin-top: 12px; border-collapse: collapse; }
+.plain th, .plain td { padding: 6px 0; border-top: 1px solid var(--line); text-align: left; font-weight: 400; }
+.plain .number { text-align: right; font-variant-numeric: tabular-nums; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; margin: 32px 0 12px; }
+.filters label { font-size: .9rem; }
+.filters input[type=search], .filters select { display: block; min-height: 40px; padding: 6px 10px; border: 1px solid var(--muted); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; }
+.filters input[type=search] { width: min(320px, 80vw); }
+.check { display: flex; gap: 8px; align-items: center; min-height: 40px; }
+.check input { width: 18px; height: 18px; }
+.scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.scroll table { width: 100%; min-width: 860px; border-collapse: collapse; }
+.scroll th, .scroll td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.scroll th { color: var(--muted); font-size: .85rem; font-weight: 600; white-space: nowrap; }
+.scroll td { font-size: .93rem; overflow-wrap: anywhere; }
+.scroll td:nth-child(1) { width: 26%; }
+.scroll td:nth-child(5) { white-space: nowrap; }
+a { color: var(--link); }
+.foot { margin-top: 24px; }
+.more { min-height: 44px; margin-top: 14px; padding: 8px 18px; border: 1px solid var(--muted); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
+[hidden] { display: none !important; }
+@media (max-width: 760px) {
+  .panels { grid-template-columns: 1fr; }
+  /* on a phone every job becomes a card */
+  .scroll table { min-width: 0; }
+  .scroll table, .scroll tbody, .scroll tr, .scroll td { display: block; }
+  .scroll thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .scroll tr { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .scroll td, .scroll td:nth-child(n) { width: auto; padding: 1px 0; border: 0; white-space: normal; }
+  .scroll td:empty { display: none; }
+  .scroll td[data-name]::before { content: attr(data-name) ": "; color: var(--muted); }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Businesses</h1>
+  <p class="muted">Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Open Database License. Emails come from the map or from the websites of the businesses.</p>
+  <dl class="tiles" id="tiles"></dl>
+  <div class="panels">
+    <section class="panel">
+      <h2>How complete the list is</h2>
+      <p class="muted">Share of businesses that have each detail.</p>
+      <ul class="bars" id="filled"></ul>
+    </section>
+    <section class="panel" id="reasons-panel">
+      <h2>Why some have no email</h2>
+      <table class="plain"><thead><tr><th scope="col">Reason</th><th scope="col" class="number">Businesses</th></tr></thead><tbody id="reasons"></tbody></table>
+    </section>
+  </div>
+  <form class="filters" id="filters">
+    <label>Search <input type="search" id="search" placeholder="Name, street or postcode"></label>
+    <label class="check"><input type="checkbox" id="email"> Has an email</label>
+    <label class="check"><input type="checkbox" id="phone"> Has a phone</label>
+    <label class="check"><input type="checkbox" id="website"> Has a website</label>
+  </form>
+  <p class="muted" id="found" role="status"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Businesses">
+    <table>
+      <thead><tr><th scope="col">Business</th><th scope="col">Address</th><th scope="col">Phone</th><th scope="col">Email</th><th scope="col">Links</th></tr></thead>
+      <tbody id="places"></tbody>
+    </table>
+  </div>
+  <button class="more" id="more" type="button">Show more</button>
+</main>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>
+"use strict";
+const { summary, places } = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const PAGE = 50;
+let limit = PAGE;
+
+// Text from the map is only ever added as text, never as HTML
+function add(parent, tag, text, className) {
+  const element = parent.appendChild(document.createElement(tag));
+  if (text !== undefined) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+const number = value => value.toLocaleString("en-US");
+
+function addLink(parent, text, address, label) {
+  const link = add(parent, "a", text);
+  if (/^(https?:\/\/|mailto:)/i.test(address)) link.href = address;
+  if (label) link.setAttribute("aria-label", label);
+}
+
+function matches(place) {
+  const words = $("search").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const text = `${place.name} ${place.address} ${place.postcode} ${place.city} ${place.email}`.toLowerCase();
+  return words.every(word => text.includes(word))
+    && ["email", "phone", "website"].every(detail => !$(detail).checked || place[detail]);
+}
+
+function show() {
+  const found = places.filter(matches);
+  $("found").textContent = found.length
+    ? `${number(found.length)} of ${number(places.length)} businesses`
+    : "No businesses match these filters";
+  $("places").replaceChildren();
+  for (const place of found.slice(0, limit)) {
+    const row = add($("places"), "tr");
+    add(add(row, "td"), "strong", place.name);
+    add(row, "td", [place.address, `${place.postcode} ${place.city}`.trim()].filter(Boolean).join(", ")).dataset.name = "Address";
+    add(row, "td", place.phone).dataset.name = "Phone";
+    const email = add(row, "td");
+    email.dataset.name = "Email";
+    if (place.email) addLink(email, place.email, `mailto:${encodeURIComponent(place.email)}`);
+    else email.replaceChildren();
+    const links = add(row, "td");
+    if (place.website) { addLink(links, "Website", place.website, `Website of ${place.name}`); links.append(" "); }
+    addLink(links, "Map", place.map_link, `${place.name} on the map`);
+  }
+  $("more").hidden = found.length <= limit;
+}
+function update() { limit = PAGE; show(); }
+
+document.title = summary.title;
+$("title").textContent = summary.title;
+for (const [name, value] of [["Businesses", summary.businesses], ...summary.filled.filter(([name]) => ["Phone", "Website", "Email"].includes(name))]) {
+  const tile = add($("tiles"), "div");
+  add(tile, "dt", name === "Businesses" ? name : `With ${name === "Email" ? "an" : "a"} ${name.toLowerCase()}`);
+  add(tile, "dd", number(value));
+}
+for (const [name, count] of summary.filled) {
+  const row = add($("filled"), "li", undefined, "row");
+  add(row, "span", name, "name");
+  const track = add(row, "span", undefined, "track");
+  const share = summary.businesses ? count / summary.businesses : 0;
+  add(track, "span", undefined, "bar").style.width = `calc((100% - 3.5em) * ${share})`;
+  add(track, "span", `${Math.round(share * 100)}%`, "count");
+}
+for (const [reason, count] of summary.reasons) {
+  const row = add($("reasons"), "tr");
+  add(row, "th", reason).scope = "row";
+  add(row, "td", number(count), "number");
+}
+$("reasons-panel").hidden = !summary.reasons.length;
+$("filters").addEventListener("input", update);
+$("filters").addEventListener("submit", event => event.preventDefault());
+$("more").addEventListener("click", () => { limit += PAGE; show(); });
+show();
+</script>
+</body>
+</html>

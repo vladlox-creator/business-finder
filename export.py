@@ -1,0 +1,84 @@
+"""Save the businesses as an Excel file, a CSV file and a web page."""
+import csv
+import json
+import re
+from pathlib import Path
+
+from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+from openpyxl.styles import Font
+
+FIELDS = ["name", "address", "postcode", "city", "phone", "email", "website", "opening_hours",
+          "email_from", "note", "latitude", "longitude", "map_link", "source"]
+WIDTHS = {"name": 40, "address": 32, "phone": 24, "email": 34, "website": 40, "opening_hours": 30, "note": 34,
+          "map_link": 46, "source": 34}
+TEMPLATE = Path(__file__).with_name("report_template.html")
+
+
+def csv_safe(value):
+    """Put ' before = + - @ so Excel shows the text instead of running a formula.
+
+    Also after ";", because Excel splits cells there in some countries. A plain phone number like
+    +49 30 123 stays as it is: it cannot do anything, and other programs need the real number.
+    """
+    if isinstance(value, str) and not re.fullmatch(r"\+\d[\d ()/.,+-]*", value):
+        return re.sub(r"(^|;\s*)(?=[=+\-@\t\r])", r"\1'", value)
+    return value
+
+
+def save_csv(places, path):
+    # utf-8-sig tells Excel that the file is UTF-8
+    with open(path, "w", newline="", encoding="utf-8-sig") as file:
+        writer = csv.DictWriter(file, FIELDS, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows({key: csv_safe(value) for key, value in place.items()} for place in places)
+
+
+def add_table(sheet, header, rows):
+    """Write rows of plain values. Text is always saved as text, never as a formula."""
+    sheet.append(header)
+    for number, row in enumerate(rows, start=2):
+        for column, value in enumerate(row, start=1):
+            if isinstance(value, str):
+                value = ILLEGAL_CHARACTERS_RE.sub("", value)[:32_000]  # Excel allows no longer texts
+            cell = sheet.cell(number, column, value)
+            cell.font = Font(name="Arial", size=10)
+            if isinstance(value, str):
+                cell.data_type = "s"
+                if re.match(r"https?://", value) and len(value) < 2_000:
+                    cell.hyperlink = value
+                    cell.font = Font(name="Arial", size=10, color="0563C1", underline="single")
+    for cell in sheet[1]:
+        cell.font = Font(name="Arial", size=10, bold=True)
+    sheet.freeze_panes = "A2"  # the header stays visible
+
+
+def save_excel(places, summary, path):
+    book = Workbook()
+    sheet = book.active
+    sheet.title = "Businesses"
+    add_table(sheet, FIELDS, [[place[field] for field in FIELDS] for place in places])
+    for cell in sheet[1]:
+        sheet.column_dimensions[cell.column_letter].width = WIDTHS.get(cell.value, 13)
+    sheet.auto_filter.ref = sheet.dimensions
+
+    sheet = book.create_sheet("Summary")
+    add_table(sheet, ["What", "Name", "Number"],
+              [["Search", summary["title"], summary["businesses"]]]
+              + [["With", name, count] for name, count in summary["filled"]]
+              + [["No email because", reason, count] for reason, count in summary["reasons"]]
+              + [["Data from", "OpenStreetMap contributors, https://www.openstreetmap.org/copyright", None],
+                 ["License", "Open Database License (ODbL)", None]])
+    for letter, width in zip("ABC", (18, 60, 12)):
+        sheet.column_dimensions[letter].width = width
+    book.save(path)
+
+
+def save_html(places, summary, path):
+    """One file that works without the internet. The page builds itself from the data inside."""
+    shown = ["name", "address", "postcode", "city", "phone", "email", "website", "map_link"]
+    data = {"summary": summary, "places": [{key: place[key] for key in shown} for place in places]}
+    # "<" could end the script block early, so a name like "</script>" would break the page
+    text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+    page = TEMPLATE.read_text(encoding="utf-8").replace("{{DATA}}", text)
+    Path(path).write_text(page, encoding="utf-8")
