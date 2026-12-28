@@ -122,3 +122,10 @@ def test_many_websites_and_one_visitor_per_chain(sites):
     assert results == {"https://a.example/": "info@a.example", "https://chain.example/1": "mitte.info@chain.example",
                        "https://chain.example/2": "", "https://b.example/": ""}
     assert list(visit_all([])) == []
+
+
+@pytest.mark.parametrize("link", [
+    '<a href="/kontakti">Контакти</a>', '<a href="/p7">お問い合わせ</a>', '<a href="/fale">Contato</a>',
+    '<a href="/%D0%BA%D0%BE%D0%BD%D1%82%D0%B0%D0%BA%D1%82">...</a>', '<a href="/iletisim">Bize ulaşın</a>'])
+def test_contact_pages_in_other_languages(link):
+    assert len(emails.read_page(link.encode(), "https://a.example/")[1]) == 1

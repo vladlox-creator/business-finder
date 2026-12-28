@@ -28,7 +28,8 @@ ROLES = {"accueil", "anfrage", "anmeldung", "bar", "book", "booking", "bookings"
          "studio", "support", "team", "termin", "termine", "verwaltung", "willkommen", "zentrale"}
 # ...or contain one of these, because people write them together: zahnarztpraxis-mitte@
 ROLE_PARTS = ("praxis", "zahn", "dental", "dentist", "kontakt", "contact", "enquir", "reserv", "booking", "buero",
-              "bakery", "cafe", "catering", "clinic", "coffee", "hotel", "kaffee", "restaurant", "salon")
+              "atendimento", "bakery", "cafe", "catering", "clinic", "coffee", "comercial", "dentar", "hotel", "kaffee",
+              "odonto", "ordinacij", "recepc", "restaurant", "salon", "stomat")
 NOT_FOR_CUSTOMERS = {"abuse", "bewerbung", "career", "careers", "datenschutz", "dpo", "gdpr", "hr", "jobs", "karriere",
                      "noreply", "postmaster", "press", "presse", "privacy", "reply", "webmaster"}
 FREE_MAIL = re.compile(r"(aol|arcor|btinternet|email|freenet|gmail|gmx|googlemail|hotmail|icloud|live|mail|me|msn"
@@ -39,7 +40,9 @@ NOT_OWN = re.compile(r"(^|\.)(booking\.com|booksy\.com|deliveroo\.\w+|doctolib\.
                      r"|linkedin\.com|linktr\.ee|opentable\.[\w.]+|thefork\.[\w.]+|tiktok\.com|treatwell\.[\w.]+"
                      r"|tripadvisor\.[\w.]+|twitter\.com|ubereats\.com|wa\.me|whatsapp\.com|x\.com|yell\.com|yelp\.[\w.]+"
                      r"|youtube\.com)$", re.I)
-CONTACT = ("kontakt", "contact", "impressum", "imprint", "legal")  # the best links first
+CONTACT = ("kontakt", "contact", "contat", "impressum", "imprint", "контакт", "связ", "問い合わせ", "联系", "聯絡",
+           "문의", "iletisim", "iletişim", "kapcsolat", "yhteys", "επικοιν", "اتصل", "צור קשר", "ติดต่อ", "lien-he",
+           "liên hệ", "hubungi", "legal", "会社概要", "about")  # the best links first
 
 
 def is_business_email(email):
@@ -106,7 +109,7 @@ def read_page(page, address):
         if href.lower().startswith("mailto:"):
             emails += EMAIL.findall(unquote(href[7:].split("?")[0]))
             continue
-        text = f"{link.get_text(' ')} {href}".lower()
+        text = f"{link.get_text(' ')} {unquote(href)}".lower()
         rank = next((number for number, word in enumerate(CONTACT) if word in text), None)
         if rank is None:
             continue
