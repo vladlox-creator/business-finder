@@ -110,6 +110,26 @@ def find_cities(name):
     return cities
 
 
+def border(where):
+    """Return the border of a city as rings of points (longitude, latitude). A city can have islands and holes."""
+    kind, _, rest = where.partition(":")
+    if kind == "around":
+        meters_around, latitude, longitude = map(float, rest.split(","))
+        north = meters_around / 111_000
+        east = north / math.cos(math.radians(latitude))
+        steps = [math.radians(degrees) for degrees in range(0, 361, 10)]
+        return [[(longitude + east * math.cos(step), latitude + north * math.sin(step)) for step in steps]]
+    number = int(rest)
+    letter, start = ("R", BORDERS["relation"]) if number >= BORDERS["relation"] else ("W", BORDERS["way"])
+    time.sleep(1)
+    response = api.get(NOMINATIM.replace("search", "lookup"), timeout=60, params={
+        "osm_ids": f"{letter}{number - start}", "format": "jsonv2", "polygon_geojson": 1, "polygon_threshold": 0.001})
+    response.raise_for_status()
+    shape = response.json()[0]["geojson"]
+    parts = shape["coordinates"] if shape["type"] == "MultiPolygon" else [shape["coordinates"]]
+    return [ring for part in parts for ring in part]
+
+
 def is_clear(cities, name):
     """Paris is clear, because the one in France is much better known. Springfield is not."""
     return len(cities) == 1 or cities[0]["full_name"] == name or cities[0]["known"] - cities[1]["known"] > 0.1
@@ -155,6 +175,17 @@ def clean_website(text):
     return url if "." in host and " " not in url else ""
 
 
+def fill(place, other):
+    """Copy the details that the first row does not have, and name the source if something was copied."""
+    copied = False
+    for field, value in other.items():
+        if value and not place[field]:
+            place[field] = value
+            copied = True
+    if copied and other["source"] not in place["source"]:
+        place["source"] += " + " + other["source"]
+
+
 def parse_place(element, city, country):
     """Turn one thing on the map into a row. Raise ValueError if it has no name."""
     tags = element["tags"]
@@ -180,4 +211,5 @@ def parse_place(element, city, country):
         "latitude": where["lat"],
         "longitude": where["lon"],
         "map_link": f"https://www.openstreetmap.org/{element['type']}/{element['id']}",
+        "source": "OpenStreetMap contributors, ODbL",
     }

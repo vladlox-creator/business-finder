@@ -41,7 +41,7 @@ def test_emails_come_from_the_map_the_memory_or_the_website(place, monkeypatch):
     assert [row["email"] for row in places] == ["praxis@map.example", "info@smile.example", "", "",
                                                 "info@smile.example"]
     assert [row["email_from"] for row in places] == ["map", "website", "", "", "website"]
-    assert [row["note"] for row in places] == ["", "", "no email", "no website on the map", ""]
+    assert [row["note"] for row in places] == ["", "", "no email", "no website known", ""]
     assert visited == ["https://smile.example", "https://b.example"]  # each website once
     add_emails(db, places)
     assert len(visited) == 2  # and not again in the next run
@@ -140,3 +140,18 @@ def test_wrong_input_gets_a_clear_answer(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(finder, "find_cities", busy)
     with pytest.raises(SystemExit, match="try again"):
         run(monkeypatch, "Berlin", "dentist")
+
+
+def test_a_problem_with_overture_does_not_stop_the_search(monkeypatch, tmp_path, capsys):
+    def broken(*args):
+        raise ValueError("Overture did not answer")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(finder, "find_cities", lambda name: [BERLIN])
+    monkeypatch.setattr(finder, "border", lambda where: [])
+    monkeypatch.setattr(finder.overture, "find_more", broken)
+    monkeypatch.setattr(finder, "find_places", lambda area, tags: [
+        {"type": "node", "id": 1, "lat": 52.5, "lon": 13.4, "tags": {"name": "A"}}])
+    run(monkeypatch, "Berlin", "dentist", "--overture")
+    assert "Going on without Overture" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        run(monkeypatch, "Berlin", "--tag", "shop=toys", "--overture")

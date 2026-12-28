@@ -1,0 +1,86 @@
+import pytest
+
+import places
+from overture import CATEGORIES, is_inside, make_row, merge, newest_release
+from places import KINDS, border
+
+SQUARE = [(0, 0), (10, 0), (10, 10), (0, 10), (0, 0)]
+LAKE = [(4, 4), (6, 4), (6, 6), (4, 6), (4, 4)]
+
+
+@pytest.mark.parametrize("east, north, inside", [(1, 1, True), (5, 5, False), (11, 5, False), (-1, 5, False)])
+def test_a_border_with_a_hole(east, north, inside):
+    assert is_inside(east, north, [SQUARE, LAKE]) is inside
+
+
+def test_a_city_without_a_border_is_a_circle():
+    [ring] = border("around:10000,44.8,20.46")
+    assert is_inside(20.46, 44.8, [ring])
+    assert is_inside(20.46, 44.88, [ring])
+    assert not is_inside(20.46, 44.95, [ring])
+
+
+@pytest.mark.parametrize("where, asked, shape, rings", [
+    ("area:3600000007", "R7", {"type": "Polygon", "coordinates": [SQUARE, LAKE]}, 2),
+    ("area:2400000007", "W7", {"type": "MultiPolygon", "coordinates": [[SQUARE, LAKE], [SQUARE]]}, 3)])
+def test_the_border_of_a_city(monkeypatch, where, asked, shape, rings):
+    class Answer:
+        def json(self):
+            return [{"geojson": shape}]
+
+        def raise_for_status(self):
+            pass
+
+    def get(url, params, timeout):
+        assert (url.rsplit("/")[-1], params["osm_ids"]) == ("lookup", asked)
+        return Answer()
+    monkeypatch.setattr(places.api, "get", get)
+    assert len(border(where)) == rings
+
+
+def overture_place(**changes):
+    fields = {"id": "abc", "name": "Smile  Dental", "address": "Main St. 1", "postcode": None, "town": None,
+              "phones": ["+254 30 123456"], "websites": ["smile.example"], "emails": ["info@smile.example"],
+              "longitude": 13.4001, "latitude": 52.5001, "company": "meta", "license": "CDLA-Permissive-2.0"}
+    return make_row(tuple({**fields, **changes}.values()), "Berlin")
+
+
+def test_a_row_from_overture():
+    row = overture_place()
+    assert (row["name"], row["city"], row["website"]) == ("Smile Dental", "Berlin", "https://smile.example")
+    assert row["source"] == "Overture Maps (meta), CDLA-Permissive-2.0"
+    assert overture_place(phones=None, websites=None, emails=None, address=None)["phone"] == ""
+
+
+def test_both_sources_become_one_list(place):
+    here = place(phone="030 123456", website="", latitude=52.5, longitude=13.4)
+    [one] = merge([here], [overture_place(phones=["+49 30 123456"])])
+    assert one["website"] == "https://smile.example"  # an empty cell is filled...
+    assert one["address"] == "Main Street 1"  # ...and nothing is changed
+    assert one["source"] == "OpenStreetMap contributors, ODbL + Overture Maps (meta), CDLA-Permissive-2.0"
+    assert here["website"] == ""
+
+
+def test_other_businesses_stay_apart(place):
+    here = place(phone="", website="https://facebook.com/smile")
+    far = overture_place(id="far", latitude=52.6, websites=["other.example"])
+    social = overture_place(id="social", phones=[], websites=["facebook.com/other"])
+    nearly_same = overture_place(id="again", websites=[], phones=["+254 30 123456"])
+    assert len(merge([here], [overture_place(), far, social, nearly_same])) == 4
+
+
+def test_the_newest_release(monkeypatch):
+    class Answer:
+        text = "<Prefix>release/2026-11-18.0/</Prefix><Prefix>release/2026-12-16.0/</Prefix><Prefix>release/</Prefix>"
+
+        def raise_for_status(self):
+            pass
+    monkeypatch.setattr(places.api, "get", lambda *args, **kwargs: Answer())
+    assert newest_release() == "2026-12-16.0"
+    Answer.text = ""
+    with pytest.raises(ValueError):
+        newest_release()
+
+
+def test_every_kind_has_a_name_in_overture():
+    assert CATEGORIES.keys() == KINDS.keys()

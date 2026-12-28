@@ -15,7 +15,7 @@ def place():
                 "city": "Berlin", "phone": "+49 30 123456", "email": "", "email_from": "",
                 "website": "https://smile.example", "map_email": "", "opening_hours": "Mo-Fr 09:00-18:00",
                 "latitude": 52.5, "longitude": 13.4, "map_link": "https://www.openstreetmap.org/node/1",
-                "note": "", **changes}
+                "note": "", "source": "OpenStreetMap contributors, ODbL", **changes}
     return make
 
 

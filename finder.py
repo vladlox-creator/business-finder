@@ -13,9 +13,10 @@ from pathlib import Path
 
 import requests
 
+import overture
 from emails import map_email, visit_all
 from export import save_csv, save_excel, save_html
-from places import KINDS, find_cities, find_places, is_clear, meters, parse_place
+from places import KINDS, border, fill, find_cities, find_places, is_clear, meters, parse_place
 from storage import known_websites, open_db, remember, save_website
 
 DETAILS = {"Address": "address", "Phone": "phone", "Website": "website", "Email": "email",
@@ -39,8 +40,7 @@ def drop_repeats(places):
         for other in others:
             same_address = place["address"] and simple(place["address"]) == simple(other["address"])
             if same_address or meters(place, other) < 60:
-                for field, value in place.items():
-                    other[field] = other[field] or value
+                fill(other, place)
                 break
         else:
             others.append(dict(place))
@@ -58,8 +58,8 @@ def add_emails(db, places, visit_websites=True):
     websites = dict.fromkeys(place["website"] for place in missing if place["website"])
     new = [website for website in websites if website not in known]
     if visit_websites and new:
-        print(f"Looking for emails on {len(new)} websites, this takes a few minutes. You can stop with Ctrl+C "
-              "and continue later.")
+        print(f"Looking for emails on {len(new)} websites, this takes about {len(new) // 90 + 1} minutes. "
+              "You can stop with Ctrl+C and continue later.")
         for number, (website, email, note) in enumerate(visit_all(new), start=1):
             save_website(db, website, email, note)  # at once, so stopping loses nothing
             known[website] = (email, note)
@@ -67,7 +67,7 @@ def add_emails(db, places, visit_websites=True):
                 print(f"  {number} of {len(new)}")
     for place in missing:
         if not place["website"]:
-            place["note"] = "no website on the map"
+            place["note"] = "no website known"
         elif place["website"] in known:
             place["email"], place["note"] = known[place["website"]]
             place["email_from"] = "website" if place["email"] else ""
@@ -101,6 +101,8 @@ def main():
     parser.add_argument("kind", nargs="?", help='for example dentist or "car repair"')
     parser.add_argument("--tag", action="append", metavar="KEY=VALUE",
                         help="any other kind from the map, for example shop=toys (see wiki.openstreetmap.org)")
+    parser.add_argument("--overture", action="store_true",
+                        help="also search Overture Maps: many more businesses, but less certain ones too")
     parser.add_argument("--no-websites", action="store_true", help="only use the map, visit no websites")
     parser.add_argument("--limit", type=int, help="only the first LIMIT businesses, for a quick try")
     args = parser.parse_args()
@@ -109,6 +111,8 @@ def main():
     kind = " ".join((args.kind or "").lower().replace("_", " ").split())
     if not args.tag and kind not in KINDS:
         parser.error(f"choose a kind: {', '.join(KINDS)}\nor use --tag, for example --tag shop=toys")
+    if args.overture and args.tag:
+        parser.error("--overture only works with a kind from the list, not with --tag")
     tags = args.tag or KINDS[kind]
     kind = kind or tags[0].split("=")[-1].replace("_", " ")
 
@@ -132,15 +136,27 @@ def main():
             sys.exit(f"OpenStreetMap is busy or not reachable, try again in a few minutes: {problem}")
         except ValueError as problem:
             sys.exit(f"The search did not work: {problem}")
+        more = []
+        if args.overture:
+            print("Reading Overture Maps, this takes a minute or two the first time")
+            try:
+                more = remember(db, f"overture {city['inside']} {kind}",
+                                lambda: overture.find_more(kind, border(city["inside"]), city["name"]), days=30)
+            except (requests.RequestException, ValueError) as problem:
+                print(f"Going on without Overture: {problem}")
         places, unnamed = [], 0
         for element in found:
             try:
                 places.append(parse_place(element, city["name"], city["country"]))
             except (KeyError, TypeError, ValueError):
                 unnamed += 1  # one incomplete place must not stop the others
-        unique = sorted(drop_repeats(places), key=lambda place: simple(place["name"]))[:args.limit]
-        print(f"On the map: {len(found)}. Skipped: {unnamed} without a name, "
-              f"{len(places) - len(drop_repeats(places))} repeated")
+        unique = drop_repeats(places)
+        print(f"On the map: {len(found)}. Skipped: {unnamed} without a name, {len(places) - len(unique)} repeated")
+        if more:
+            before = len(unique)
+            unique = drop_repeats(overture.merge(unique, more))
+            print(f"From Overture: {len(more)}. New: {len(unique) - before}, the others were already there")
+        unique = sorted(unique, key=lambda place: simple(place["name"]))[:args.limit]
         if not unique:
             sys.exit("Nothing to save")
         try:
@@ -149,8 +165,6 @@ def main():
             print("Stopped. Saving what is ready, run the same command to continue.")
             add_emails(db, unique, visit_websites=False)
 
-    for place in unique:
-        place["source"] = "OpenStreetMap contributors, ODbL"
     summary = summarize(f"{kind.capitalize()} in {city['name']}, {city['country_name']}", unique)
     folder = Path("results")
     folder.mkdir(exist_ok=True)
