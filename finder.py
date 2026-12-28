@@ -1,0 +1,167 @@
+"""Find all businesses of one kind in a city and save them to Excel, CSV and a web page.
+
+Run: python finder.py Berlin dentist
+"""
+import argparse
+import io
+import math
+import re
+import sys
+import unicodedata
+from collections import Counter
+from contextlib import closing
+from pathlib import Path
+
+import requests
+
+from emails import map_email, visit_all
+from export import save_csv, save_excel, save_html
+from places import KINDS, find_city, find_places, parse_place
+from storage import known_websites, open_db, remember, save_website
+
+DETAILS = {"Address": "address", "Phone": "phone", "Website": "website", "Email": "email",
+           "Opening hours": "opening_hours"}
+
+
+def simple(text):
+    """Make texts comparable: "Café Müller" and "cafe muller" become the same."""
+    text = unicodedata.normalize("NFKD", text.casefold())
+    return " ".join(re.findall(r"\w+", "".join(letter for letter in text if not unicodedata.combining(letter))))
+
+
+def meters(a, b):
+    """Distance between two places. Good enough inside one city."""
+    north = (a["latitude"] - b["latitude"]) * 111_000
+    east = (a["longitude"] - b["longitude"]) * 111_000 * math.cos(math.radians(a["latitude"]))
+    return math.hypot(north, east)
+
+
+def drop_repeats(places):
+    """The map often has a business twice: as a point and as a building. Keep one, with the details of both.
+
+    The same business means the same name, and the same address or less than 60 meters apart.
+    """
+    kept: dict[str, list[dict]] = {}
+    for place in places:
+        others = kept.setdefault(simple(place["name"]), [])
+        for other in others:
+            same_address = place["address"] and simple(place["address"]) == simple(other["address"])
+            if same_address or meters(place, other) < 60:
+                for field, value in place.items():
+                    other[field] = other[field] or value
+                break
+        else:
+            others.append(dict(place))
+    return [place for group in kept.values() for place in group]
+
+
+def add_emails(db, places, visit_websites=True):
+    """Take the email from the map, or look for it on the website. Say why if there is none."""
+    known = known_websites(db)
+    for place in places:
+        place["email"] = map_email(place["map_email"])
+        place["email_from"] = "map" if place["email"] else ""
+        place["note"] = ""
+    missing = [place for place in places if not place["email"]]
+    websites = dict.fromkeys(place["website"] for place in missing if place["website"])
+    new = [website for website in websites if website not in known]
+    if visit_websites and new:
+        print(f"Looking for emails on {len(new)} websites, this takes a few minutes. You can stop with Ctrl+C "
+              "and continue later.")
+        for number, (website, email, note) in enumerate(visit_all(new), start=1):
+            save_website(db, website, email, note)  # at once, so stopping loses nothing
+            known[website] = (email, note)
+            if number % 50 == 0 or number == len(new):
+                print(f"  {number} of {len(new)}")
+    for place in missing:
+        if not place["website"]:
+            place["note"] = "no website on the map"
+        elif place["website"] in known:
+            place["email"], place["note"] = known[place["website"]]
+            place["email_from"] = "website" if place["email"] else ""
+        else:
+            place["note"] = "website not visited"
+
+
+def summarize(title, places):
+    """Count what the report shows."""
+    return {
+        "title": title,
+        "businesses": len(places),
+        "filled": [(name, sum(bool(place[field]) for place in places)) for name, field in DETAILS.items()],
+        "reasons": Counter(place["note"] for place in places if place["note"]).most_common(),
+    }
+
+
+def report(summary):
+    """Return the summary as text."""
+    lines = [f"  {name}: {count} ({count / summary['businesses']:.0%})" for name, count in summary["filled"]]
+    if summary["reasons"]:
+        lines.append("Why there is no email:")
+        lines += [f"  {reason}: {count}" for reason, count in summary["reasons"]]
+    return "\n".join(lines)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Find all businesses of one kind in a city",
+                                     epilog="Kinds: " + ", ".join(KINDS))
+    parser.add_argument("city", help='for example Berlin, or "Bristol, UK"')
+    parser.add_argument("kind", nargs="?", help='for example dentist or "car repair"')
+    parser.add_argument("--tag", action="append", metavar="KEY=VALUE",
+                        help="any other kind from the map, for example shop=toys (see wiki.openstreetmap.org)")
+    parser.add_argument("--no-websites", action="store_true", help="only use the map, visit no websites")
+    parser.add_argument("--limit", type=int, help="only the first LIMIT businesses, for a quick try")
+    args = parser.parse_args()
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(errors="replace")  # a rare letter must not stop the program on Windows
+    kind = " ".join((args.kind or "").lower().replace("_", " ").split())
+    if not args.tag and kind not in KINDS:
+        parser.error(f"choose a kind: {', '.join(KINDS)}\nor use --tag, for example --tag shop=toys")
+    tags = args.tag or KINDS[kind]
+    kind = kind or tags[0].split("=")[-1].replace("_", " ")
+
+    with closing(open_db("finder.db")) as db:
+        try:
+            city = remember(db, f"city {args.city.casefold()}", lambda: find_city(args.city), days=30)
+            if not city:
+                sys.exit(f"Cannot find a city called {args.city}")
+            print(f"City: {city['full_name']}")
+            found = remember(db, f"places {city['area']} {' '.join(tags)}",
+                             lambda: find_places(city["area"], tags), days=7)
+        except (requests.RequestException, ValueError) as problem:
+            sys.exit(f"OpenStreetMap did not give an answer, try again in a few minutes: {problem}")
+        places, unnamed = [], 0
+        for element in found:
+            try:
+                places.append(parse_place(element, city["name"], city["country"]))
+            except (KeyError, TypeError, ValueError):
+                unnamed += 1  # one incomplete place must not stop the others
+        unique = sorted(drop_repeats(places), key=lambda place: simple(place["name"]))[:args.limit]
+        print(f"On the map: {len(found)}. Skipped: {unnamed} without a name, "
+              f"{len(places) - len(drop_repeats(places))} repeated")
+        if not unique:
+            sys.exit("Nothing to save")
+        try:
+            add_emails(db, unique, not args.no_websites)
+        except KeyboardInterrupt:
+            print("Stopped. Saving what is ready, run the same command to continue.")
+            add_emails(db, unique, visit_websites=False)
+
+    for place in unique:
+        place["source"] = "OpenStreetMap contributors, ODbL"
+    summary = summarize(f"{kind.capitalize()}: {city['full_name']}", unique)
+    folder = Path("results")
+    folder.mkdir(exist_ok=True)
+    name = folder / f"{simple(city['name'])}-{kind}".replace(" ", "-")
+    try:
+        save_excel(unique, summary, f"{name}.xlsx")
+        save_csv(unique, f"{name}.csv")
+        save_html(unique, summary, f"{name}.html")
+    except PermissionError as error:
+        sys.exit(f"Cannot write {error.filename}. Close it in Excel and run again.")
+    print(f"Saved {len(unique)} businesses to {name}.xlsx, .csv and .html")
+    print(report(summary))
+
+
+if __name__ == "__main__":
+    main()

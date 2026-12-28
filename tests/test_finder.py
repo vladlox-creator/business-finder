@@ -1,0 +1,135 @@
+import csv
+
+import pytest
+from openpyxl import load_workbook
+
+import finder
+from export import csv_safe, save_csv, save_excel, save_html
+from finder import add_emails, drop_repeats, report, summarize
+from places import parse_place
+from storage import known_websites, open_db
+
+
+def test_a_point_and_a_building_become_one_business(place):
+    point = place(name="Café Müller", address="", phone="", latitude=52.5, longitude=13.4)
+    building = place(name="CAFE MULLER", address="Parkweg 1", latitude=52.5002, longitude=13.4002, website="")
+    [one] = drop_repeats([point, building])
+    assert one["address"] == "Parkweg 1"
+    assert one["phone"] == "+49 30 123456"
+    assert one["website"] == "https://smile.example"
+    assert point["address"] == ""  # the original row is not changed
+
+
+def test_two_branches_and_two_neighbours_stay(place):
+    branch = place(address="Other Street 9", latitude=52.6)
+    neighbour = place(name="Another Dentist")
+    assert len(drop_repeats([place(), branch, neighbour])) == 3
+
+
+def test_emails_come_from_the_map_the_memory_or_the_website(place, monkeypatch):
+    db = open_db(":memory:")
+    visited = []
+
+    def visit_all(websites):
+        visited.extend(websites)
+        for website in websites:
+            yield website, "info@smile.example" if "smile" in website else "", "" if "smile" in website else "no email"
+    monkeypatch.setattr(finder, "visit_all", visit_all)
+    places = [place(map_email="praxis@map.example"), place(), place(website="https://b.example"), place(website=""),
+              place()]
+    add_emails(db, places)
+    assert [row["email"] for row in places] == ["praxis@map.example", "info@smile.example", "", "",
+                                                "info@smile.example"]
+    assert [row["email_from"] for row in places] == ["map", "website", "", "", "website"]
+    assert [row["note"] for row in places] == ["", "", "no email", "no website on the map", ""]
+    assert visited == ["https://smile.example", "https://b.example"]  # each website once
+    add_emails(db, places)
+    assert len(visited) == 2  # and not again in the next run
+
+
+def test_stopping_early_keeps_what_is_ready(place, monkeypatch):
+    db = open_db(":memory:")
+
+    def visit_all(websites):
+        yield "https://smile.example", "info@smile.example", ""
+        raise KeyboardInterrupt
+    monkeypatch.setattr(finder, "visit_all", visit_all)
+    places = [place(), place(website="https://b.example")]
+    with pytest.raises(KeyboardInterrupt):
+        add_emails(db, places)
+    assert known_websites(db) == {"https://smile.example": ("info@smile.example", "")}
+    add_emails(db, places, visit_websites=False)
+    assert [(row["email"], row["note"]) for row in places] == [("info@smile.example", ""), ("", "website not visited")]
+
+
+def test_the_report_counts(place):
+    summary = summarize("Dentist: Berlin", [
+        place(email="info@a.example"), place(phone="", note="no email on the website")])
+    assert dict(summary["filled"])["Phone"] == 1
+    assert summary["reasons"] == [("no email on the website", 1)]
+    assert "Email: 1 (50%)" in report(summary)
+
+
+@pytest.mark.parametrize("text, result", [
+    ("=HYPERLINK(1)", "'=HYPERLINK(1)"), ("@SUM(1)", "'@SUM(1)"), ("a;=1+1", "a;'=1+1"),
+    ("+49 30 123, +49 30 456", "+49 30 123, +49 30 456"), ("+cmd|' /C calc'!A0", "'+cmd|' /C calc'!A0"),
+    (52.5, 52.5)])
+def test_formulas_cannot_run_in_the_csv(text, result):
+    assert csv_safe(text) == result
+
+
+def test_the_files(place, tmp_path):
+    evil = place(name='=1+1</script><script>alert(1)</script>', source="OpenStreetMap", phone="+49 30 1")
+    summary = summarize("Dentist: Berlin", [evil])
+    save_excel([evil], summary, tmp_path / "a.xlsx")
+    book = load_workbook(tmp_path / "a.xlsx")
+    cell = book["Businesses"]["A2"]
+    assert (cell.value, cell.data_type) == (evil["name"], "s")
+    assert "OpenStreetMap" in str(list(book["Summary"].values))
+    save_csv([evil], tmp_path / "a.csv")
+    with open(tmp_path / "a.csv", encoding="utf-8-sig", newline="") as file:
+        [row] = csv.DictReader(file)
+    assert row["name"].startswith("'=") and row["phone"] == "+49 30 1"
+    save_html([evil], summary, tmp_path / "a.html")
+    page = (tmp_path / "a.html").read_text(encoding="utf-8")
+    assert "<script>alert" not in page and "openstreetmap.org/copyright" in page
+
+
+BERLIN = {"name": "Berlin", "full_name": "Berlin, Germany", "area": 1, "country": "de"}
+
+
+def run(monkeypatch, *words):
+    monkeypatch.setattr("sys.argv", ["finder.py", *words])
+    finder.main()
+
+
+def test_the_whole_program(monkeypatch, tmp_path, capsys):
+    elements = [
+        {"type": "node", "id": 1, "lat": 52.5, "lon": 13.4, "tags": {"name": "A", "email": "info@a.example"}},
+        {"type": "way", "id": 2, "center": {"lat": 52.5, "lon": 13.4}, "tags": {"name": "A", "phone": "030 123"}},
+        {"type": "node", "id": 3, "lat": 52.5, "lon": 13.4, "tags": {"amenity": "dentist"}}]
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(finder, "find_city", lambda name: BERLIN)
+    monkeypatch.setattr(finder, "find_places", lambda area, tags: elements)
+    run(monkeypatch, "Berlin", "Dentist")
+    out = capsys.readouterr().out
+    assert "On the map: 3. Skipped: 1 without a name, 1 repeated" in out
+    assert sorted(path.name for path in (tmp_path / "results").iterdir()) == [
+        "berlin-dentist.csv", "berlin-dentist.html", "berlin-dentist.xlsx"]
+    assert parse_place(elements[0], "Berlin", "de")["map_email"] == "info@a.example"
+
+
+def test_wrong_input_gets_a_clear_answer(monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit):
+        run(monkeypatch, "Berlin", "spaceship")
+    assert "choose a kind: bakery" in capsys.readouterr().err
+    monkeypatch.setattr(finder, "find_city", lambda name: None)
+    with pytest.raises(SystemExit, match="Cannot find a city called Berlni"):
+        run(monkeypatch, "Berlni", "dentist")
+
+    def busy(name):
+        raise finder.requests.ConnectionError("busy")
+    monkeypatch.setattr(finder, "find_city", busy)
+    with pytest.raises(SystemExit, match="try again"):
+        run(monkeypatch, "Berlin", "dentist")
