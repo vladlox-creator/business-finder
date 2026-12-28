@@ -31,6 +31,18 @@ def test_the_company_that_made_the_website_is_not_the_business():
     assert choose_email(["praxis@gmx.de", "kontakt@a.de", "info@a.de"], {"a.de"}) == "info@a.de"
 
 
+@pytest.mark.parametrize("domain, website, same", [
+    ("city-dent.de", "city-dent.com", True),
+    ("high-end-dent.de", "highend-dent.de", True),
+    ("prenzlzahnaerzte.de", "xn--prenzlzahnrzte-fib.de", True),
+    ("mail.city-dent.de", "city-dent.de", True),
+    ("webagency.com", "city-dent.com", False),
+    ("dent.com", "dent.de", False),  # short names often belong to different companies
+])
+def test_domains_of_one_owner(domain, website, same):
+    assert bool(emails.same_owner(domain, {website})) is same
+
+
 def test_emails_that_are_already_on_the_map():
     assert map_email("INFO@a.de; anna@a.de") == "info@a.de"
     assert map_email("anna.schmidt@a.de") == ""

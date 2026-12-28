@@ -3,6 +3,7 @@
 Only addresses of the business itself count, such as info@ or praxis@. An address that looks like
 a person's (anna.schmidt@) is never saved, even if it is the only one on the page.
 """
+import logging
 import queue
 import re
 from concurrent.futures import ThreadPoolExecutor
@@ -13,17 +14,19 @@ from bs4 import BeautifulSoup
 
 from web import get_page
 
+logging.getLogger("bs4.dammit").setLevel(logging.ERROR)  # one strange letter on a page is not worth a message
 WORKERS = 8  # websites read at the same time. One website always gets one visitor
 CONTACT_PAGES = 3  # how many more pages to open when the first page has no email
 
 EMAIL = re.compile(r"(?<![\w.+-])[a-z0-9][\w.+-]*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?![\w-])", re.I)
 # The first part of the address must have one of these words...
 ROLES = {"accueil", "anfrage", "anmeldung", "bar", "book", "booking", "bookings", "buchung", "bureau", "cafe",
-         "clinic", "contact", "contacto", "empfang", "enquiries", "enquiry", "events", "general", "hallo", "hello",
+         "clinic", "contact", "contacto", "email", "empfang", "enquiries", "enquiry", "events", "general", "hallo",
+         "hello",
          "help", "hi", "hola", "hotel", "info", "infos", "inquiries", "inquiry", "kanzlei", "klinik", "kontakt",
          "laden", "mail", "office", "order", "orders", "post", "reception", "reservation", "reservations",
          "reservierung", "restaurant", "rezeption", "sales", "salon", "service", "shop", "store", "studio",
-         "support", "team", "termin", "termine", "willkommen", "zentrale"}
+         "support", "team", "termin", "termine", "verwaltung", "willkommen", "zentrale"}
 # ...or contain one of these, because people write them together: zahnarztpraxis-mitte@
 ROLE_PARTS = ("praxis", "zahn", "dental", "dentist", "kontakt", "contact", "enquir", "reserv", "booking", "buero")
 NOT_FOR_CUSTOMERS = {"abuse", "bewerbung", "career", "careers", "datenschutz", "dpo", "gdpr", "hr", "jobs", "karriere",
@@ -55,6 +58,19 @@ def main_domain(host):
     return ".".join(parts[-3 if short else -2:])
 
 
+def same_owner(domain, own_domains):
+    """city-dent.de and city-dent.com have one owner, and so have praxis-mitte.de and praxismitte.de."""
+    def brand(name):
+        name = name.split(".")[0]
+        if name.startswith("xn--"):  # how the internet writes names with letters like ä
+            name = name[4:].encode().decode("punycode", errors="replace")
+        for letter, plain in ("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss"), ("-", ""):
+            name = name.replace(letter, plain)
+        return name
+    domain = main_domain(domain)
+    return domain in own_domains or (len(brand(domain)) > 5 and brand(domain) in map(brand, own_domains))
+
+
 def choose_email(emails, domains=()):
     """Return the best business address, or "".
 
@@ -64,7 +80,7 @@ def choose_email(emails, domains=()):
     good = []
     for email in dict.fromkeys(email.lower() for email in emails):
         domain = email.split("@")[1]
-        own = main_domain(domain) in domains
+        own = same_owner(domain, domains)
         if is_business_email(email) and (own or not domains or FREE_MAIL.fullmatch(domain)):
             good.append((not own, not email.startswith("info@"), len(good), email))
     return min(good)[-1] if good else ""
