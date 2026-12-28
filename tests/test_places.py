@@ -1,7 +1,7 @@
 import pytest
 
 import places
-from places import clean_phone, clean_website, find_city, find_places, parse_place
+from places import clean_phone, clean_website, find_cities, find_places, is_clear, parse_place
 
 NODE = {"type": "node", "id": 7, "lat": 52.5, "lon": 13.4, "tags": {
     "name": "Praxis  am Park", "addr:street": "Parkweg", "addr:housenumber": "34a", "addr:postcode": "13353",
@@ -31,6 +31,15 @@ def test_a_place_on_the_map_becomes_a_row():
 
 def test_the_number_comes_first_in_british_addresses():
     assert parse_place(NODE, "Leeds", "gb")["address"] == "34a Parkweg"
+
+
+def test_an_address_in_one_piece():
+    japan = {**NODE, "tags": {"name": "さくら歯科", "addr:full": "東京都港区1-2-3"}}
+    assert (parse_place(japan, "Tokyo", "jp")["name"], parse_place(japan, "Tokyo", "jp")["address"]) == (
+        "さくら歯科", "東京都港区1-2-3")
+    japan["tags"] = {"name": "さくら歯科", "addr:quarter": "芝", "addr:neighbourhood": "三丁目",
+                     "addr:block_number": "4", "addr:housenumber": "5"}
+    assert parse_place(japan, "Tokyo", "jp")["address"] == "芝 三丁目 4-5"
 
 
 def test_a_building_uses_its_middle_point():
@@ -67,15 +76,55 @@ def test_websites(text, result):
     assert clean_website(text) == result
 
 
-def test_a_city_without_a_border_is_skipped(monkeypatch):
-    found = [{"osm_type": "node", "osm_id": 1, "name": "Berlin", "display_name": "a point"},
-             {"osm_type": "relation", "osm_id": 62422, "name": "Berlin", "display_name": "Berlin, Germany",
-              "address": {"country_code": "de"}}]
-    monkeypatch.setattr(places.api, "get", lambda *args, **kwargs: Answer(found))
-    assert find_city("berlin") == {"name": "Berlin", "full_name": "Berlin, Germany", "area": 3600062422,
-                                   "country": "de"}
-    monkeypatch.setattr(places.api, "get", lambda *args, **kwargs: Answer([]))
-    assert find_city("Nowhere") is None
+def result(kind, number, addresstype, known, name, lat, lon, half=0.1, country="Serbia"):
+    return {"osm_type": kind, "osm_id": number, "addresstype": addresstype, "importance": known, "name": name,
+            "display_name": f"{name}, {country}", "lat": str(lat), "lon": str(lon),
+            "boundingbox": [str(lat - half), str(lat + half), str(lon - half), str(lon + half)],
+            "address": {"country": country, "country_code": country[:2].lower()}}
+
+
+def answers(monkeypatch, *lists):
+    asked, left = [], list(lists)
+
+    def get(url, params, timeout):
+        asked.append(params["q"])
+        return Answer(left.pop(0))
+    monkeypatch.setattr(places.api, "get", get)
+    return asked
+
+
+def test_cities_with_the_same_name(monkeypatch):
+    answers(monkeypatch, [
+        result("relation", 1, "suburb", 0.9, "Paris", 48.8, 2.3, country="France"),
+        result("relation", 2, "city", 0.9, "Paris", 48.8, 2.3, half=0.2, country="France"),  # the same, but bigger
+        result("relation", 3, "state", 0.7, "Paris", 44, 2.3, country="France"),  # not a city
+        result("relation", 4, "town", 0.53, "Paris", 33.6, -95.5, country="United States")])
+    cities = find_cities("paris")
+    assert [(city["full_name"], city["inside"]) for city in cities] == [
+        ("Paris, France", "area:3600000002"), ("Paris, United States", "area:3600000004")]
+    assert is_clear(cities, "paris")
+
+
+def test_an_unclear_name_is_not_guessed(monkeypatch):
+    answers(monkeypatch, [result("relation", 1, "city", 0.61, "Springfield", 39.8, -89.6, country="Illinois"),
+                          result("relation", 2, "city", 0.6, "Springfield", 42.1, -72.6, country="Massachusetts")])
+    cities = find_cities("Springfield")
+    assert not is_clear(cities, "Springfield")
+    assert is_clear(cities, "Springfield, Illinois")  # the full line from the list always works
+
+
+def test_a_city_that_is_only_a_point_gets_the_border_around_it(monkeypatch):
+    point = result("node", 1, "city", 0.78, "Belgrade", 44.8, 20.46)
+    suburb = result("relation", 2, "suburb", 0.58, "Zemun", 44.84, 20.4)
+    border = result("relation", 3, "county", 0.5, "City of Belgrade", 44.7, 20.4, half=0.4)
+    asked = answers(monkeypatch, [point, suburb], [point, border])
+    [city] = find_cities("Београд")
+    assert (city["name"], city["inside"]) == ("Belgrade", "area:3600000003")
+    assert asked == ["Београд", "Belgrade, Serbia"]
+    answers(monkeypatch, [point], [point])
+    assert find_cities("Belgrade")[0]["inside"] == "around:10000,44.8,20.46"
+    answers(monkeypatch, [])
+    assert find_cities("Nowhere") == []
 
 
 def test_the_question_to_the_map(monkeypatch):
@@ -85,20 +134,20 @@ def test_the_question_to_the_map(monkeypatch):
         asked.append(data["data"])
         return Answer({"elements": [NODE]})
     monkeypatch.setattr(places.api, "post", post)
-    assert find_places(5, ["amenity=dentist", "healthcare=dentist"]) == [NODE]
-    assert 'area(5)->.city;(nwr["amenity"="dentist"](area.city);nwr["healthcare"="dentist"](area.city););' in asked[0]
+    assert find_places("area:5", ["amenity=dentist", "healthcare=dentist"]) == [NODE]
+    assert '(nwr["amenity"="dentist"](area:5);nwr["healthcare"="dentist"](area:5););' in asked[0]
     with pytest.raises(ValueError):
-        find_places(5, ['shop"];node(1'])  # nothing else can be put into the question
+        find_places("area:5", ['shop"];node(1'])  # nothing else can be put into the question
 
 
 def test_a_half_finished_answer_is_an_error(monkeypatch):
     answer = {"elements": [NODE], "remark": "runtime error: Query timed out"}
     monkeypatch.setattr(places.api, "post", lambda *args, **kwargs: Answer(answer))
-    with pytest.raises(ValueError, match="could not finish"):
-        find_places(5, ["shop=bakery"])
+    with pytest.raises(ValueError, match="too big"):
+        find_places("area:5", ["shop=bakery"])
 
 
 def test_all_kinds_have_correct_tags(monkeypatch):
     monkeypatch.setattr(places.api, "post", lambda *args, **kwargs: Answer({"elements": []}))
     for tags in places.KINDS.values():
-        assert find_places(1, tags) == []
+        assert find_places("area:1", tags) == []

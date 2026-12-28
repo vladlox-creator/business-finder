@@ -2,39 +2,44 @@
 
 Two public services answer: Nominatim finds the city, Overpass lists the businesses inside it.
 """
+import math
 import re
 import time
 from urllib.parse import urlsplit
 
 from web import api
 
+BORDERS = {"relation": 3_600_000_000, "way": 2_400_000_000}  # how Overpass numbers the areas inside them
+CITIES = {"city", "town", "village", "municipality", "hamlet"}
+SAME_CITY = 40_000  # meters
+CIRCLE = 10_000  # meters around a city that has no border on the map
 NOMINATIM = "https://nominatim.openstreetmap.org/search"
 OVERPASS = "https://overpass-api.de/api/interpreter"
 
 # What you type -> how the map calls it. Add a line to support one more kind of business.
 KINDS = {
-    "bakery": ["shop=bakery"],
+    "bakery": ["shop=bakery", "shop=pastry", "craft=bakery"],
     "bar": ["amenity=bar", "amenity=pub"],
     "beauty salon": ["shop=beauty"],
     "bicycle shop": ["shop=bicycle"],
     "bookshop": ["shop=books"],
-    "cafe": ["amenity=cafe"],
+    "cafe": ["amenity=cafe", "shop=coffee"],
     "car dealer": ["shop=car"],
-    "car repair": ["shop=car_repair"],
-    "clothes shop": ["shop=clothes"],
+    "car repair": ["shop=car_repair", "shop=tyres"],
+    "clothes shop": ["shop=clothes", "shop=boutique"],
     "dentist": ["amenity=dentist", "healthcare=dentist"],
     "doctor": ["amenity=doctors", "healthcare=doctor"],
     "driving school": ["amenity=driving_school"],
     "electrician": ["craft=electrician"],
-    "estate agent": ["office=estate_agent"],
+    "estate agent": ["office=estate_agent", "shop=estate_agent"],
     "florist": ["shop=florist"],
     "gym": ["leisure=fitness_centre"],
     "hairdresser": ["shop=hairdresser"],
-    "hotel": ["tourism=hotel"],
+    "hotel": ["tourism=hotel", "tourism=motel", "tourism=guest_house"],
     "language school": ["amenity=language_school"],
     "lawyer": ["office=lawyer"],
-    "optician": ["shop=optician"],
-    "pharmacy": ["amenity=pharmacy"],
+    "optician": ["shop=optician", "healthcare=optometrist"],
+    "pharmacy": ["amenity=pharmacy", "healthcare=pharmacy"],
     "photographer": ["craft=photographer", "shop=photo"],
     "physiotherapist": ["healthcare=physiotherapist"],
     "plumber": ["craft=plumber"],
@@ -42,39 +47,88 @@ KINDS = {
     "tattoo studio": ["shop=tattoo"],
     "vet": ["amenity=veterinary"],
 }
-NUMBER_FIRST = {"au", "ca", "fr", "gb", "ie", "nz", "us"}  # "12 High Street", not "High Street 12"
+# "12 High Street", not "High Street 12"
+NUMBER_FIRST = {"au", "ca", "fr", "gb", "gh", "ie", "in", "ke", "lk", "ng", "nz", "ph", "sg", "ug", "us", "za"}
 
 
-def find_city(name):
-    """Return the best match for a city name, or None."""
+def search(name):
+    """Ask Nominatim for every place with this name, the best known first."""
     time.sleep(1)  # the rules of the service: at most one question a second
     response = api.get(NOMINATIM, timeout=60, params={
-        "q": name, "format": "jsonv2", "featureType": "settlement", "addressdetails": 1, "limit": 10,
+        "q": name, "format": "jsonv2", "featureType": "settlement", "addressdetails": 1, "limit": 20,
         "accept-language": "en"})
     response.raise_for_status()
-    for place in response.json():
-        # Only something with a border can be searched inside. A single point cannot.
-        if place["osm_type"] in ("relation", "way"):
-            start = 3_600_000_000 if place["osm_type"] == "relation" else 2_400_000_000
-            return {"name": place["name"], "full_name": place["display_name"], "area": start + place["osm_id"],
-                    "country": place.get("address", {}).get("country_code", "")}
-    return None
+    return response.json()
 
 
-def find_places(area, tags):
-    """Ask for everything in the area that has one of the tags, for example shop=bakery."""
+def meters(a, b):
+    """Distance between two places. Good enough inside one city."""
+    north = (a["latitude"] - b["latitude"]) * 111_000
+    east = (a["longitude"] - b["longitude"]) * 111_000 * math.cos(math.radians(a["latitude"]))
+    return math.hypot(north, east)
+
+
+def size(place):
+    south, north, west, east = map(float, place["boundingbox"])
+    return (north - south) * (east - west)
+
+
+def inside(place, results):
+    """Return how Overpass should search inside a city: its border, or a circle if the map has only a point.
+
+    The map can have one city several times: Moscow is a city and also a bigger region. The biggest one
+    with the same name is what people mean. For Belgrade, only "City of Belgrade" has a border.
+    """
+    near = [other for other in results if other["osm_type"] in BORDERS and meters(place, other) < SAME_CITY]
+    same = [other for other in near if other["name"] == place["name"]]
+    longer = [other for other in near if place["name"] in other["name"]]
+    if same or longer:
+        border = max(same or longer, key=size)
+        return f"area:{BORDERS[border['osm_type']] + border['osm_id']}"
+    return f"around:{CIRCLE},{place['latitude']},{place['longitude']}"
+
+
+def find_cities(name):
+    """Return the different cities with this name, the best known first."""
+    def positions(results):
+        return [{**place, "latitude": float(place["lat"]), "longitude": float(place["lon"])} for place in results]
+    results = positions(search(name))
+    cities: list[dict] = []
+    for place in results:
+        # The first result can be anything, but a state far away with the same name is not another city
+        if cities and (place["addresstype"] not in CITIES or any(meters(place, city) < SAME_CITY for city in cities)):
+            continue
+        country = place.get("address", {})
+        cities.append({"name": place["name"], "full_name": place["display_name"], "known": place["importance"],
+                       "country": country.get("country_code", ""), "country_name": country.get("country", ""),
+                       "latitude": place["latitude"], "longitude": place["longitude"],
+                       "inside": inside(place, results)})
+    if cities and cities[0]["inside"].startswith("around"):
+        # A name in another alphabet finds the point, and the English name often finds the border too
+        best = cities[0]
+        best["inside"] = inside(best, positions(search(f"{best['name']}, {best['country_name']}")))
+    return cities
+
+
+def is_clear(cities, name):
+    """Paris is clear, because the one in France is much better known. Springfield is not."""
+    return len(cities) == 1 or cities[0]["full_name"] == name or cities[0]["known"] - cities[1]["known"] > 0.1
+
+
+def find_places(where, tags):
+    """Ask for everything in the city that has one of the tags, for example shop=bakery."""
     wanted = ""
     for tag in tags:
         if not re.fullmatch(r"[\w:]+=[\w:;-]+", tag):
             raise ValueError(f"a tag looks like shop=bakery, not {tag!r}")
         key, value = tag.split("=")
-        wanted += f'nwr["{key}"="{value}"](area.city);'
-    response = api.post(OVERPASS, timeout=200, data={
-        "data": f"[out:json][timeout:180];area({area})->.city;({wanted});out center tags;"})
+        wanted += f'nwr["{key}"="{value}"]({where});'
+    response = api.post(OVERPASS, timeout=200, data={"data": f"[out:json][timeout:180];({wanted});out center tags;"})
     response.raise_for_status()
     answer = response.json()
     if "error" in answer.get("remark", ""):  # the service says 200 even when it gave up halfway
-        raise ValueError(f"the map service could not finish: {answer['remark']}")
+        raise ValueError("this search is too big for the free map service. Try one district, for example "
+                         '"Brooklyn, New York"')
     return answer["elements"]
 
 
@@ -110,10 +164,13 @@ def parse_place(element, city, country):
     where = element.get("center", element)
     street, number = first(tags, "addr:street", "addr:place"), first(tags, "addr:housenumber")
     address = f"{number} {street}" if country in NUMBER_FIRST else f"{street} {number}"
+    # Japan has no street names: the address is a quarter, a block and a house number
+    block = "-".join(filter(None, (first(tags, "addr:block_number"), number)))
+    area = " ".join(filter(None, (first(tags, "addr:quarter"), first(tags, "addr:neighbourhood"), block)))
     return {
         "id": f"{element['type']}/{element['id']}",
         "name": name,
-        "address": address.strip() if street else "",
+        "address": address.strip() if street else first(tags, "addr:full") or (area if block else ""),
         "postcode": first(tags, "addr:postcode"),
         "city": first(tags, "addr:city") or city,
         "phone": clean_phone(first(tags, "phone", "contact:phone", "contact:mobile", "mobile")),

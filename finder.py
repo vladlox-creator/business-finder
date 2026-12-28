@@ -4,7 +4,6 @@ Run: python finder.py Berlin dentist
 """
 import argparse
 import io
-import math
 import re
 import sys
 import unicodedata
@@ -16,7 +15,7 @@ import requests
 
 from emails import map_email, visit_all
 from export import save_csv, save_excel, save_html
-from places import KINDS, find_city, find_places, parse_place
+from places import KINDS, find_cities, find_places, is_clear, meters, parse_place
 from storage import known_websites, open_db, remember, save_website
 
 DETAILS = {"Address": "address", "Phone": "phone", "Website": "website", "Email": "email",
@@ -27,13 +26,6 @@ def simple(text):
     """Make texts comparable: "Café Müller" and "cafe muller" become the same."""
     text = unicodedata.normalize("NFKD", text.casefold())
     return " ".join(re.findall(r"\w+", "".join(letter for letter in text if not unicodedata.combining(letter))))
-
-
-def meters(a, b):
-    """Distance between two places. Good enough inside one city."""
-    north = (a["latitude"] - b["latitude"]) * 111_000
-    east = (a["longitude"] - b["longitude"]) * 111_000 * math.cos(math.radians(a["latitude"]))
-    return math.hypot(north, east)
 
 
 def drop_repeats(places):
@@ -122,14 +114,24 @@ def main():
 
     with closing(open_db("finder.db")) as db:
         try:
-            city = remember(db, f"city {args.city.casefold()}", lambda: find_city(args.city), days=30)
-            if not city:
+            cities = remember(db, f"cities {args.city.casefold()}", lambda: find_cities(args.city), days=30)
+            if not cities:
                 sys.exit(f"Cannot find a city called {args.city}")
+            others = "".join(f"\n  {city['full_name']}" for city in cities[1:6])
+            if not is_clear(cities, args.city):
+                sys.exit(f"Which one? Add the region or country, or copy a line:\n  {cities[0]['full_name']}{others}")
+            city = cities[0]
             print(f"City: {city['full_name']}")
-            found = remember(db, f"places {city['area']} {' '.join(tags)}",
-                             lambda: find_places(city["area"], tags), days=7)
-        except (requests.RequestException, ValueError) as problem:
-            sys.exit(f"OpenStreetMap did not give an answer, try again in a few minutes: {problem}")
+            if others:
+                print(f"Not these places with the same name:{others}")
+            if city["inside"].startswith("around"):
+                print("The map has no border for this city, so the search covers 10 km around its center")
+            found = remember(db, f"places {city['inside']} {' '.join(tags)}",
+                             lambda: find_places(city["inside"], tags), days=7)
+        except requests.RequestException as problem:
+            sys.exit(f"OpenStreetMap is busy or not reachable, try again in a few minutes: {problem}")
+        except ValueError as problem:
+            sys.exit(f"The search did not work: {problem}")
         places, unnamed = [], 0
         for element in found:
             try:
@@ -149,8 +151,7 @@ def main():
 
     for place in unique:
         place["source"] = "OpenStreetMap contributors, ODbL"
-    country = city["full_name"].split(", ")[-1]
-    summary = summarize(f"{kind.capitalize()} in {city['name']}, {country}", unique)
+    summary = summarize(f"{kind.capitalize()} in {city['name']}, {city['country_name']}", unique)
     folder = Path("results")
     folder.mkdir(exist_ok=True)
     name = folder / f"{simple(city['name'])}-{kind}".replace(" ", "-")

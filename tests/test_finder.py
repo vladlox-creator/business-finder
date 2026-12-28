@@ -95,7 +95,8 @@ def test_the_files(place, tmp_path):
     assert "<script>alert" not in page and "openstreetmap.org/copyright" in page
 
 
-BERLIN = {"name": "Berlin", "full_name": "Berlin, Germany", "area": 1, "country": "de"}
+BERLIN = {"name": "Berlin", "full_name": "Berlin, Germany", "inside": "area:1", "country": "de",
+          "country_name": "Germany", "known": 0.8}
 
 
 def run(monkeypatch, *words):
@@ -109,10 +110,12 @@ def test_the_whole_program(monkeypatch, tmp_path, capsys):
         {"type": "way", "id": 2, "center": {"lat": 52.5, "lon": 13.4}, "tags": {"name": "A", "phone": "030 123"}},
         {"type": "node", "id": 3, "lat": 52.5, "lon": 13.4, "tags": {"amenity": "dentist"}}]
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(finder, "find_city", lambda name: BERLIN)
+    small = {**BERLIN, "full_name": "Berlin, USA", "known": 0.4}
+    monkeypatch.setattr(finder, "find_cities", lambda name: [BERLIN, small])
     monkeypatch.setattr(finder, "find_places", lambda area, tags: elements)
     run(monkeypatch, "Berlin", "Dentist")
     out = capsys.readouterr().out
+    assert "Not these places with the same name:\n  Berlin, USA" in out
     assert "On the map: 3. Skipped: 1 without a name, 1 repeated" in out
     assert sorted(path.name for path in (tmp_path / "results").iterdir()) == [
         "berlin-dentist.csv", "berlin-dentist.html", "berlin-dentist.xlsx"]
@@ -124,12 +127,16 @@ def test_wrong_input_gets_a_clear_answer(monkeypatch, tmp_path, capsys):
     with pytest.raises(SystemExit):
         run(monkeypatch, "Berlin", "spaceship")
     assert "choose a kind: bakery" in capsys.readouterr().err
-    monkeypatch.setattr(finder, "find_city", lambda name: None)
+    monkeypatch.setattr(finder, "find_cities", lambda name: [])
     with pytest.raises(SystemExit, match="Cannot find a city called Berlni"):
         run(monkeypatch, "Berlni", "dentist")
 
+    monkeypatch.setattr(finder, "find_cities", lambda name: [BERLIN, {**BERLIN, "full_name": "Berlin, USA"}])
+    with pytest.raises(SystemExit, match=r"Which one.*\n  Berlin, Germany\n  Berlin, USA"):
+        run(monkeypatch, "Two Berlins", "dentist")
+
     def busy(name):
         raise finder.requests.ConnectionError("busy")
-    monkeypatch.setattr(finder, "find_city", busy)
+    monkeypatch.setattr(finder, "find_cities", busy)
     with pytest.raises(SystemExit, match="try again"):
         run(monkeypatch, "Berlin", "dentist")
