@@ -13,7 +13,7 @@ from websites import read_page, visit, visit_all
     "info@a.de", "Kontakt@a.de", "praxis.mueller@gmx.de", "zahnarztpraxis-mitte@a.de", "hello@a.com",
     "office.berlin@a.de", "bookings2@a.co.uk", "info-mitte@a.de", "twodaycoffee@gmail.com",
     "bonjour@a.fr", "mitte.reception@a.com", "geral@a.pt", "rejestracja@a.pl", "recepcjalipska@a.pl", "reservas@a.es",
-    "segreteria@a.it", "afspraak@a.nl", "ancoraveterinarios@gmail.com", "weterynarz@a.pl"])
+    "segreteria@a.it", "afspraak@a.nl", "exemploveterinarios@gmail.com", "weterynarz@a.pl"])
 def test_addresses_of_a_business(email):
     assert is_business_email(email)
 
