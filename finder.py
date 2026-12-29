@@ -127,7 +127,7 @@ def main():
 
     with closing(open_db("finder.db")) as db:
         try:
-            cities = remember(db, f"cities {args.city.casefold()}", lambda: find_cities(args.city), days=30)
+            cities = remember(db, f"city {args.city.casefold()}", lambda: find_cities(args.city), days=30)
             if not cities:
                 sys.exit(f"Cannot find a city called {args.city}")
             others = "".join(f"\n  {city['full_name']}" for city in cities[1:6])

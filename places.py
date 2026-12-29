@@ -76,14 +76,18 @@ def size(place):
 def inside(place, results):
     """Return how Overpass should search inside a city: its border, or a circle if the map has only a point.
 
-    The map can have one city several times: Moscow is a city and also a bigger region. The biggest one
-    with the same name is what people mean. For Belgrade, only "City of Belgrade" has a border.
+    Porto is a city and also a region with 18 towns, so the border of the city itself comes first.
+    Some cities have only a bigger one: for Belgrade, it is the county "City of Belgrade".
     """
+    def how_good(other):
+        kind = other["addresstype"]
+        return kind in CITIES, kind != "municipality", size(other)  # a municipality can have many towns
+
     near = [other for other in results if other["osm_type"] in BORDERS and meters(place, other) < SAME_CITY]
     same = [other for other in near if other["name"] == place["name"]]
     longer = [other for other in near if place["name"] in other["name"]]
     if same or longer:
-        border = max(same or longer, key=size)
+        border = max(same or longer, key=how_good)
         return f"area:{BORDERS[border['osm_type']] + border['osm_id']}"
     return f"around:{CIRCLE},{place['latitude']},{place['longitude']}"
 

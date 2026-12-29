@@ -1,6 +1,6 @@
 # How the results were checked
 
-On 29 December 2026, I took two random samples from places that were not used while building the program: 100 restaurants in Lyon and 100 hairdressers in Melbourne. In each city, 50 come from OpenStreetMap and 50 only from Overture Maps (`--overture`). All of them have a website. With AI assistance, I opened the websites in a real browser and compared them with the list.
+On 29 December 2026, I took two random samples from places that were not used while building the program: 100 restaurants in Lyon (with its 58 towns, because the search area was bigger then) and 100 hairdressers in Melbourne. In each city, 50 come from OpenStreetMap and 50 only from Overture Maps (`--overture`). All of them have a website. With AI assistance, I opened the websites in a real browser and compared them with the list.
 
 The city, the kind and the random rows were fixed before I saw any result. Lyon showed mistakes, so I fixed the general causes and measured again in Melbourne. The Lyon numbers are from **before** those fixes. After Melbourne, the rules did not change again.
 

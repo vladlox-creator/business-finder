@@ -105,6 +105,22 @@ def test_cities_with_the_same_name(monkeypatch):
     assert is_clear(cities, "paris")
 
 
+@pytest.mark.parametrize("borders, chosen", [
+    (["city", "county"], 0),  # Porto, Lisbon, Milan
+    (["state", "city"], 1),  # Zurich
+    (["city", "municipality"], 0),  # Lyon: the municipality has 58 towns
+    (["county", "municipality"], 1),  # Oslo
+    (["province"], 0),  # Istanbul
+])
+def test_the_city_comes_before_the_region_with_the_same_name(monkeypatch, borders, chosen):
+    point = result("node", 9, "city", 0.9, "Porto", 41.1, -8.6)
+    answers(monkeypatch, [point] + [result("relation", number, kind, 0.5, "Porto", 41.1, -8.6,
+                                           half=0.5 if kind != "city" else 0.1)
+                                    for number, kind in enumerate(borders)])
+    [city] = find_cities("Porto")
+    assert city["inside"] == f"area:{3_600_000_000 + chosen}"
+
+
 def test_an_unclear_name_is_not_guessed(monkeypatch):
     answers(monkeypatch, [result("relation", 1, "city", 0.61, "Springfield", 39.8, -89.6, country="Illinois"),
                           result("relation", 2, "city", 0.6, "Springfield", 42.1, -72.6, country="Massachusetts")])
