@@ -31,7 +31,8 @@ ROLES = {"accueil", "anfrage", "anmeldung", "bar", "bistro", "bistrot", "bonjour
          "service", "shop", "store", "studio", "support", "team", "termin", "termine", "verwaltung", "willkommen",
          "zentrale",
          # Polish, Portuguese and Spanish, Italian, Dutch
-         "biuro", "gabinet", "lecznica", "przychodnia", "recepcja", "rejestracja", "restauracja", "sekretariat", "sklep",
+         "biuro", "gabinet", "lecznica", "przychodnia", "recepcja", "rejestracja", "restauracja", "sekretariat",
+         "sklep",
          "atencion", "cita", "citas", "clinica", "consultorio", "farmacia", "geral", "informacion", "loja", "reservas",
          "restaurante", "tienda",
          "accoglienza", "ambulatorio", "amministrazione", "informazioni", "negozio", "prenotazioni", "ristorante",
@@ -49,11 +50,11 @@ ARTICLES = {"cafe", "das", "der", "die", "el", "het", "il", "la", "las", "le", "
             "os", "the"}
 # No person has one of these words in the name
 GENERIC = ROLES | {"bakery", "bikes", "bistro", "books", "coffee", "crepes", "cuisine", "cycles", "dental", "flowers",
-                   "hair", "kitchen", "loaf", "locanda", "osteria", "pizza", "pizzeria", "ramen", "roasters", "sushi", "tasca",
-                   "tea", "trattoria"}
-NOT_FOR_CUSTOMERS = {"abuse", "bewerbung", "career", "careers", "datenschutz", "dpo", "gdpr", "hr", "iod", "jobs", "kadry",
-                     "karriere", "noreply", "postmaster", "press", "presse", "privacidad", "privacidade", "privacy",
-                     "reply", "rgpd", "rodo", "webmaster"}
+                   "hair", "kitchen", "loaf", "locanda", "osteria", "pizza", "pizzeria", "ramen", "roasters", "sushi",
+                   "tasca", "tea", "trattoria"}
+NOT_FOR_CUSTOMERS = {"abuse", "bewerbung", "career", "careers", "datenschutz", "dpo", "gdpr", "hr", "iod", "jobs",
+                     "kadry", "karriere", "noreply", "postmaster", "press", "presse", "privacidad", "privacidade",
+                     "privacy", "reply", "rgpd", "rodo", "webmaster"}
 FREE_MAIL = re.compile(r"(aol|arcor|btinternet|email|freenet|gmail|gmx|googlemail|hotmail|icloud|interia|libero"
                        r"|live|mail|me|msn|o2|(poczta\.)?onet|op|outlook|posteo|sapo|t-online|tiscali|web|wp|yahoo|ziggo)"
                        r"\.(at|ch|co\.uk|com|de|es|fr|it|net|nl|org|pl|pt)")

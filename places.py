@@ -205,7 +205,7 @@ def parse_place(element, city, country):
     return {
         "id": f"{element['type']}/{element['id']}",
         "name": name,
-        "address": address.strip() if street else first(tags, "addr:full") or (area if block else ""),
+        "address": address.strip() if street else first(tags, "addr:full") or (area if block and area != block else ""),
         "postcode": first(tags, "addr:postcode"),
         "city": first(tags, "addr:city") or city,
         "phone": clean_phone(first(tags, "phone", "contact:phone", "contact:mobile", "mobile")),

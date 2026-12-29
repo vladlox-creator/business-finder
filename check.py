@@ -14,7 +14,10 @@ NUMBER = re.compile(r"\+?\(?\d[\d\s()./\u2010-\u2013-]{5,24}\d")
 STREETS = {"str": "strasse", "st": "street", "saint": "street", "rd": "road", "ave": "avenue", "av": "avenue",
            "sq": "square", "ln": "lane", "dr": "drive", "hwy": "highway", "blvd": "boulevard", "bd": "boulevard",
            "bvd": "boulevard", "pl": "place", "platz": "place", "chem": "chemin", "rte": "route", "ul": "ulica",
-           "c": "calle"}
+           "c": "calle", "carrer": "calle", "avenida": "avenue", "avinguda": "avenue", "al": "aleja", "aleje": "aleja",
+           "plac": "place", "placa": "place", "plaza": "place", "piazza": "place", "praca": "place", "r": "rue",
+           "rua": "rue", "os": "osiedle", "sw": "swietego", "prof": "professor"}
+SMALL_WORDS = {"d", "da", "das", "de", "del", "della", "des", "di", "do", "dos", "du", "el", "la", "les"}
 
 
 def simple(text):
@@ -24,9 +27,21 @@ def simple(text):
 
 
 def simple_street(text):
-    """Berliner Str. 12 and Berliner-Straße 12 become the same."""
-    words = [re.sub(r"str$", "strasse", STREETS.get(word, word)) for word in simple(text).split()]
+    """Berliner Str. 12 and Berliner-Straße 12 become the same, and so do Rua do Norte 5 and R. Norte, nº 5."""
+    text = re.sub(r"\b(n ?o?|nr|numero) (?=\d)|\bno(?=\d)", "", simple(text))
+    words = [re.sub(r"str$", "strasse", STREETS.get(word, word)) for word in text.split() if word not in SMALL_WORDS]
     return " ".join(words).replace(" strasse", "strasse")
+
+
+def is_shown(address, text):
+    """Is this address in the text? Both come from simple_street."""
+    turned = re.sub(r"^(\d+\w?) (.+)$|^(\D+) (\d+\w?)$",  # 12 High Street or High Street 12
+                    lambda found: f"{found[2] or found[4]} {found[1] or found[3]}", address)
+    if any(f" {way} " in f" {text} " for way in (address, turned)):
+        return True
+    # Teofila Lenartowicza 13 is often written ul. Lenartowicza 13 or T. Lenartowicza 13
+    short = re.search(r"\w (\w{4,} \d+\w?)$", address)
+    return bool(short and re.search(rf"\b(ulica|[^\W\d]) {short[1]}\b", text))
 
 
 def phone_key(number):
@@ -80,15 +95,15 @@ def check_address(place, site, chain):
     """Return the address, the postcode and the status of the address."""
     address, postcode, shown = place["address"], place["postcode"], site["addresses"]
     if address:
-        street = simple_street(next((part for part in address.split(",") if re.search(r"\d", part)), ""))
-        # 12 High Street or High Street 12
-        turned = re.sub(r"^(\d+\w?) (.+)$|^(\D+) (\d+\w?)$",
-                        lambda found: f"{found[2] or found[4]} {found[1] or found[3]}", street)
-        text = f" {simple_street(' '.join([site['text'], *(item['street'] for item in shown)]))} "
-        if street and (f" {street} " in text or f" {turned} " in text):
+        # Without a street name or a house number there is too little to compare
+        street = simple_street(next((part for part in address.split(",")
+                                     if re.search(r"\d", part) and re.search(r"[^\W\d]{3}", part)), ""))
+        if street and is_shown(street, simple_street(" ".join([site["text"], *(item["street"] for item in shown)]))):
             return address, postcode, CONFIRMED
-        # Without a house number there is too little to compare
-        return address, postcode, DIFFERENT if street and len(shown) == 1 and not chain else MAP_ONLY
+        # Main Street 12 and Main Street 12-14 can be the same building
+        other = simple_street(shown[0]["street"]) if len(shown) == 1 and not chain else ""
+        differs = street and other and not (street.startswith(other) or other.startswith(street))
+        return address, postcode, DIFFERENT if differs else MAP_ONLY
     if not chain and len(shown) == 1:
         [only] = shown
         same_postcode = postcode and simple(postcode) == simple(only["postcode"])
