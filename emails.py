@@ -33,16 +33,16 @@ ROLES = {"accueil", "anfrage", "anmeldung", "bar", "bistro", "bistrot", "bonjour
          # Polish, Portuguese and Spanish, Italian, Dutch
          "biuro", "gabinet", "lecznica", "przychodnia", "recepcja", "rejestracja", "restauracja", "sekretariat",
          "sklep",
-         "atencion", "cita", "citas", "clinica", "consultorio", "farmacia", "geral", "informacion", "loja", "reservas",
+         "atencion", "cita", "citas", "clinica", "consultorio", "correo", "farmacia", "geral", "informacion", "loja", "reservas",
          "restaurante", "tienda",
          "accoglienza", "ambulatorio", "amministrazione", "informazioni", "negozio", "prenotazioni", "ristorante",
          "segreteria",
          "afspraak", "afspraken", "balie", "praktijk", "receptie", "reserveren", "tandarts", "welkom", "winkel"}
 # ...or contain one of these, because people write them together: zahnarztpraxis-mitte@
-ROLE_PARTS = ("praxis", "zahn", "dental", "dentist", "kontakt", "contact", "enquir", "reserv", "booking", "buero",
+ROLE_PARTS = ("ambulator", "praxis", "zahn", "dental", "dentist", "kontakt", "contact", "enquir", "reserv", "booking", "buero",
               "atendimento", "bakery", "cafe", "catering", "clinic", "coffee", "comercial", "dentar", "hotel", "kaffee",
               "gabinet", "klinik", "lecznic", "odonto", "ordinacij", "przychodni", "recep", "rejestracj", "restaurant",
-              "ristorant", "salon", "stomat", "tandarts", "traiteur")
+              "ristorant", "salon", "stomat", "tandarts", "traiteur", "veterinar", "weteryn")
 TITLES = {"dr", "dres", "dra", "prof"}  # Dr. Schmidt is a person, also when it is the name of a business
 NAMED_AFTER_PEOPLE = {"beauty salon", "dentist", "doctor", "hairdresser", "lawyer", "photographer",
                       "physiotherapist", "tattoo studio", "vet"}
