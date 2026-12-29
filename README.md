@@ -15,64 +15,70 @@ Built by Vladislav with AI assistance.
 - **Finds the businesses** in OpenStreetMap, the free map that anyone can edit: 28 kinds, from bakery to vet, and any other with `--tag`
 - **Finds many more** with `--overture`, a second open source: 181 dentists in Nairobi instead of 25
 - **Never guesses the city:** it shows which Paris it uses, and asks which Springfield you mean. `Београд` and `東京` work too
-- **Finds missing emails** on the websites of the businesses. For dentists in Berlin, that raised the number from 141 to 354
+- **Checks every row:** it compares the phone, address and email with the business's own website and writes next to each one "confirmed on the website", "different on the website" or "not checked", with the date
+- **Finds what is missing** on those websites. For dentists in Berlin, it raised the number of emails from 141 to 355 and added 63 phone numbers
 - **Keeps people private:** `info@` is saved, `anna.schmidt@` never is
 - **Says why** when there is no email, for example "no website known"
-- **Keeps no duplicates:** a business that is on the map as a point and as a building becomes one row with the details of both
+- **Warns about old entries:** "possibly closed" if the website no longer exists, and "may belong to another business" if nothing on it matches
+- **Keeps no duplicates:** a business that is on the map as a point and as a building becomes one row with the details of both. So do the doctors of one practice, if the address and the phone or website are the same
 - **Survives problems:** one broken website does not stop the others. Stop it with Ctrl+C and continue later
 - **Is polite:** it obeys robots.txt, waits between pages, says who it is, and remembers answers so it doesn't ask twice
 - **Is safe:** text from the internet can never run as a formula in Excel or as code in the web page, and a link on the map can't lead the program into your own network
 
 ## Example run
 
-28 December 2026, about 5 minutes the first time and a second or two after that:
+29 December 2026, about 8 minutes the first time and a second or two after that:
 
 ```
 > python finder.py Berlin dentist
 City: Berlin, Germany
-On the map: 858. Skipped: 11 without a name, 2 repeated
-Saved 845 businesses to results\berlin-dentist.xlsx, .csv and .html
-  Address: 634 (75%)
-  Phone: 505 (60%)
-  Website: 484 (57%)
-  Email: 354 (42%)
-  Opening hours: 671 (79%)
+On the map: 858. Skipped: 11 without a name, 6 repeated
+Saved 841 businesses to results\berlin-dentist.xlsx, .csv and .html
+  Address: 633 (75%)
+  Phone: 565 (67%)
+  Website: 481 (57%)
+  Email: 355 (42%)
+  Opening hours: 668 (79%)
+How sure the details are:
+  Address confirmed on the website: 330
+  Address not checked: 276
+  ...
 Why there is no email:
-  no website known: 353
-  only addresses of people or other companies: 48
-  no email on the website: 46
-  the website did not answer: 27
+  no website known: 352
+  only addresses of people or other companies: 47
   ...
 ```
 
 ## Different cities, different results
 
-Dentists, 29 December 2026. "Both" means with `--overture`:
+Dentists, 29 December 2026, only what is on the maps. "Both" means with `--overture`:
 
 | City | Businesses: map / both | With a phone: map / both | With a website: map / both |
 |---|---|---|---|
-| Berlin | 845 / 2,571 | 60% / 89% | 57% / 70% |
-| New York | 603 / 4,128 | 64% / 93% | 38% / 73% |
+| Berlin | 841 / 2,553 | 60% / 89% | 57% / 70% |
+| New York | 602 / 4,122 | 64% / 93% | 38% / 73% |
 | São Paulo | 137 / 6,618 | 28% / 95% | 8% / 45% |
-| Tokyo | 2,641 / 8,330 | 14% / 79% | 6% / 54% |
+| Tokyo | 2,641 / 8,329 | 14% / 79% | 6% / 54% |
 | Belgrade | 128 / 559 | 52% / 87% | 26% / 54% |
 | Nairobi | 25 / 181 | 8% / 86% | 12% / 53% |
 
 In a small test with 40 businesses per city, both sources and the websites together gave an email for 65% in Nairobi, 42% in Belgrade and New York, 32% in Berlin, 28% in São Paulo and only 10% in Tokyo.
 
-More is not always better: Overture has more old entries, and sometimes one row for each doctor of the same practice. For a short, clean list, use the map alone.
+More is not always better: Overture has more old entries. For a short, clean list, use the map alone.
 
 ## How accurate is it?
 
-50 random rows from two cities without `--overture`, compared with the businesses' own websites. [Here is how](docs/accuracy.md):
+200 random rows from two places that were not used while building it: restaurants in Lyon and hairdressers in Melbourne, each opened in a real browser. [Here is how](docs/accuracy.md):
 
 | | Result |
 |---|---|
-| Emails that look like a person's or a web agency's | 0 of 30 |
-| Emails that the website confirms | 25 of 30, the other 5 come from the map |
-| Public emails on the websites that it finds | 25 of 31 |
-| Phone numbers that the website confirms | 20 of 24, the other 4 could not be checked |
-| Addresses that the website confirms | 39 of 47, 1 was different, 7 could not be checked |
+| Phones and addresses marked "confirmed" that are really on the website | 143 of 143 |
+| Emails that look like a person's or a web agency's | 0 of 46 |
+| Emails that the website shows too | 26 of 46, the others come from the map |
+| Business emails on the websites that it finds | 26 of 54 |
+| Websites that no longer exist | 10% from OpenStreetMap, 23% from Overture |
+
+It prefers a missing email to a wrong one.
 
 ## Run it
 
@@ -100,7 +106,7 @@ Tests need no internet: `pip install -r requirements-dev.txt`, then `python -m p
 
 ```
 city name -> its border (Nominatim) -> businesses inside it (Overpass, Overture) -> no repeats
-          -> emails from their websites -> Excel, CSV, web page
+          -> compare with their websites -> Excel, CSV, web page
 ```
 
 | File | What it does |
@@ -108,7 +114,8 @@ city name -> its border (Nominatim) -> businesses inside it (Overpass, Overture)
 | `finder.py` | Starts everything, removes repeats, prints the report |
 | `places.py` | Asks OpenStreetMap. A new kind of business needs one line |
 | `overture.py` | Asks Overture Maps and joins both lists |
-| `emails.py` | Reads the websites and decides which address belongs to the business |
+| `emails.py` | Reads the websites and decides which email belongs to the business |
+| `check.py` | Compares phones and addresses with the website |
 | `web.py` | Downloads pages politely and safely |
 | `storage.py` | Remembers answers in `finder.db` |
 | `export.py`, `report_template.html` | Write the files |
@@ -118,7 +125,8 @@ city name -> its border (Nominatim) -> businesses inside it (Overpass, Overture)
 - It knows only what is in the open data. In some cities and kinds of business, many are missing
 - Very big searches can be too much for the free map service. Then it says so, and you can search one district
 - If a practice is named after its owner, its public address can contain that name
-- Websites that build their text in the browser look empty to it
+- Websites that build their text in the browser look empty to it, so their rows stay "not checked"
+- "Different on the website" can also mean that a street is written in another way. Look at those rows yourself
 - It doesn't use Google Maps, LinkedIn or directories, because their rules don't allow it. It also doesn't decode addresses that a website hides from programs
 - A public address is not a permission to send advertising. Check the rules of your country first, for example GDPR and the German UWG
 

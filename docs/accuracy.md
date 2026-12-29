@@ -1,37 +1,42 @@
 # How the results were checked
 
-On 28 December 2026, I took 50 random businesses that have a website: 25 dentists in Berlin and 25 cafes in Bristol. Each row was compared with what the business's own website says, with AI assistance. Pages that show nothing without a browser were opened in one.
+On 29 December 2026, I took two random samples from places that were not used while building the program: 100 restaurants in Lyon and 100 hairdressers in Melbourne. In each city, 50 come from OpenStreetMap and 50 only from Overture Maps (`--overture`). All of them have a website. With AI assistance, I opened the websites in a real browser and compared them with the list.
 
-| Detail | In the list | The website says the same | Different | Could not be checked |
-|---|---|---|---|---|
-| Address | 47 | 39 | 1 | 7 |
-| Phone | 24 | 20 | 0 | 4 |
-| Email | 30 | 25 | 0 | 5 |
+The city, the kind and the random rows were fixed before I saw any result. Lyon showed mistakes, so I fixed the general causes and measured again in Melbourne. The Lyon numbers are from **before** those fixes. After Melbourne, the rules did not change again.
 
-"Could not be checked" means that the website is gone, does not allow programs, or does not show this detail. In the email row, these five come from the map: three websites don't show an address openly, and two show another one.
+## Can you trust the marks?
+
+| Mark in the list | Lyon | Melbourne |
+|---|---|---|
+| Phone "confirmed on the website", seen there in the browser too | 46 of 46 | 34 of 34 |
+| Address "confirmed on the website", seen there in the browser too | 37 of 37 | 26 of 26 |
+| "The website no longer exists", the browser agrees | 17 of 17 | 16 of 16 |
+| Phone "different on the website", the website really shows another one | 6 of 6 | 6 of 6 |
+| Address "different on the website", it really is another one | 3 of 5 | 2 of 4 |
+
+So "confirmed" is reliable. "Different" for an address means "look at it yourself": sometimes it is the same place, written in another way. Three confirmed details are not in the table, because the browser could not open those websites.
 
 ## Emails
 
-- **No personal addresses:** none of the 30 looks like a person's address, and none belongs to the company that made the website
-- **Found 25 of 31:** six websites show an address of the business that the program did not take. Four don't look like a business address to it, for example `beacon@` and `jostea@`. One is on another domain, and one appears only in a browser
-- **Chains:** 4 of the 30 are the address of the head office, not of the one cafe
+| | Lyon | Melbourne |
+|---|---|---|
+| Emails in the list | 26 | 20 |
+| The website shows the same one | 13 | 13 |
+| Only on the map, or the website did not open | 13 | 7 |
+| Addresses that look like a person's or a web agency's | 0 | 0 |
+| Business emails on the websites that the program found | 13 of 31 | 13 of 23 |
 
-## The second source, `--overture`
+It is careful, so it misses some. The usual reasons: the address appears only in a browser, or it is a Gmail address that could belong to a person.
 
-I also took 48 random dentists that only Overture knows, 12 each in Nairobi, São Paulo, Belgrade and Berlin:
+## How old is the data?
 
-- **27 have a website.** 20 opened, and all 20 belong to the right business. 18 of them show the same phone number
-- 3 website addresses no longer exist, and 4 did not let the program in
-- **21 have no website,** so they could not be checked this way
+- **From OpenStreetMap,** 10 of 100 websites no longer exist
+- **Only from Overture,** 23 of 100 no longer exist. That's why this source is optional, and why such rows say "possibly closed"
+- A higher limit for Overture's confidence value does not help. For dentists and cafes in Berlin, 24% of the websites were gone at a value of 0.75, but also 23% at 0.9
+- About half of the rows could not be checked, because the website was gone, empty without a browser, or only a page on Facebook or a booking service. They say "not checked"
 
-So most entries are real, but some are old. That's why this source is optional.
+## The first check
 
-## Other things to know
+A day earlier, I compared 50 rows from OpenStreetMap: dentists in Berlin and cafes in Bristol. The program found 25 of 31 business emails there. That was too optimistic, because I built the rules with those two cities in mind. The new samples show what to expect in a new place.
 
-- 3 of the 50 links on the map were out of date or wrong
-- One "cafe" is really a ramen restaurant. The kind of business is what people wrote on the map
-- Later the program also learned the tag `shop=coffee`, so the example list for Bristol has 448 cafes, a few more than on the day of the check
-- Two postcodes differ in the last letters
-- The check found a mistake: `twodaycoffee@gmail.com` was refused. The table shows the result after that fix, so it is a little better than a completely new sample would be
-
-50 rows are a small sample, so another city or kind can be a few percent better or worse. What is on the map also differs a lot: 60% of the dentists in Berlin have a phone number, but only 10% of the cafes in Bristol.
+100 rows per city are still a small sample. Another city or kind can be better or worse.
