@@ -2,7 +2,7 @@
 
 On 29 December 2026, I took two random samples from places that were not used while building the program: 100 restaurants in Lyon (with its 58 towns, because the search area was bigger then) and 100 hairdressers in Melbourne. In each city, 50 come from OpenStreetMap and 50 only from Overture Maps (`--overture`). All of them have a website. With AI assistance, I opened the websites in a real browser and compared them with the list.
 
-The city, the kind and the random rows were fixed before I saw any result. Lyon showed mistakes, so I fixed the general causes and measured again in Melbourne. The Lyon numbers are from **before** those fixes. After Melbourne, the rules did not change again.
+The city, the kind and the random rows were fixed before I saw any result. Lyon showed mistakes, so I fixed the general causes and measured again in Melbourne. The Lyon numbers are from **before** those fixes. The rules did not change again before these numbers were counted.
 
 ## Can you trust the marks?
 
@@ -34,6 +34,17 @@ It is careful, so it misses some. The usual reasons: the address appears only in
 - **Only from Overture,** 23 of 100 no longer exist. That's why this source is optional, and why such rows say "possibly closed"
 - A higher limit for Overture's confidence value does not help. For dentists and cafes in Berlin, 24% of the websites were gone at a value of 0.75, but also 23% at 0.9
 - About 4 in 10 rows could not be checked, because the website was gone, empty without a browser, or only a page on Facebook or a booking service. They say "not checked"
+
+## What changed after this check
+
+Later the same day, I added business words in Spanish, Portuguese, Italian, Dutch and Polish, and better rules for short street names. I compared the old and the new version on websites from cities that I had not looked at before: Warsaw, Rotterdam, Rome, Madrid, Porto and Bilbao.
+
+| | Before | After |
+|---|---|---|
+| Websites with a business email found, of 100 | 40 | 49 |
+| Addresses confirmed, of 109 | 47 | 69 |
+
+After that, I added a few words for vets that I saw missing there. With them it is 54 emails, but that number is too optimistic for a new place. I read the changed addresses and found no wrong one, and no email looked like a person's. I did not open these websites in a browser.
 
 ## The first check
 
