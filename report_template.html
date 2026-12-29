@@ -29,6 +29,8 @@ p { margin: 0; }
 .tiles dt { color: var(--muted); font-size: .9rem; }
 .tiles dd { margin: 0; font-size: 1.7rem; font-weight: 650; line-height: 1.25; }
 .panels { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+#reasons-panel { grid-column: 1 / -1; }
+.status { display: block; color: var(--muted); font-size: .8rem; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
 .bars { list-style: none; margin: 14px 0 0; padding: 0; }
 .bars .row { display: grid; grid-template-columns: 8.5em 1fr; gap: 10px; align-items: center; min-height: 30px; }
@@ -80,6 +82,11 @@ a { color: var(--link); }
       <p class="muted">Share of businesses that have each detail.</p>
       <ul class="bars" id="filled"></ul>
     </section>
+    <section class="panel" id="checks-panel">
+      <h2>How sure the details are</h2>
+      <p class="muted">Each detail was compared with the website of the business.</p>
+      <table class="plain"><thead><tr><th scope="col">Result</th><th scope="col" class="number">Address</th><th scope="col" class="number">Phone</th><th scope="col" class="number">Email</th></tr></thead><tbody id="checks"></tbody></table>
+    </section>
     <section class="panel" id="reasons-panel">
       <h2>Why some have no email</h2>
       <table class="plain"><thead><tr><th scope="col">Reason</th><th scope="col" class="number">Businesses</th></tr></thead><tbody id="reasons"></tbody></table>
@@ -123,6 +130,10 @@ function addLink(parent, text, address, label) {
   if (label) link.setAttribute("aria-label", label);
 }
 
+function addStatus(cell, text) {
+  if (text) add(cell, "span", text, "status");
+}
+
 function matches(place) {
   const words = $("search").value.toLowerCase().split(/\s+/).filter(Boolean);
   const text = `${place.name} ${place.address} ${place.postcode} ${place.city} ${place.email}`.toLowerCase();
@@ -138,13 +149,19 @@ function show() {
   $("places").replaceChildren();
   for (const place of found.slice(0, limit)) {
     const row = add($("places"), "tr");
-    add(add(row, "td"), "strong", place.name);
-    add(row, "td", [place.address, `${place.postcode} ${place.city}`.trim()].filter(Boolean).join(", ")).dataset.name = "Address";
-    add(row, "td", place.phone).dataset.name = "Phone";
+    const name = add(row, "td");
+    add(name, "strong", place.name);
+    addStatus(name, place.remarks);
+    const address = add(row, "td", [place.address, `${place.postcode} ${place.city}`.trim()].filter(Boolean).join(", "));
+    address.dataset.name = "Address";
+    addStatus(address, place.address_status);
+    const phone = add(row, "td", place.phone);
+    phone.dataset.name = "Phone";
+    addStatus(phone, place.phone_status);
     const email = add(row, "td");
     email.dataset.name = "Email";
     if (place.email) addLink(email, place.email, `mailto:${place.email}`);
-    else email.replaceChildren();
+    addStatus(email, place.email_status);
     const links = add(row, "td");
     if (place.website) { addLink(links, "Website", place.website, `Website of ${place.name}`); links.append(" "); }
     addLink(links, "Map", place.map_link, `${place.name} on the map`);
@@ -167,6 +184,12 @@ for (const [name, count] of summary.filled) {
   const share = summary.businesses ? count / summary.businesses : 0;
   add(track, "span", undefined, "bar").style.width = `calc((100% - 3.5em) * ${share})`;
   add(track, "span", `${Math.round(share * 100)}%`, "count");
+}
+const checks = Object.fromEntries(summary.checks.map(([name, counts]) => [name, Object.fromEntries(counts)]));
+for (const status of ["confirmed on the website", "from the website", "from the map only", "different on the website", "not checked"]) {
+  const row = add($("checks"), "tr");
+  add(row, "th", status).scope = "row";
+  for (const name of ["Address", "Phone", "Email"]) add(row, "td", number(checks[name][status] || 0), "number");
 }
 for (const [reason, count] of summary.reasons) {
   const row = add($("reasons"), "tr");

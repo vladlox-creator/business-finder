@@ -127,3 +127,17 @@ def test_endless_pages_are_cut_off_and_visits_are_spaced(monkeypatch):
         with pytest.raises(ValueError, match="too big"):
             web.download("https://endless.example/")
     assert len(waited) == 1 and 1 < waited[0] <= web.PAUSE
+
+
+def test_a_name_is_looked_up_twice(monkeypatch):
+    answers = [socket.gaierror(), ["found"], socket.gaierror(), socket.gaierror()]
+
+    def getaddrinfo(host, port):
+        result = answers.pop(0)
+        if isinstance(result, Exception):
+            raise result
+        return result
+    monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+    assert web.look_up("busy.example") == ["found"]
+    with pytest.raises(socket.gaierror):
+        web.look_up("gone.example")

@@ -12,7 +12,8 @@ def place():
     """Make a row, change only what the test needs."""
     def make(**changes):
         return {"id": "node/1", "name": "Smile Dental", "address": "Main Street 1", "postcode": "10115",
-                "city": "Berlin", "phone": "+49 30 123456", "email": "", "email_from": "",
+                "city": "Berlin", "phone": "+49 30 123456", "email": "", "kind": "dentist", "remarks": "",
+                "address_status": "", "phone_status": "", "email_status": "", "checked_on": "",
                 "website": "https://smile.example", "map_email": "", "opening_hours": "Mo-Fr 09:00-18:00",
                 "latitude": 52.5, "longitude": 13.4, "map_link": "https://www.openstreetmap.org/node/1",
                 "note": "", "source": "OpenStreetMap contributors, ODbL", **changes}

@@ -7,7 +7,6 @@ from datetime import UTC, datetime, timedelta
 def open_db(path):
     db = sqlite3.connect(path)
     db.execute("CREATE TABLE IF NOT EXISTS answers (question PRIMARY KEY, answer, saved_at)")
-    db.execute("CREATE TABLE IF NOT EXISTS websites (website PRIMARY KEY, email, note, checked_at)")
     return db
 
 
@@ -15,29 +14,35 @@ def days_ago(days):
     return (datetime.now(UTC) - timedelta(days=days)).isoformat(timespec="seconds")
 
 
+def saved(db, question, days):
+    """Return the saved answer and when it was saved, or None if it is older than the days."""
+    row = db.execute("SELECT answer, saved_at FROM answers WHERE question = ? AND saved_at > ?",
+                     (question, days_ago(days))).fetchone()
+    return row and (json.loads(row[0]), row[1])
+
+
+def save(db, question, answer):
+    with db:
+        db.execute("INSERT OR REPLACE INTO answers VALUES (?, ?, ?)", (question, json.dumps(answer), days_ago(0)))
+
+
 def remember(db, question, ask, days):
     """Return the saved answer if it is younger than the days, or ask again and save the new one."""
-    row = db.execute("SELECT answer FROM answers WHERE question = ? AND saved_at > ?",
-                     (question, days_ago(days))).fetchone()
-    if row:
-        return json.loads(row[0])
+    known = saved(db, question, days)
+    if known:
+        return known[0]
     answer = ask()
     if answer:  # "nothing found" is asked again next time
-        with db:
-            db.execute("INSERT OR REPLACE INTO answers VALUES (?, ?, ?)", (question, json.dumps(answer), days_ago(0)))
+        save(db, question, answer)
     return answer
 
 
-def save_website(db, website, email, note):
-    with db:
-        db.execute("INSERT OR REPLACE INTO websites VALUES (?, ?, ?, ?)", (website, email, note, days_ago(0)))
+def check_name(place):
+    """The question for a website check. If the map changes one of these details, it is a new question."""
+    return "check " + json.dumps([place[key] for key in ("website", "name", "address", "phone", "map_email")])
 
 
-def known_websites(db):
-    """Return {website: (email, note)} for the ones that need no new visit.
-
-    A website that did not answer gets a new chance the next day, all others after 30 days.
-    """
-    rows = db.execute("SELECT website, email, note FROM websites WHERE checked_at > "
-                      "CASE WHEN note LIKE 'the website%' THEN ? ELSE ? END", (days_ago(1), days_ago(30)))
-    return {website: (email, note) for website, email, note in rows}
+def known_check(db, place):
+    """Return the last check of this business. A website that was not read gets a new chance the next day."""
+    known = saved(db, check_name(place), days=30)
+    return known if known and (known[0]["read"] or known[1] > days_ago(1)) else None

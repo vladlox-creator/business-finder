@@ -5,9 +5,9 @@ from openpyxl import load_workbook
 
 import finder
 from export import csv_safe, save_csv, save_excel, save_html
-from finder import add_emails, drop_repeats, report, summarize
+from finder import check_websites, drop_repeats, report, summarize
 from places import parse_place
-from storage import known_websites, open_db
+from storage import known_check, open_db
 
 
 def test_a_point_and_a_building_become_one_business(place):
@@ -22,28 +22,45 @@ def test_a_point_and_a_building_become_one_business(place):
 
 def test_two_branches_and_two_neighbours_stay(place):
     branch = place(address="Other Street 9", latitude=52.6)
-    neighbour = place(name="Another Dentist")
+    neighbour = place(name="Another Dentist", phone="+49 30 999999", website="https://other.example")
     assert len(drop_repeats([place(), branch, neighbour])) == 3
 
 
-def test_emails_come_from_the_map_the_memory_or_the_website(place, monkeypatch):
-    db = open_db(":memory:")
-    visited = []
+def test_the_doctors_of_one_practice_become_one_row(place):
+    second = place(name="Dr. Anna Schmidt", address="Main Street 1", phone="030/123456", website="")
+    [one] = drop_repeats([place(), second, second])
+    assert (one["name"], one["other_names"]) == ("Smile Dental", ["Dr. Anna Schmidt"])
+    assert len(drop_repeats([place(address=""), place(name="Dr. Anna Schmidt", address="")])) == 2
+    assert len(drop_repeats([place(), place(name="Dr. Anna Schmidt", address="Side Street 4")])) == 2
+
+
+def result(**changes):
+    return {"email": "info@smile.example", "email_status": "from the website", "remarks": [], "note": "",
+            "read": True, **changes}
+
+
+def test_every_detail_gets_a_status(place, monkeypatch):
+    db, visited = open_db(":memory:"), []
+    closed = {"read": False, "note": "the website no longer exists", "remarks": ["possibly closed"]}
 
     def visit_all(websites):
         visited.extend(websites)
-        for website in websites:
-            yield website, "info@smile.example" if "smile" in website else "", "" if "smile" in website else "no email"
+        for website, places in websites.items():
+            yield website, [result() if "smile" in website else closed for _ in places]
     monkeypatch.setattr(finder, "visit_all", visit_all)
-    places = [place(map_email="praxis@map.example"), place(), place(website="https://b.example"), place(website=""),
-              place()]
-    add_emails(db, places)
-    assert [row["email"] for row in places] == ["praxis@map.example", "info@smile.example", "", "",
-                                                "info@smile.example"]
-    assert [row["email_from"] for row in places] == ["map", "website", "", "", "website"]
-    assert [row["note"] for row in places] == ["", "", "no email", "no website known", ""]
+    places = [place(), place(name="Second"), place(website="https://b.example", map_email="praxis@b.example"),
+              place(website="", other_names=["Dr. Schmidt"])]
+    for row in places:
+        row.setdefault("other_names", [])
+    check_websites(db, places)
+    assert [row["email"] for row in places] == ["info@smile.example", "info@smile.example", "praxis@b.example", ""]
+    assert [row["email_status"] for row in places] == ["from the website", "from the website", "not checked", ""]
+    assert places[3]["phone_status"] == "not checked"
+    assert [row["note"] for row in places] == ["", "", "", "no website known"]
+    assert [row["remarks"] for row in places] == ["", "", "possibly closed", "also called Dr. Schmidt"]
+    assert [bool(row["checked_on"]) for row in places] == [True, True, False, False]
     assert visited == ["https://smile.example", "https://b.example"]  # each website once
-    add_emails(db, places)
+    check_websites(db, places)
     assert len(visited) == 2  # and not again in the next run
 
 
@@ -51,23 +68,25 @@ def test_stopping_early_keeps_what_is_ready(place, monkeypatch):
     db = open_db(":memory:")
 
     def visit_all(websites):
-        yield "https://smile.example", "info@smile.example", ""
+        yield "https://smile.example", [result()]
         raise KeyboardInterrupt
     monkeypatch.setattr(finder, "visit_all", visit_all)
-    places = [place(), place(website="https://b.example")]
+    places = [place(other_names=[]), place(website="https://b.example", other_names=[])]
     with pytest.raises(KeyboardInterrupt):
-        add_emails(db, places)
-    assert known_websites(db) == {"https://smile.example": ("info@smile.example", "")}
-    add_emails(db, places, visit_websites=False)
+        check_websites(db, places)
+    assert known_check(db, places[0])
+    check_websites(db, places, visit_websites=False)
     assert [(row["email"], row["note"]) for row in places] == [("info@smile.example", ""), ("", "website not visited")]
 
 
 def test_the_report_counts(place):
     summary = summarize("Dentist: Berlin", [
-        place(email="info@a.example"), place(phone="", note="no email on the website")])
+        place(email="info@a.example", email_status="confirmed on the website"),
+        place(phone="", note="no email on the website")])
     assert dict(summary["filled"])["Phone"] == 1
     assert summary["reasons"] == [("no email on the website", 1)]
     assert "Email: 1 (50%)" in report(summary)
+    assert "Email confirmed on the website: 1" in report(summary)
 
 
 @pytest.mark.parametrize("text, result", [

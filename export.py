@@ -9,8 +9,10 @@ from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Font
 
 FIELDS = ["name", "address", "postcode", "city", "phone", "email", "website", "opening_hours",
-          "email_from", "note", "latitude", "longitude", "map_link", "source"]
+          "address_status", "phone_status", "email_status", "checked_on", "remarks", "note",
+          "latitude", "longitude", "map_link", "source"]
 WIDTHS = {"name": 40, "address": 32, "phone": 24, "email": 34, "website": 40, "opening_hours": 30, "note": 34,
+          "address_status": 24, "phone_status": 24, "email_status": 24, "remarks": 44,
           "map_link": 46, "source": 34}
 TEMPLATE = Path(__file__).with_name("report_template.html")
 
@@ -66,6 +68,7 @@ def save_excel(places, summary, path):
     add_table(sheet, ["What", "Name", "Number"],
               [["Search", summary["title"], summary["businesses"]]]
               + [["With", name, count] for name, count in summary["filled"]]
+              + [[f"{name}: how sure", status, count] for name, counts in summary["checks"] for status, count in counts]
               + [["No email because", reason, count] for reason, count in summary["reasons"]]
               + [["Data from", "OpenStreetMap contributors, https://www.openstreetmap.org/copyright", None],
                  ["License", "Open Database License (ODbL)", None]])
@@ -76,7 +79,8 @@ def save_excel(places, summary, path):
 
 def save_html(places, summary, path):
     """One file that works without the internet. The page builds itself from the data inside."""
-    shown = ["name", "address", "postcode", "city", "phone", "email", "website", "map_link"]
+    shown = ["name", "address", "postcode", "city", "phone", "email", "website", "map_link",
+             "address_status", "phone_status", "email_status", "remarks"]
     data = {"summary": summary, "places": [{key: place[key] for key in shown} for place in places]}
     # "<" could end the script block early, so a name like "</script>" would break the page
     text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")

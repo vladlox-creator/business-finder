@@ -6,7 +6,6 @@ import argparse
 import io
 import re
 import sys
-import unicodedata
 from collections import Counter
 from contextlib import closing
 from pathlib import Path
@@ -14,65 +13,71 @@ from pathlib import Path
 import requests
 
 import overture
+from check import NOT_CHECKED, simple, simple_street
 from emails import map_email, visit_all
 from export import save_csv, save_excel, save_html
 from places import KINDS, border, fill, find_cities, find_places, is_clear, meters, parse_place
-from storage import known_websites, open_db, remember, save_website
+from storage import check_name, known_check, open_db, remember, save
 
 DETAILS = {"Address": "address", "Phone": "phone", "Website": "website", "Email": "email",
            "Opening hours": "opening_hours"}
 
 
-def simple(text):
-    """Make texts comparable: "Café Müller" and "cafe muller" become the same."""
-    text = unicodedata.normalize("NFKD", text.casefold())
-    return " ".join(re.findall(r"\w+", "".join(letter for letter in text if not unicodedata.combining(letter))))
-
-
 def drop_repeats(places):
     """The map often has a business twice: as a point and as a building. Keep one, with the details of both.
 
-    The same business means the same name, and the same address or less than 60 meters apart.
+    The same business means the same name, and the same address or less than 60 meters apart. The doctors
+    of one practice have different names, so they need the same address and the same phone or website.
     """
-    kept: dict[str, list[dict]] = {}
+    kept: list[dict] = []
+    known: dict[str, list[dict]] = {}  # name, phone or website -> the rows that have it
     for place in places:
-        others = kept.setdefault(simple(place["name"]), [])
-        for other in others:
-            same_address = place["address"] and simple(place["address"]) == simple(other["address"])
-            if same_address or meters(place, other) < 60:
-                fill(other, place)
-                break
+        name, contacts = simple(place["name"]), list(overture.keys(place))
+        address = simple_street(place["address"]) if re.search(r"\d", place["address"]) else ""
+        same = next((other for other in known.get(name, []) if meters(place, other) < 60
+                     or (place["address"] and simple(place["address"]) == simple(other["address"]))), None)
+        if not same and address:
+            same = next((other for key in contacts for other in known.get(key, [])
+                         if simple_street(other["address"]) == address), None)
+        if same:
+            fill(same, place)
+            if name not in map(simple, [same["name"], *same["other_names"]]):
+                same["other_names"] = [*same["other_names"], place["name"]]
         else:
-            others.append(dict(place))
-    return [place for group in kept.values() for place in group]
+            same = {**place, "other_names": []}
+            kept.append(same)
+        for key in {name, *contacts}:
+            known.setdefault(key, []).append(same)
+    return kept
 
 
-def add_emails(db, places, visit_websites=True):
-    """Take the email from the map, or look for it on the website. Say why if there is none."""
-    known = known_websites(db)
+def check_websites(db, places, visit_websites=True):
+    """Compare every business with its website: find the email, and check the phone and the address."""
+    known = {id(place): known_check(db, place) for place in places if place["website"]}
+    new: dict[str, list[dict]] = {}
     for place in places:
-        place["email"] = map_email(place["map_email"])
-        place["email_from"] = "map" if place["email"] else ""
-        place["note"] = ""
-    missing = [place for place in places if not place["email"]]
-    websites = dict.fromkeys(place["website"] for place in missing if place["website"])
-    new = [website for website in websites if website not in known]
+        if place["website"] and not known[id(place)]:
+            new.setdefault(place["website"], []).append(place)
     if visit_websites and new:
-        print(f"Looking for emails on {len(new)} websites, this takes about {len(new) // 90 + 1} min. "
+        print(f"Checking {len(new)} websites, this takes about {len(new) // 60 + 1} min. "
               "You can stop with Ctrl+C and continue later.")
-        for number, (website, email, note) in enumerate(visit_all(new), start=1):
-            save_website(db, website, email, note)  # at once, so stopping loses nothing
-            known[website] = (email, note)
+        for number, (website, results) in enumerate(visit_all(new), start=1):
+            for place, result in zip(new[website], results, strict=True):
+                save(db, check_name(place), result)  # at once, so stopping loses nothing
+                known[id(place)] = known_check(db, place)
             if number % 50 == 0 or number == len(new):
                 print(f"  {number} of {len(new)}")
-    for place in missing:
-        if not place["website"]:
-            place["note"] = "no website known"
-        elif place["website"] in known:
-            place["email"], place["note"] = known[place["website"]]
-            place["email_from"] = "website" if place["email"] else ""
-        else:
-            place["note"] = "website not visited"
+    for place in places:
+        nothing = "website not visited" if place["website"] else "no website known"
+        result, when = known.get(id(place)) or ({"note": nothing, "remarks": [], "read": False}, "")
+        place["email"] = map_email(place["map_email"])
+        for field in "email", "phone", "address":
+            place[f"{field}_status"] = NOT_CHECKED if place[field] else ""
+        place.update(result)
+        place["checked_on"] = when[:10] if result["read"] else ""
+        place["note"] = "" if place["email"] else result["note"]
+        names = [f"also called {', '.join(place['other_names'])}"] if place["other_names"] else []
+        place["remarks"] = "; ".join(names + place["remarks"])
 
 
 def summarize(title, places):
@@ -81,6 +86,8 @@ def summarize(title, places):
         "title": title,
         "businesses": len(places),
         "filled": [(name, sum(bool(place[field]) for place in places)) for name, field in DETAILS.items()],
+        "checks": [(name, Counter(place[f"{name.lower()}_status"] for place in places if place[name.lower()])
+                    .most_common()) for name in ("Address", "Phone", "Email")],
         "reasons": Counter(place["note"] for place in places if place["note"]).most_common(),
     }
 
@@ -88,6 +95,8 @@ def summarize(title, places):
 def report(summary):
     """Return the summary as text."""
     lines = [f"  {name}: {count} ({count / summary['businesses']:.0%})" for name, count in summary["filled"]]
+    lines.append("How sure the details are:")
+    lines += [f"  {name} {status}: {count}" for name, counts in summary["checks"] for status, count in counts]
     if summary["reasons"]:
         lines.append("Why there is no email:")
         lines += [f"  {reason}: {count}" for reason, count in summary["reasons"]]
@@ -157,13 +166,15 @@ def main():
             unique = drop_repeats(overture.merge(unique, more))
             print(f"From Overture: {len(more)}. New: {len(unique) - before}, the others were already there")
         unique = sorted(unique, key=lambda place: simple(place["name"]))[:args.limit]
+        for place in unique:
+            place["kind"] = kind
         if not unique:
             sys.exit("Nothing to save")
         try:
-            add_emails(db, unique, not args.no_websites)
+            check_websites(db, unique, not args.no_websites)
         except KeyboardInterrupt:
             print("Stopped. Saving what is ready, run the same command to continue.")
-            add_emails(db, unique, visit_websites=False)
+            check_websites(db, unique, visit_websites=False)
 
     summary = summarize(f"{kind.capitalize()} in {city['name']}, {city['country_name']}", unique)
     folder = Path("results")

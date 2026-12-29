@@ -1,4 +1,4 @@
-from storage import days_ago, known_websites, open_db, remember, save_website
+from storage import check_name, days_ago, known_check, open_db, remember, save
 
 
 def test_a_question_is_asked_once_a_week():
@@ -21,20 +21,20 @@ def test_an_empty_answer_is_not_remembered():
     assert remember(db, "Berlni", lambda: ["now it works"], days=7) == ["now it works"]
 
 
-def test_websites_are_visited_again_later():
-    db = open_db(":memory:")
-    save_website(db, "https://a.example", "info@a.example", "")
-    save_website(db, "https://down.example", "", "the website did not answer")
-    assert known_websites(db) == {"https://a.example": ("info@a.example", ""),
-                                  "https://down.example": ("", "the website did not answer")}
-    db.execute("UPDATE websites SET checked_at = ?", (days_ago(2),))
-    assert list(known_websites(db)) == ["https://a.example"]
-    db.execute("UPDATE websites SET checked_at = ?", (days_ago(31),))
-    assert known_websites(db) == {}
+def test_websites_are_checked_again_later(place):
+    db, down = open_db(":memory:"), place(website="https://down.example")
+    save(db, check_name(place()), {"read": True})
+    save(db, check_name(down), {"read": False})
+    assert known_check(db, place()) and known_check(db, down)
+    assert not known_check(db, place(phone="+49 30 9"))  # the map has changed, so the answer is too old
+    db.execute("UPDATE answers SET saved_at = ?", (days_ago(2),))
+    assert known_check(db, place()) and not known_check(db, down)
+    db.execute("UPDATE answers SET saved_at = ?", (days_ago(31),))
+    assert not known_check(db, place())
 
 
-def test_a_new_visit_replaces_the_old_result():
+def test_a_new_check_replaces_the_old_one(place):
     db = open_db(":memory:")
-    save_website(db, "https://a.example", "", "the website did not answer")
-    save_website(db, "https://a.example", "info@a.example", "")
-    assert known_websites(db) == {"https://a.example": ("info@a.example", "")}
+    save(db, check_name(place()), {"read": False})
+    save(db, check_name(place()), {"read": True})
+    assert known_check(db, place())[0] == {"read": True}

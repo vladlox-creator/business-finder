@@ -38,6 +38,15 @@ def session():
     return own.session
 
 
+def look_up(host):
+    """Ask twice before saying that a name does not exist: under load, the first answer can be wrong."""
+    try:
+        return socket.getaddrinfo(host, None)
+    except socket.gaierror:
+        time.sleep(5)
+        return socket.getaddrinfo(host, None)
+
+
 def check_address(url):
     """Allow only normal public websites.
 
@@ -50,7 +59,7 @@ def check_address(url):
         raise PermissionError("not a web address")
     if parts.port not in (None, 80, 443):
         raise PermissionError("not a normal website port")
-    for *_, address in socket.getaddrinfo(parts.hostname, None):
+    for *_, address in look_up(parts.hostname):
         if not ipaddress.ip_address(address[0]).is_global:
             raise PermissionError("not a public website")
 

@@ -1,3 +1,5 @@
+import socket
+
 import pytest
 import requests
 
@@ -57,9 +59,9 @@ Mail: team@a.example. <b>hallo@a.example</b>Tel 123 and info [at] hidden.example
 
 
 def test_reading_a_page():
-    found, links = read_page(PAGE, "https://a.example/")
-    assert found == ["info@a.example", "team@a.example", "hallo@a.example"]
-    assert links == ["https://a.example/kontakt", "https://a.example/legal/impressum"]
+    found = read_page(PAGE, "https://a.example/")
+    assert found["emails"] == ["info@a.example", "team@a.example", "hallo@a.example"]
+    assert found["links"] == ["https://a.example/kontakt", "https://a.example/legal/impressum"]
 
 
 class Page:
@@ -81,51 +83,106 @@ def sites(monkeypatch):
     return pages, opened
 
 
-def test_the_contact_page_is_opened_only_when_needed(sites):
+@pytest.fixture
+def ask(place):
+    """Visit a website for one business that has only a name on the map, and return what was found."""
+    def visit_one(website, **changes):
+        [found] = visit(website, [place(**{"phone": "", "address": "", **changes})])
+        return found
+    return visit_one
+
+
+def test_contact_pages_are_opened_while_something_is_missing(sites, ask):
     pages, opened = sites
-    pages["https://a.example/"] = '<a href="/kontakt">Kontakt</a> info@a.example'
+    pages["https://a.example/"] = '<a href="/kontakt">Kontakt</a> info@a.example Tel 030/123456, Main Street 1'
     pages["https://b.example/"] = '<a href="/kontakt">Kontakt</a> <a href="/impressum">Impressum</a>'
     pages["https://b.example/kontakt"] = requests.ConnectionError()
     pages["https://b.example/impressum"] = "post@b.example"
-    assert visit("https://a.example/") == ("info@a.example", "")
+    found = ask("https://a.example/", phone="+49 30 123456", address="Main St. 1")
+    assert (found["phone_status"], found["address_status"]) == ("confirmed on the website",) * 2
     assert opened == ["https://a.example/"]
-    assert visit("https://b.example/") == ("post@b.example", "")
+    assert ask("https://b.example/")["email"] == "post@b.example"
 
 
-def test_every_empty_result_has_a_reason(sites):
+def test_the_website_wins_over_an_old_email_on_the_map(sites, ask):
+    pages, _ = sites
+    pages["https://a.example/"] = "info@a.example"
+    pages["https://b.example/"] = "Write to PRAXIS@gmx.de or info@b.example"
+    pages["https://c.example/"] = "word " * 30
+    found = ask("https://a.example/", map_email="shop@old.example")
+    assert (found["email"], found["email_status"]) == ("info@a.example", "from the website")
+    assert found["remarks"] == ["the map has the email shop@old.example"]
+    found = ask("https://b.example/", map_email="praxis@gmx.de")
+    assert (found["email"], found["email_status"]) == ("praxis@gmx.de", "confirmed on the website")
+    assert ask("https://c.example/", map_email="info@c.example")["email_status"] == "from the map only"
+
+
+def test_an_old_domain_with_a_new_owner(sites, ask):
+    pages, _ = sites
+    pages["https://a.example/"] = '<a href="tel:+494099999">Call</a> info@a.example, High Street 1'
+    found = ask("https://a.example/", phone="+49 30 123456")
+    assert (found["email"], found["note"]) == ("", "the website may belong to another business")
+    found = ask("https://a.example/", phone="+49 30 123456", map_email="praxis@gmx.de")
+    assert (found["email"], found["email_status"], found["note"]) == ("praxis@gmx.de", "from the map only", "")
+    found = ask("https://a.example/", phone="+49 30 123456", address="High Street 1")  # only the phone is new
+    assert found["email"] == "info@a.example"
+
+
+@pytest.mark.parametrize("email, changes, named", [
+    ("beacon@a.com", {"name": "Beacon", "kind": "cafe"}, True),
+    ("beacon@a.com", {"name": "The Beacon", "kind": "cafe"}, True),
+    ("jostea@a.com", {"name": "Jo's Tea", "kind": "cafe"}, True),
+    ("mainstreet1@a.com", {}, True),
+    ("main1@a.com", {}, True),
+    ("main@a.com", {}, False),
+    ("schmidt@a.com", {"name": "Schmidt"}, False),  # a dentist called Schmidt is a person
+    ("drschmidt@a.com", {"name": "Dr. Schmidt", "kind": "cafe"}, False),
+    ("annaschmidt@a.com", {"name": "Anna Schmidt", "kind": "cafe"}, False)])
+def test_an_address_with_the_name_of_the_business(place, email, changes, named):
+    assert emails.is_named_after(email, place(**changes)) is named
+
+
+def test_every_empty_result_has_a_reason(sites, ask):
     pages, opened = sites
     failed = requests.Response()
     failed.status_code = 403
     pages.update({
         "https://robots.example/": PermissionError("robots.txt does not allow this page"),
         "https://down.example/": requests.ConnectionError(),
-        "https://closed.example/": requests.HTTPError(response=failed),
+        "https://gone.example/": socket.gaierror(),
+        "https://blocked.example/": requests.HTTPError(response=failed),
         "https://odd.example/": RecursionError("too deep"),
-        "https://person.example/": "anna.schmidt@person.example"})
-    assert visit("https://robots.example/") == ("", "robots.txt does not allow this page")
-    assert visit("https://down.example/") == ("", "the website did not answer")
-    assert visit("https://closed.example/") == ("", "the website answered with error 403")
-    assert visit("https://odd.example/") == ("", "the page cannot be read: too deep")
-    assert visit("https://person.example/") == ("", "only addresses of people or other companies")
-    assert visit("https://empty.example/") == ("", "no email on the website")
+        "https://person.example/": "anna.schmidt@person.example",
+        "https://plain.example/": "word " * 30})
+    for website, note in [
+            ("robots", "robots.txt does not allow this page"), ("down", "the website did not answer"),
+            ("gone", "the website no longer exists"), ("blocked", "the website answered with error 403"),
+            ("odd", "the page cannot be read: too deep"), ("plain", "no email on the website"),
+            ("person", "only addresses of people or other companies"),
+            ("empty", "the website is empty without a browser")]:
+        assert ask(f"https://{website}.example/")["note"] == note
+    assert "possibly closed" in ask("https://gone.example/")["remarks"][0]
     before = len(opened)
-    assert visit("https://www.facebook.com/cafe")[1] == "the link is a social network or a directory"
+    assert ask("https://www.facebook.com/cafe")["note"] == "the link is a social network or a directory"
     assert len(opened) == before
 
 
-def test_many_websites_and_one_visitor_per_chain(sites):
+def test_many_websites_and_one_visitor_per_chain(sites, place):
     pages, _ = sites
     pages["https://a.example/"] = "info@a.example"
-    pages["https://chain.example/1"] = "mitte.info@chain.example"
-    websites = ["https://a.example/", "https://chain.example/1", "https://chain.example/2", "https://b.example/"]
-    results = {website: email for website, email, _ in visit_all(websites)}
-    assert results == {"https://a.example/": "info@a.example", "https://chain.example/1": "mitte.info@chain.example",
-                       "https://chain.example/2": "", "https://b.example/": ""}
-    assert list(visit_all([])) == []
+    pages["https://chain.example/1"] = "info@chain.example"
+    websites = {"https://a.example/": [place(), place(name="Second name")], "https://chain.example/1": [place()],
+                "https://chain.example/2": [place(latitude=52.6)], "https://b.example/": [place()]}
+    results = dict(visit_all(websites))
+    assert [len(results[website]) for website in websites] == [2, 1, 1, 1]
+    assert results["https://a.example/"][0]["remarks"] == []
+    assert "head office" in results["https://chain.example/1"][0]["remarks"][0]
+    assert results["https://b.example/"][0]["read"] is False
+    assert list(visit_all({})) == []
 
 
 @pytest.mark.parametrize("link", [
     '<a href="/kontakti">Контакти</a>', '<a href="/p7">お問い合わせ</a>', '<a href="/fale">Contato</a>',
     '<a href="/%D0%BA%D0%BE%D0%BD%D1%82%D0%B0%D0%BA%D1%82">...</a>', '<a href="/iletisim">Bize ulaşın</a>'])
 def test_contact_pages_in_other_languages(link):
-    assert len(emails.read_page(link.encode(), "https://a.example/")[1]) == 1
+    assert len(emails.read_page(link.encode(), "https://a.example/")["links"]) == 1
