@@ -125,6 +125,7 @@ city name -> its border (Nominatim) -> businesses inside it (Overpass, Overture)
 - It knows only what is in the open data. In some cities and kinds of business, many are missing
 - Very big searches can be too much for the free map service. Then it says so, and you can search one district
 - If a practice is named after its owner, its public address can contain that name
+- It knows the usual words for a business email in English, German, French, Spanish, Portuguese, Italian, Dutch and Polish. In other languages it finds fewer emails
 - Websites that build their text in the browser look empty to it, so their rows stay "not checked"
 - "Different on the website" can also mean that a street is written in another way. Look at those rows yourself
 - It doesn't use Google Maps, LinkedIn or directories, because their rules don't allow it. It also doesn't decode addresses that a website hides from programs

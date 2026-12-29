@@ -10,14 +10,16 @@ from emails import choose_email, is_business_email, main_domain, map_email, read
 @pytest.mark.parametrize("email", [
     "info@a.de", "Kontakt@a.de", "praxis.mueller@gmx.de", "zahnarztpraxis-mitte@a.de", "hello@a.com",
     "office.berlin@a.de", "bookings2@a.co.uk", "info-mitte@a.de", "twodaycoffee@gmail.com",
-    "bonjour@a.fr", "mitte.reception@a.com"])
+    "bonjour@a.fr", "mitte.reception@a.com", "geral@a.pt", "rejestracja@a.pl", "recepcjalipska@a.pl", "reservas@a.es",
+    "segreteria@a.it", "afspraak@a.nl"])
 def test_addresses_of_a_business(email):
     assert is_business_email(email)
 
 
 @pytest.mark.parametrize("email", [
     "anna.schmidt@a.de", "a.schmidt@a.de", "schmidt@a.de", "barbara@a.de", "maria.shopova@a.com", "bishop@a.com",
-    "noreply@a.de", "no-reply@a.de", "datenschutz@a.de", "jobs@a.de", "webmaster@a.de"])
+    "noreply@a.de", "no-reply@a.de", "datenschutz@a.de", "jobs@a.de", "webmaster@a.de",
+    "privacidade.clinica@a.pt", "iod@a.pl", "devries@a.nl"])
 def test_addresses_of_people_and_machines(email):
     assert not is_business_email(email)
 
@@ -32,6 +34,13 @@ def test_the_company_that_made_the_website_is_not_the_business():
     assert choose_email(["info@webagency.com"], {"a.de"}) == ""
     assert choose_email(["info@webagency.com", "praxis@gmx.de"], {"a.de"}) == "praxis@gmx.de"
     assert choose_email(["praxis@gmx.de", "kontakt@a.de", "info@a.de"], {"a.de"}) == "info@a.de"
+
+
+def test_the_branch_of_a_chain(place):
+    branches = ["leeds@a.com", "berlin@a.com"]
+    assert choose_email(branches, {"a.com"}, place(city="Berlin")) == "berlin@a.com"
+    assert choose_email(["berlin@gmail.com"], {"a.com"}, place(city="Berlin")) == ""
+    assert choose_email(branches, {"a.com"}, place(city="Paris")) == ""
 
 
 @pytest.mark.parametrize("domain, website, same", [

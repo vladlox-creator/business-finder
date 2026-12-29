@@ -29,22 +29,34 @@ ROLES = {"accueil", "anfrage", "anmeldung", "bar", "bistro", "bistrot", "bonjour
          "inquiries", "inquiry", "kanzlei", "klinik", "kontakt", "laden", "mail", "office", "order", "orders", "post",
          "reception", "reservation", "reservations", "reservierung", "restaurant", "rezeption", "sales", "salon",
          "service", "shop", "store", "studio", "support", "team", "termin", "termine", "verwaltung", "willkommen",
-         "zentrale"}
+         "zentrale",
+         # Polish, Portuguese and Spanish, Italian, Dutch
+         "biuro", "gabinet", "lecznica", "przychodnia", "recepcja", "rejestracja", "restauracja", "sekretariat", "sklep",
+         "atencion", "cita", "citas", "clinica", "consultorio", "farmacia", "geral", "informacion", "loja", "reservas",
+         "restaurante", "tienda",
+         "accoglienza", "ambulatorio", "amministrazione", "informazioni", "negozio", "prenotazioni", "ristorante",
+         "segreteria",
+         "afspraak", "afspraken", "balie", "praktijk", "receptie", "reserveren", "tandarts", "welkom", "winkel"}
 # ...or contain one of these, because people write them together: zahnarztpraxis-mitte@
 ROLE_PARTS = ("praxis", "zahn", "dental", "dentist", "kontakt", "contact", "enquir", "reserv", "booking", "buero",
               "atendimento", "bakery", "cafe", "catering", "clinic", "coffee", "comercial", "dentar", "hotel", "kaffee",
-              "odonto", "ordinacij", "recep", "restaurant", "salon", "stomat", "traiteur")
+              "gabinet", "klinik", "lecznic", "odonto", "ordinacij", "przychodni", "recep", "rejestracj", "restaurant",
+              "ristorant", "salon", "stomat", "tandarts", "traiteur")
 TITLES = {"dr", "dres", "dra", "prof"}  # Dr. Schmidt is a person, also when it is the name of a business
 NAMED_AFTER_PEOPLE = {"beauty salon", "dentist", "doctor", "hairdresser", "lawyer", "photographer",
                       "physiotherapist", "tattoo studio", "vet"}
-ARTICLES = {"cafe", "das", "der", "die", "el", "il", "la", "las", "le", "les", "lo", "los", "the"}
+ARTICLES = {"cafe", "das", "der", "die", "el", "het", "il", "la", "las", "le", "les", "lo", "los",
+            "os", "the"}
 # No person has one of these words in the name
 GENERIC = ROLES | {"bakery", "bikes", "bistro", "books", "coffee", "crepes", "cuisine", "cycles", "dental", "flowers",
-                   "hair", "kitchen", "loaf", "pizza", "pizzeria", "ramen", "roasters", "sushi", "tea"}
-NOT_FOR_CUSTOMERS = {"abuse", "bewerbung", "career", "careers", "datenschutz", "dpo", "gdpr", "hr", "jobs", "karriere",
-                     "noreply", "postmaster", "press", "presse", "privacy", "reply", "webmaster"}
-FREE_MAIL = re.compile(r"(aol|arcor|btinternet|email|freenet|gmail|gmx|googlemail|hotmail|icloud|live|mail|me|msn"
-                       r"|outlook|posteo|t-online|web|yahoo)\.(at|ch|co\.uk|com|de|fr|net|org)")
+                   "hair", "kitchen", "loaf", "locanda", "osteria", "pizza", "pizzeria", "ramen", "roasters", "sushi", "tasca",
+                   "tea", "trattoria"}
+NOT_FOR_CUSTOMERS = {"abuse", "bewerbung", "career", "careers", "datenschutz", "dpo", "gdpr", "hr", "iod", "jobs", "kadry",
+                     "karriere", "noreply", "postmaster", "press", "presse", "privacidad", "privacidade", "privacy",
+                     "reply", "rgpd", "rodo", "webmaster"}
+FREE_MAIL = re.compile(r"(aol|arcor|btinternet|email|freenet|gmail|gmx|googlemail|hotmail|icloud|interia|libero"
+                       r"|live|mail|me|msn|o2|(poczta\.)?onet|op|outlook|posteo|sapo|t-online|tiscali|web|wp|yahoo|ziggo)"
+                       r"\.(at|ch|co\.uk|com|de|es|fr|it|net|nl|org|pl|pt)")
 # Social networks and directories: not the business's own website, and most of them ban programs
 NOT_OWN = re.compile(r"(^|\.)(booking\.com|booksy\.com|deliveroo\.\w+|doctolib\.\w+|facebook\.com|fb\.com|fb\.me"
                      r"|fresha\.com|g\.page|goo\.gl|google\.[\w.]+|instagram\.com|jameda\.de|just-eat\.[\w.]+|lieferando\.de"
@@ -115,7 +127,9 @@ def choose_email(emails, domains=(), place=None):
     for email in dict.fromkeys(email.lower() for email in emails):
         domain = email.split("@")[1]
         own = same_owner(domain, domains)
-        named = bool(place) and is_named_after(email, place)
+        # leeds@ is the Leeds branch of a chain
+        branch = bool(place) and own and simple(email.split("@")[0]) == simple(place["city"])
+        named = bool(place) and (branch or is_named_after(email, place))
         if (named or is_business_email(email)) and (own or not domains or FREE_MAIL.fullmatch(domain)):
             good.append((not own, not named, not email.startswith("info@"), len(good), email))
     return min(good)[-1] if good else ""
