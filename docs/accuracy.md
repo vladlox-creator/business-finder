@@ -11,10 +11,10 @@ The city, the kind and the random rows were fixed before I saw any result. Lyon 
 | Phone "confirmed on the website", seen there in the browser too | 46 of 46 | 34 of 34 |
 | Address "confirmed on the website", seen there in the browser too | 37 of 37 | 26 of 26 |
 | "The website no longer exists", the browser agrees | 17 of 17 | 16 of 16 |
-| Phone "different on the website", the website really shows another one | 6 of 6 | 6 of 6 |
-| Address "different on the website", it really is another one | 3 of 5 | 2 of 4 |
+| Phone "different on the website", the website really shows another one | 4 of 4 | 6 of 6 |
+| Address "different on the website", it really is another one | 1 of 3 | 2 of 4 |
 
-So "confirmed" is reliable. "Different" for an address means "look at it yourself": sometimes it is the same place, written in another way. Three confirmed details are not in the table, because the browser could not open those websites.
+So "confirmed" is reliable. "Different" for an address means "look at it yourself": sometimes it is the same place, written in another way. Three confirmed and four different details are not in the table, because the browser did not show them.
 
 ## Emails
 
@@ -33,7 +33,7 @@ It is careful, so it misses some. The usual reasons: the address appears only in
 - **From OpenStreetMap,** 10 of 100 websites no longer exist
 - **Only from Overture,** 23 of 100 no longer exist. That's why this source is optional, and why such rows say "possibly closed"
 - A higher limit for Overture's confidence value does not help. For dentists and cafes in Berlin, 24% of the websites were gone at a value of 0.75, but also 23% at 0.9
-- About half of the rows could not be checked, because the website was gone, empty without a browser, or only a page on Facebook or a booking service. They say "not checked"
+- About 4 in 10 rows could not be checked, because the website was gone, empty without a browser, or only a page on Facebook or a booking service. They say "not checked"
 
 ## The first check
 
