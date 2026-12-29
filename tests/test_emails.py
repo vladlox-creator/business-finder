@@ -9,7 +9,8 @@ from emails import choose_email, is_business_email, main_domain, map_email, read
 
 @pytest.mark.parametrize("email", [
     "info@a.de", "Kontakt@a.de", "praxis.mueller@gmx.de", "zahnarztpraxis-mitte@a.de", "hello@a.com",
-    "office.berlin@a.de", "bookings2@a.co.uk", "info-mitte@a.de", "twodaycoffee@gmail.com"])
+    "office.berlin@a.de", "bookings2@a.co.uk", "info-mitte@a.de", "twodaycoffee@gmail.com",
+    "bonjour@a.fr", "mitte.reception@a.com"])
 def test_addresses_of_a_business(email):
     assert is_business_email(email)
 
@@ -132,6 +133,8 @@ def test_an_old_domain_with_a_new_owner(sites, ask):
     ("beacon@a.com", {"name": "Beacon", "kind": "cafe"}, True),
     ("beacon@a.com", {"name": "The Beacon", "kind": "cafe"}, True),
     ("jostea@a.com", {"name": "Jo's Tea", "kind": "cafe"}, True),
+    ("lamozzarella@a.com", {"name": "La Mozzarella", "kind": "restaurant"}, True),
+    ("houseofflowers7@a.com", {"name": "House of Flowers", "kind": "florist"}, True),
     ("mainstreet1@a.com", {}, True),
     ("main1@a.com", {}, True),
     ("main@a.com", {}, False),

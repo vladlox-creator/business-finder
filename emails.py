@@ -23,22 +23,24 @@ CONTACT_PAGES = 3  # how many more pages to open when the first page does not sh
 
 EMAIL = re.compile(r"(?<![\w.+-])[a-z0-9][\w.+-]*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?![\w-])", re.I)
 # The first part of the address must have one of these words...
-ROLES = {"accueil", "anfrage", "anmeldung", "bar", "book", "booking", "bookings", "buchung", "bureau", "cafe",
-         "clinic", "contact", "contacto", "email", "empfang", "enquiries", "enquiry", "events", "general", "hallo",
-         "hello", "help", "hi", "hola", "hotel", "info", "infos", "inquiries", "inquiry", "kanzlei", "klinik",
-         "kontakt", "laden", "mail", "office", "order", "orders", "post", "reception", "reservation",
-         "reservations", "reservierung", "restaurant", "rezeption", "sales", "salon", "service", "shop", "store",
-         "studio", "support", "team", "termin", "termine", "verwaltung", "willkommen", "zentrale"}
+ROLES = {"accueil", "anfrage", "anmeldung", "bar", "bistro", "bistrot", "bonjour", "book", "booking", "bookings",
+         "buchung", "bureau", "cafe", "clinic", "commande", "commandes", "contact", "contacto", "email", "empfang",
+         "enquiries", "enquiry", "events", "general", "hallo", "hello", "help", "hi", "hola", "hotel", "info", "infos",
+         "inquiries", "inquiry", "kanzlei", "klinik", "kontakt", "laden", "mail", "office", "order", "orders", "post",
+         "reception", "reservation", "reservations", "reservierung", "restaurant", "rezeption", "sales", "salon",
+         "service", "shop", "store", "studio", "support", "team", "termin", "termine", "verwaltung", "willkommen",
+         "zentrale"}
 # ...or contain one of these, because people write them together: zahnarztpraxis-mitte@
 ROLE_PARTS = ("praxis", "zahn", "dental", "dentist", "kontakt", "contact", "enquir", "reserv", "booking", "buero",
               "atendimento", "bakery", "cafe", "catering", "clinic", "coffee", "comercial", "dentar", "hotel", "kaffee",
-              "odonto", "ordinacij", "recepc", "restaurant", "salon", "stomat")
+              "odonto", "ordinacij", "recep", "restaurant", "salon", "stomat", "traiteur")
 TITLES = {"dr", "dres", "dra", "prof"}  # Dr. Schmidt is a person, also when it is the name of a business
 NAMED_AFTER_PEOPLE = {"beauty salon", "dentist", "doctor", "hairdresser", "lawyer", "photographer",
                       "physiotherapist", "tattoo studio", "vet"}
+ARTICLES = {"cafe", "das", "der", "die", "el", "il", "la", "las", "le", "les", "lo", "los", "the"}
 # No person has one of these words in the name
-GENERIC = ROLES | {"bakery", "bikes", "bistro", "books", "coffee", "cycles", "dental", "flowers", "hair", "kitchen",
-                   "loaf", "pizza", "roasters", "tea"}
+GENERIC = ROLES | {"bakery", "bikes", "bistro", "books", "coffee", "crepes", "cuisine", "cycles", "dental", "flowers",
+                   "hair", "kitchen", "loaf", "pizza", "pizzeria", "ramen", "roasters", "sushi", "tea"}
 NOT_FOR_CUSTOMERS = {"abuse", "bewerbung", "career", "careers", "datenschutz", "dpo", "gdpr", "hr", "jobs", "karriere",
                      "noreply", "postmaster", "press", "presse", "privacy", "reply", "webmaster"}
 FREE_MAIL = re.compile(r"(aol|arcor|btinternet|email|freenet|gmail|gmx|googlemail|hotmail|icloud|live|mail|me|msn"
@@ -46,7 +48,7 @@ FREE_MAIL = re.compile(r"(aol|arcor|btinternet|email|freenet|gmail|gmx|googlemai
 # Social networks and directories: not the business's own website, and most of them ban programs
 NOT_OWN = re.compile(r"(^|\.)(booking\.com|booksy\.com|deliveroo\.\w+|doctolib\.\w+|facebook\.com|fb\.com|fb\.me"
                      r"|fresha\.com|g\.page|goo\.gl|google\.[\w.]+|instagram\.com|jameda\.de|just-eat\.[\w.]+|lieferando\.de"
-                     r"|linkedin\.com|linktr\.ee|opentable\.[\w.]+|thefork\.[\w.]+|tiktok\.com|treatwell\.[\w.]+"
+                     r"|hotelplanner\.com|linkedin\.com|linktr\.ee|myspace\.com|petitfute\.com|opentable\.[\w.]+|thefork\.[\w.]+|tiktok\.com|treatwell\.[\w.]+"
                      r"|tripadvisor\.[\w.]+|twitter\.com|ubereats\.com|wa\.me|whatsapp\.com|x\.com|yell\.com|yelp\.[\w.]+"
                      r"|youtube\.com)$", re.I)
 CONTACT = ("kontakt", "contact", "contat", "impressum", "imprint", "контакт", "связ", "問い合わせ", "联系", "聯絡",
@@ -90,13 +92,17 @@ def is_named_after(email, place):
     dentist or a lawyer, because schmidt@ is Dr. Schmidt.
     """
     name = re.sub(r"\W|_", "", simple(email.split("@")[0]))
-    words = re.sub(r"^(the|cafe) (?=\w)", "", simple(re.sub("['’]", "", place["name"]))).split()
+    full = simple(re.sub("['’]", "", place["name"])).split()
+    words = full[1:] if len(full) > 1 and full[0] in ("the", "cafe") else full
     street = simple(place["address"]).split()
     if name in ("".join(street), "".join(street[:1] + street[-1:])) and any(map(str.isdigit, street)):
         return True
-    if len(name) < 4 or name != "".join(words) or TITLES & set(words):
+    if len(name) < 4 or re.sub(r"\d+$", "", name) not in ("".join(full), "".join(words)) or TITLES & set(words):
         return False
-    return bool(GENERIC & set(words)) or (len(words) == 1 and place["kind"] not in NAMED_AFTER_PEOPLE)
+    if GENERIC & set(words):
+        return True
+    # Two words can be a first name and a surname. With an article they can't: La Mozzarella
+    return place["kind"] not in NAMED_AFTER_PEOPLE and (len(full) != 2 or full[0] in ARTICLES)
 
 
 def choose_email(emails, domains=(), place=None):

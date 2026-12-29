@@ -37,6 +37,7 @@ def test_phones(phone, site, chain, result):
 @pytest.mark.parametrize("address, site, chain, status", [
     ("Berliner Straße 12", make_site("Berliner Str. 12, Berlin"), False, "confirmed on the website"),
     ("12 High Street", make_site("Visit us: High St. 12"), False, "confirmed on the website"),
+    ("1 Pl. du Marché", make_site("1 Place du Marché"), False, "confirmed on the website"),
     ("High Street 12", make_site("Visit us: 12 High Street"), False, "confirmed on the website"),
     ("Center, High Street 12, 2nd floor", make_site("12 High Street"), False, "confirmed on the website"),
     ("High Street 12", make_site("High Street 120"), False, "from the map only"),

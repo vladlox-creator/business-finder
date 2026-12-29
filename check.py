@@ -11,8 +11,10 @@ NOT_CHECKED = "not checked"  # there is no website, or it could not be read
 
 NUMBER = re.compile(r"\+?\(?\d[\d\s()./\u2010-\u2013-]{5,24}\d")
 # People write one street in several ways
-STREETS = {"str": "strasse", "st": "street", "rd": "road", "ave": "avenue", "av": "avenue", "sq": "square",
-           "ln": "lane", "blvd": "boulevard", "pl": "platz"}
+STREETS = {"str": "strasse", "st": "street", "saint": "street", "rd": "road", "ave": "avenue", "av": "avenue",
+           "sq": "square", "ln": "lane", "dr": "drive", "hwy": "highway", "blvd": "boulevard", "bd": "boulevard",
+           "bvd": "boulevard", "pl": "place", "platz": "place", "chem": "chemin", "rte": "route", "ul": "ulica",
+           "c": "calle"}
 
 
 def simple(text):
