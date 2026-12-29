@@ -30,6 +30,7 @@ p { margin: 0; }
 .tiles dd { margin: 0; font-size: 1.7rem; font-weight: 650; line-height: 1.25; }
 .panels { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
 #reasons-panel { grid-column: 1 / -1; }
+summary { font-size: 1.15rem; font-weight: 700; cursor: pointer; }
 .status { display: block; color: var(--muted); font-size: .8rem; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
 .bars { list-style: none; margin: 14px 0 0; padding: 0; }
@@ -84,13 +85,13 @@ a { color: var(--link); }
     </section>
     <section class="panel" id="checks-panel">
       <h2>How sure the details are</h2>
-      <p class="muted">Each detail was compared with the website of the business.</p>
+      <p class="muted">Compared with the business's own website, if it has one that opens.</p>
       <table class="plain"><thead><tr><th scope="col">Result</th><th scope="col" class="number">Address</th><th scope="col" class="number">Phone</th><th scope="col" class="number">Email</th></tr></thead><tbody id="checks"></tbody></table>
     </section>
-    <section class="panel" id="reasons-panel">
-      <h2>Why some have no email</h2>
+    <details class="panel" id="reasons-panel">
+      <summary>Why some have no email</summary>
       <table class="plain"><thead><tr><th scope="col">Reason</th><th scope="col" class="number">Businesses</th></tr></thead><tbody id="reasons"></tbody></table>
-    </section>
+    </details>
   </div>
   <form class="filters" id="filters">
     <label>Search <input type="search" id="search" placeholder="Name, street or postcode"></label>
