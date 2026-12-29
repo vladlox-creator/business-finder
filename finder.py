@@ -13,11 +13,12 @@ from pathlib import Path
 import requests
 
 import overture
-from check import NOT_CHECKED, simple, simple_street
-from emails import map_email, visit_all
+from check import NOT_CHECKED, simple_street, simplify
+from emails import map_email
 from export import save_csv, save_excel, save_html
-from places import KINDS, border, fill, find_cities, find_places, is_clear, meters, parse_place
+from places import KINDS, border, fill_empty_cells, find_cities, find_places, is_clear, meters, parse_place
 from storage import check_name, known_check, open_db, remember, save
+from websites import visit_all
 
 DETAILS = {"Address": "address", "Phone": "phone", "Website": "website", "Email": "email",
            "Opening hours": "opening_hours"}
@@ -32,16 +33,16 @@ def drop_repeats(places):
     kept: list[dict] = []
     known: dict[str, list[dict]] = {}  # name, phone or website -> the rows that have it
     for place in places:
-        name, contacts = simple(place["name"]), list(overture.keys(place))
+        name, contacts = simplify(place["name"]), list(overture.keys(place))
         address = simple_street(place["address"]) if re.search(r"\d", place["address"]) else ""
         same = next((other for other in known.get(name, []) if meters(place, other) < 60
-                     or (place["address"] and simple(place["address"]) == simple(other["address"]))), None)
+                     or (place["address"] and simplify(place["address"]) == simplify(other["address"]))), None)
         if not same and address:
             same = next((other for key in contacts for other in known.get(key, [])
                          if simple_street(other["address"]) == address), None)
         if same:
-            fill(same, place)
-            if name not in map(simple, [same["name"], *same["other_names"]]):
+            fill_empty_cells(same, place)
+            if name not in map(simplify, [same["name"], *same["other_names"]]):
                 same["other_names"] = [*same["other_names"], place["name"]]
         else:
             same = {**place, "other_names": []}
@@ -103,11 +104,11 @@ def report(summary):
     return "\n".join(lines)
 
 
-def main():
+def read_arguments():
     parser = argparse.ArgumentParser(description="Find all businesses of one kind in a city",
                                      epilog="Kinds: " + ", ".join(KINDS))
     parser.add_argument("city", help='for example Berlin, or "Bristol, UK"')
-    parser.add_argument("kind", nargs="?", help='for example dentist or "car repair"')
+    parser.add_argument("kind", nargs="?", default="", help='for example dentist or "car repair"')
     parser.add_argument("--tag", action="append", metavar="KEY=VALUE",
                         help="any other kind from the map, for example shop=toys (see wiki.openstreetmap.org)")
     parser.add_argument("--overture", action="store_true",
@@ -115,78 +116,103 @@ def main():
     parser.add_argument("--no-websites", action="store_true", help="only use the map, visit no websites")
     parser.add_argument("--limit", type=int, help="only the first LIMIT businesses, for a quick try")
     args = parser.parse_args()
-    if isinstance(sys.stdout, io.TextIOWrapper):
-        sys.stdout.reconfigure(errors="replace")  # a rare letter must not stop the program on Windows
-    kind = " ".join((args.kind or "").lower().replace("_", " ").split())
-    if not args.tag and kind not in KINDS:
+    args.kind = " ".join(args.kind.lower().replace("_", " ").split())
+    if not args.tag and args.kind not in KINDS:
         parser.error(f"choose a kind: {', '.join(KINDS)}\nor use --tag, for example --tag shop=toys")
     if args.overture and args.tag:
         parser.error("--overture only works with a kind from the list, not with --tag")
-    tags = args.tag or KINDS[kind]
-    kind = kind or tags[0].split("=")[-1].replace("_", " ")
+    args.tags = args.tag or KINDS[args.kind]
+    args.kind = args.kind or args.tags[0].split("=")[-1].replace("_", " ")
+    return args
+
+
+def choose_city(db, name):
+    """Return the city, or stop if there is none or if it is not clear which one is meant."""
+    cities = remember(db, f"city {name.casefold()}", lambda: find_cities(name), days=30)
+    if not cities:
+        sys.exit(f"Cannot find a city called {name}")
+    others = "".join(f"\n  {city['full_name']}" for city in cities[1:6])
+    if not is_clear(cities, name):
+        sys.exit(f"Which one? Add the region or country, or copy a line:\n  {cities[0]['full_name']}{others}")
+    city = cities[0]
+    print(f"City: {city['full_name']}")
+    if others:
+        print(f"Not these places with the same name:{others}")
+    if city["inside"].startswith("around"):
+        print("The map has no border for this city, so the search covers 10 km around its center")
+    return city
+
+
+def search_map(db, city, tags):
+    """Return the businesses in OpenStreetMap, without repeats."""
+    found = remember(db, f"places {city['inside']} {' '.join(tags)}",
+                     lambda: find_places(city["inside"], tags), days=7)
+    places, unnamed = [], 0
+    for element in found:
+        try:
+            places.append(parse_place(element, city["name"], city["country"]))
+        except (KeyError, TypeError, ValueError):
+            unnamed += 1  # one incomplete place must not stop the others
+    unique = drop_repeats(places)
+    print(f"On the map: {len(found)}. Skipped: {unnamed} without a name, {len(places) - len(unique)} repeated")
+    return unique
+
+
+def add_overture(db, city, kind, places):
+    """Return the places together with the ones from Overture Maps. If Overture has a problem, go on without it."""
+    print("Reading Overture Maps, this takes a minute or two the first time")
+    try:
+        more = remember(db, f"overture {city['inside']} {kind}",
+                        lambda: overture.find_more(kind, border(city["inside"]), city["name"]), days=30)
+    except (requests.RequestException, ValueError) as problem:
+        print(f"Going on without Overture: {problem}")
+        return places
+    together = drop_repeats(overture.merge(places, more))
+    print(f"From Overture: {len(more)}. New: {len(together) - len(places)}, the others were already there")
+    return together
+
+
+def save_files(places, summary, name):
+    folder = Path("results")
+    folder.mkdir(exist_ok=True)
+    path = folder / name.replace(" ", "-")
+    try:
+        save_excel(places, summary, f"{path}.xlsx")
+        save_csv(places, f"{path}.csv")
+        save_html(places, summary, f"{path}.html")
+    except PermissionError as error:
+        sys.exit(f"Cannot write {error.filename}. Close it in Excel and run again.")
+    print(f"Saved {len(places)} businesses to {path}.xlsx, .csv and .html")
+
+
+def main():
+    args = read_arguments()
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(errors="replace")  # a rare letter must not stop the program on Windows
 
     with closing(open_db("finder.db")) as db:
         try:
-            cities = remember(db, f"city {args.city.casefold()}", lambda: find_cities(args.city), days=30)
-            if not cities:
-                sys.exit(f"Cannot find a city called {args.city}")
-            others = "".join(f"\n  {city['full_name']}" for city in cities[1:6])
-            if not is_clear(cities, args.city):
-                sys.exit(f"Which one? Add the region or country, or copy a line:\n  {cities[0]['full_name']}{others}")
-            city = cities[0]
-            print(f"City: {city['full_name']}")
-            if others:
-                print(f"Not these places with the same name:{others}")
-            if city["inside"].startswith("around"):
-                print("The map has no border for this city, so the search covers 10 km around its center")
-            found = remember(db, f"places {city['inside']} {' '.join(tags)}",
-                             lambda: find_places(city["inside"], tags), days=7)
+            city = choose_city(db, args.city)
+            places = search_map(db, city, args.tags)
         except requests.RequestException as problem:
             sys.exit(f"OpenStreetMap is busy or not reachable, try again in a few minutes: {problem}")
         except ValueError as problem:
             sys.exit(f"The search did not work: {problem}")
-        more = []
         if args.overture:
-            print("Reading Overture Maps, this takes a minute or two the first time")
-            try:
-                more = remember(db, f"overture {city['inside']} {kind}",
-                                lambda: overture.find_more(kind, border(city["inside"]), city["name"]), days=30)
-            except (requests.RequestException, ValueError) as problem:
-                print(f"Going on without Overture: {problem}")
-        places, unnamed = [], 0
-        for element in found:
-            try:
-                places.append(parse_place(element, city["name"], city["country"]))
-            except (KeyError, TypeError, ValueError):
-                unnamed += 1  # one incomplete place must not stop the others
-        unique = drop_repeats(places)
-        print(f"On the map: {len(found)}. Skipped: {unnamed} without a name, {len(places) - len(unique)} repeated")
-        if more:
-            before = len(unique)
-            unique = drop_repeats(overture.merge(unique, more))
-            print(f"From Overture: {len(more)}. New: {len(unique) - before}, the others were already there")
-        unique = sorted(unique, key=lambda place: simple(place["name"]))[:args.limit]
-        for place in unique:
-            place["kind"] = kind
-        if not unique:
+            places = add_overture(db, city, args.kind, places)
+        places = sorted(places, key=lambda place: simplify(place["name"]))[:args.limit]
+        if not places:
             sys.exit("Nothing to save")
+        for place in places:
+            place["kind"] = args.kind
         try:
-            check_websites(db, unique, not args.no_websites)
+            check_websites(db, places, not args.no_websites)
         except KeyboardInterrupt:
             print("Stopped. Saving what is ready, run the same command to continue.")
-            check_websites(db, unique, visit_websites=False)
+            check_websites(db, places, visit_websites=False)
 
-    summary = summarize(f"{kind.capitalize()} in {city['name']}, {city['country_name']}", unique)
-    folder = Path("results")
-    folder.mkdir(exist_ok=True)
-    name = folder / f"{simple(city['name'])}-{kind}".replace(" ", "-")
-    try:
-        save_excel(unique, summary, f"{name}.xlsx")
-        save_csv(unique, f"{name}.csv")
-        save_html(unique, summary, f"{name}.html")
-    except PermissionError as error:
-        sys.exit(f"Cannot write {error.filename}. Close it in Excel and run again.")
-    print(f"Saved {len(unique)} businesses to {name}.xlsx, .csv and .html")
+    summary = summarize(f"{args.kind.capitalize()} in {city['name']}, {city['country_name']}", places)
+    save_files(places, summary, f"{simplify(city['name'])}-{args.kind}")
     print(report(summary))
 
 

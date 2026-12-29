@@ -156,7 +156,7 @@ def find_places(where, tags):
     return answer["elements"]
 
 
-def first(tags, *names):
+def first_value(tags, *names):
     """Return the first tag that has a value."""
     return next((" ".join(tags[name].split()) for name in names if tags.get(name, "").strip()), "")
 
@@ -179,7 +179,7 @@ def clean_website(text):
     return url if "." in host and " " not in url else ""
 
 
-def fill(place, other):
+def fill_empty_cells(place, other):
     """Copy the details that the first row does not have, and name the source if something was copied."""
     copied = False
     for field, value in other.items():
@@ -193,25 +193,27 @@ def fill(place, other):
 def parse_place(element, city, country):
     """Turn one thing on the map into a row. Raise ValueError if it has no name."""
     tags = element["tags"]
-    name = first(tags, "name", "brand", "operator")
+    name = first_value(tags, "name", "brand", "operator")
     if not name:
         raise ValueError("a place without a name")
     where = element.get("center", element)
-    street, number = first(tags, "addr:street", "addr:place"), first(tags, "addr:housenumber")
+    street, number = first_value(tags, "addr:street", "addr:place"), first_value(tags, "addr:housenumber")
     address = f"{number} {street}" if country in NUMBER_FIRST else f"{street} {number}"
     # Japan has no street names: the address is a quarter, a block and a house number
-    block = "-".join(filter(None, (first(tags, "addr:block_number"), number)))
-    area = " ".join(filter(None, (first(tags, "addr:quarter"), first(tags, "addr:neighbourhood"), block)))
+    block = "-".join(filter(None, (first_value(tags, "addr:block_number"), number)))
+    area = " ".join(filter(None, (first_value(tags, "addr:quarter"), first_value(tags, "addr:neighbourhood"), block)))
+    if not street:
+        address = first_value(tags, "addr:full") or (area if block and area != block else "")
     return {
         "id": f"{element['type']}/{element['id']}",
         "name": name,
-        "address": address.strip() if street else first(tags, "addr:full") or (area if block and area != block else ""),
-        "postcode": first(tags, "addr:postcode"),
-        "city": first(tags, "addr:city") or city,
-        "phone": clean_phone(first(tags, "phone", "contact:phone", "contact:mobile", "mobile")),
-        "website": clean_website(first(tags, "website", "contact:website", "url")),
-        "map_email": first(tags, "email", "contact:email"),
-        "opening_hours": first(tags, "opening_hours"),
+        "address": address.strip(),
+        "postcode": first_value(tags, "addr:postcode"),
+        "city": first_value(tags, "addr:city") or city,
+        "phone": clean_phone(first_value(tags, "phone", "contact:phone", "contact:mobile", "mobile")),
+        "website": clean_website(first_value(tags, "website", "contact:website", "url")),
+        "map_email": first_value(tags, "email", "contact:email"),
+        "opening_hours": first_value(tags, "opening_hours"),
         "latitude": where["lat"],
         "longitude": where["lon"],
         "map_link": f"https://www.openstreetmap.org/{element['type']}/{element['id']}",

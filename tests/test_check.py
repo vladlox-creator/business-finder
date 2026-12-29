@@ -1,7 +1,7 @@
 import pytest
 
 from check import check_address, check_phone
-from emails import read_page
+from websites import read_page
 
 PAGE = """<script type="application/ld+json">{"@graph": [{"@type": "Dentist", "telephone": "+49 30 123456",
 "email": "mailto:info@a.example", "address": {"streetAddress": "Haupt-Str. 12", "postalCode": "10115",

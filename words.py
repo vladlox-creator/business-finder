@@ -1,0 +1,75 @@
+"""The words that show what an email address or a link is about. Add your language here."""
+import re
+
+# The first part of a business address has one of these words: info@, praxis@, biuro@
+BUSINESS_WORDS = {
+    # English and general
+    "bar", "bistro", "book", "booking", "bookings", "cafe", "clinic", "contact", "email", "enquiries", "enquiry",
+    "events", "general", "hello", "help", "hi", "hotel", "info", "inquiries", "inquiry", "mail", "office", "order",
+    "orders", "post", "reception", "reservation", "reservations", "restaurant", "sales", "salon", "service", "shop",
+    "store", "studio", "support", "team",
+    # German
+    "anfrage", "anmeldung", "buchung", "empfang", "hallo", "kanzlei", "klinik", "kontakt", "laden", "reservierung",
+    "rezeption", "termin", "termine", "verwaltung", "willkommen", "zentrale",
+    # French
+    "accueil", "bistrot", "bonjour", "bureau", "commande", "commandes", "infos",
+    # Spanish and Portuguese
+    "atencion", "cita", "citas", "clinica", "consultorio", "contacto", "correo", "farmacia", "geral", "hola",
+    "informacion", "loja", "reservas", "restaurante", "tienda",
+    # Italian
+    "accoglienza", "ambulatorio", "amministrazione", "informazioni", "negozio", "prenotazioni", "ristorante",
+    "segreteria",
+    # Dutch
+    "afspraak", "afspraken", "balie", "praktijk", "receptie", "reserveren", "tandarts", "welkom", "winkel",
+    # Polish
+    "biuro", "gabinet", "lecznica", "przychodnia", "recepcja", "rejestracja", "restauracja", "sekretariat", "sklep",
+}
+# People also write such words together with others: zahnarztpraxis-mitte@
+BUSINESS_PARTS = (
+    "ambulator", "atendimento", "bakery", "booking", "buero", "cafe", "catering", "clinic", "coffee", "comercial",
+    "contact", "dental", "dentar", "dentist", "enquir", "gabinet", "hotel", "kaffee", "klinik", "kontakt", "lecznic",
+    "odonto", "ordinacij", "praxis", "przychodni", "recep", "rejestracj", "reserv", "restaurant", "ristorant", "salon",
+    "stomat", "tandarts", "traiteur", "veterinar", "weteryn", "zahn",
+)
+NOT_FOR_CUSTOMERS = {
+    "abuse", "bewerbung", "career", "careers", "datenschutz", "dpo", "gdpr", "hr", "iod", "jobs", "kadry", "karriere",
+    "noreply", "postmaster", "press", "presse", "privacidad", "privacidade", "privacy", "reply", "rgpd", "rodo",
+    "webmaster",
+}
+
+# No person has one of these words in the name
+NOT_A_NAME = BUSINESS_WORDS | {
+    "bakery", "bikes", "books", "coffee", "crepes", "cuisine", "cycles", "dental", "flowers", "hair", "kitchen", "loaf",
+    "locanda", "osteria", "pizza", "pizzeria", "ramen", "roasters", "sushi", "tasca", "tea", "trattoria",
+}
+ARTICLES = {"cafe", "das", "der", "die", "el", "het", "il", "la", "las", "le", "les", "lo", "los", "os", "the"}
+TITLES = {"dr", "dres", "dra", "prof"}  # Dr. Schmidt is a person, also when it is the name of a business
+NAMED_AFTER_PEOPLE = {"beauty salon", "dentist", "doctor", "hairdresser", "lawyer", "photographer", "physiotherapist",
+                      "tattoo studio", "vet"}
+
+FREE_MAIL = re.compile(
+    r"(aol|arcor|btinternet|email|freenet|gmail|gmx|googlemail|hotmail|icloud|interia|libero|live|mail|me|msn|o2"
+    r"|(poczta\.)?onet|op|outlook|posteo|sapo|t-online|tiscali|web|wp|yahoo|ziggo)"
+    r"\.(at|ch|co\.uk|com|de|es|fr|it|net|nl|org|pl|pt)")
+
+# Social networks and directories: not the business's own website, and most of them ban programs.
+# A name that ends with a dot has many endings: tripadvisor.com, tripadvisor.co.uk
+DIRECTORIES = (
+    "booking.com", "booksy.com", "deliveroo.", "doctolib.", "facebook.com", "fb.com", "fb.me", "fresha.com", "g.page",
+    "goo.gl", "google.", "hotelplanner.com", "instagram.com", "jameda.de", "just-eat.", "lieferando.de", "linkedin.com",
+    "linktr.ee", "myspace.com", "opentable.", "petitfute.com", "thefork.", "tiktok.com", "treatwell.", "tripadvisor.",
+    "twitter.com", "ubereats.com", "wa.me", "whatsapp.com", "x.com", "yell.com", "yelp.", "youtube.com",
+)
+
+# Words in links to a contact page, the best ones first
+CONTACT_LINKS = (
+    "kontakt", "contact", "contat", "impressum", "imprint", "контакт", "связ", "問い合わせ", "联系", "聯絡", "문의",
+    "iletisim", "iletişim", "kapcsolat", "yhteys", "επικοιν", "اتصل", "צור קשר", "ติดต่อ", "lien-he", "liên hệ",
+    "hubungi", "legal", "会社概要", "about",
+)
+
+
+def is_directory(host):
+    """www.facebook.com is a directory, and so is maps.google.de. notfacebook.com is not."""
+    host = f".{(host or '').lower()}"
+    return any(f".{name}" in host if name.endswith(".") else host.endswith(f".{name}") for name in DIRECTORIES)

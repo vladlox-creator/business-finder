@@ -4,7 +4,9 @@ import pytest
 import requests
 
 import emails
-from emails import choose_email, is_business_email, main_domain, map_email, read_page, visit, visit_all
+import websites
+from emails import choose_email, is_business_email, main_domain, map_email
+from websites import read_page, visit, visit_all
 
 
 @pytest.mark.parametrize("email", [
@@ -89,7 +91,7 @@ def sites(monkeypatch):
         if isinstance(page, Exception):
             raise page
         return Page(url, page)
-    monkeypatch.setattr(emails, "get_page", get_page)
+    monkeypatch.setattr(websites, "get_page", get_page)
     return pages, opened
 
 
@@ -197,4 +199,4 @@ def test_many_websites_and_one_visitor_per_chain(sites, place):
     '<a href="/kontakti">Контакти</a>', '<a href="/p7">お問い合わせ</a>', '<a href="/fale">Contato</a>',
     '<a href="/%D0%BA%D0%BE%D0%BD%D1%82%D0%B0%D0%BA%D1%82">...</a>', '<a href="/iletisim">Bize ulaşın</a>'])
 def test_contact_pages_in_other_languages(link):
-    assert len(emails.read_page(link.encode(), "https://a.example/")["links"]) == 1
+    assert len(read_page(link.encode(), "https://a.example/")["links"]) == 1

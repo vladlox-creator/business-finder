@@ -1,0 +1,188 @@
+"""Read the websites of the businesses and compare them with the map."""
+import logging
+import queue
+import socket
+from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import unquote, urljoin, urlsplit
+
+import requests
+from bs4 import BeautifulSoup
+
+from check import CONFIRMED, DIFFERENT, MAP_ONLY, TAKEN, check_address, check_phone, phone_key, structured
+from emails import EMAIL, choose_email, is_named_after, main_domain, map_email
+from places import meters
+from web import get_page
+from words import CONTACT_LINKS, is_directory
+
+logging.getLogger("bs4.dammit").setLevel(logging.ERROR)  # one strange letter on a page is not worth a message
+WORKERS = 8  # websites read at the same time. One website always gets one visitor
+CONTACT_PAGES = 3  # how many more pages to open when the first page does not show everything
+
+
+def contact_link(link, address):
+    """Return the full address of a link and how good it is, or None if it leads to no contact page of this site."""
+    href = str(link["href"]).strip()
+    text = f"{link.get_text(' ')} {unquote(href)}".lower()
+    ranks = [rank for rank, word in enumerate(CONTACT_LINKS) if word in text]
+    if not ranks:
+        return None
+    try:
+        url = urljoin(address, href).split("#")[0]
+        same_site = main_domain(urlsplit(url).hostname) == main_domain(urlsplit(address).hostname)
+    except ValueError:  # not a real address
+        return None
+    if not same_site or not url.startswith("http") or url == address.split("#")[0]:
+        return None
+    return ranks[0], url
+
+
+def read_page(page, address):
+    """Return what a page shows: the text, emails, phones, addresses and the links to contact pages.
+
+    Only addresses that the page shows openly. If a site hides them from programs, that is its
+    choice, so tricks like "info [at] example.com" are not decoded.
+    """
+    soup = BeautifulSoup(page, "html.parser")
+    found, phones, addresses = structured(soup)
+    for tag in soup(["script", "style", "noscript", "template"]):
+        tag.decompose()
+    links = []
+    for link in soup.find_all("a", href=True):
+        href = str(link["href"]).strip()
+        if href.lower().startswith("mailto:"):
+            found.append(unquote(href[7:].split("?")[0]))
+        elif href.lower().startswith("tel:"):
+            number = unquote(href[4:]).strip()
+            if phone_key(number):
+                phones.append(number)
+        elif contact := contact_link(link, address):
+            links.append(contact)
+    text = soup.get_text(" ")
+    links.sort(key=lambda link: link[0])
+    return {"text": text, "emails": [email.lower() for part in [*found, text] for email in EMAIL.findall(part)],
+            "phones": phones, "addresses": addresses, "links": list(dict.fromkeys(url for _, url in links))}
+
+
+def why_no_email(site, stranger):
+    if stranger:
+        return "the website may belong to another business"
+    if site["emails"]:
+        return "only addresses of people or other companies"
+    return "no email on the website"
+
+
+def compare(place, site, domains, chain):
+    """Return the details of a business after reading its website, with a status for each."""
+    known = map_email(place["map_email"])
+    known_is_shown = known in site["emails"]
+    phone, phone_status = check_phone(place["phone"], site, chain)
+    address, postcode, address_status = check_address(place, site, chain)
+
+    # Old domains get new owners. If something is different and nothing is the same, take nothing from there
+    something_same = known_is_shown or CONFIRMED in (phone_status, address_status)
+    stranger = DIFFERENT in (phone_status, address_status) and not something_same
+    if stranger and phone_status == TAKEN:
+        phone, phone_status = "", ""
+
+    new = "" if stranger or known_is_shown else choose_email(site["emails"], domains, place)
+    if known_is_shown:
+        email, email_status = known, CONFIRMED
+    elif new:
+        email, email_status = new, TAKEN
+    else:
+        email, email_status = known, MAP_ONLY if known else ""
+
+    remarks = []
+    if stranger:
+        remarks.append("the website may belong to another business")
+    if new and known:
+        remarks.append(f"the map has the email {known}")
+    if phone_status == DIFFERENT:
+        remarks.append(f"the website shows the phone {site['phones'][0]}")
+    if address_status == DIFFERENT:
+        remarks.append(f"the website shows the address {site['addresses'][0]['street']}")
+    if chain and email_status in (CONFIRMED, TAKEN) and not is_named_after(email, place):
+        remarks.append("the email is for the head office or for several places")
+    return {"email": email, "phone": phone, "address": address, "postcode": postcode, "email_status": email_status,
+            "phone_status": phone_status, "address_status": address_status, "remarks": remarks, "read": True,
+            "note": "" if email else why_no_email(site, stranger)}
+
+
+def is_finished(result):
+    """There is no reason to open more pages: nothing is missing or in doubt."""
+    return all(result[status] in (CONFIRMED, TAKEN) for status in ("email_status", "phone_status", "address_status"))
+
+
+def visit(website, places, chain=False):
+    """Read a website and compare it with its places. Return one result for each, or why it did not work."""
+    def failed(note, *remarks):
+        return [{"note": note, "remarks": list(remarks), "read": False}] * len(places)
+    if is_directory(urlsplit(website).hostname):
+        return failed("the link is a social network or a directory")
+    try:
+        first = get_page(website)
+        domains = {main_domain(urlsplit(url).hostname) for url in (website, first.url)}
+        site = read_page(first.content, first.url)
+    except PermissionError as problem:
+        return failed(str(problem))
+    except socket.gaierror:
+        return failed("the website no longer exists", "possibly closed: the website no longer exists")
+    except requests.HTTPError as problem:
+        return failed(f"the website answered with error {problem.response.status_code}")
+    except (OSError, requests.RequestException):
+        return failed("the website did not answer")
+    except Exception as problem:  # strange websites must not stop the others
+        return failed(f"the page cannot be read: {problem}"[:120])
+
+    results = [compare(place, site, domains, chain) for place in places]
+    for link in site["links"][:CONTACT_PAGES]:
+        if all(map(is_finished, results)):
+            break
+        try:
+            page = get_page(link)
+            more = read_page(page.content, page.url)
+        except Exception:  # the other contact pages can still have it
+            continue
+        site["text"] += " " + more["text"]
+        site["emails"] += more["emails"]
+        site["phones"] += more["phones"]
+        site["addresses"] += [item for item in more["addresses"] if item not in site["addresses"]]
+        results = [compare(place, site, domains, chain) for place in places]
+    if len(site["text"].split()) < 20 and not site["emails"]:
+        return failed("the website is empty without a browser")
+    return results
+
+
+def visit_all(websites):
+    """Read many websites at once. websites is {address: its places}.
+
+    Yield (address, results) as soon as one is done.
+    """
+    groups: dict[str, list[str]] = {}
+    for website in websites:  # one worker reads all pages of a chain, so it never gets two visitors
+        groups.setdefault(main_domain(urlsplit(website).hostname), []).append(website)
+    done: queue.Queue[tuple[str, list[dict]]] = queue.Queue()
+
+    def work(group):
+        for website in group:
+            done.put((website, visit(website, websites[website], is_chain(website, websites))))
+    pool = ThreadPoolExecutor(WORKERS)
+    try:
+        for group in groups.values():
+            pool.submit(work, group)
+        left = len(websites)
+        while left:
+            try:
+                yield done.get(timeout=1)  # wake up every second, so Ctrl+C works on Windows
+                left -= 1
+            except queue.Empty:
+                pass
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+
+
+def is_chain(website, websites):
+    """One website for businesses in different streets: its details can be those of another branch."""
+    host = urlsplit(website).hostname
+    places = [place for other, group in websites.items() if urlsplit(other).hostname == host for place in group]
+    return any(meters(places[0], place) > 100 for place in places)

@@ -20,7 +20,7 @@ STREETS = {"str": "strasse", "st": "street", "saint": "street", "rd": "road", "a
 SMALL_WORDS = {"d", "da", "das", "de", "del", "della", "des", "di", "do", "dos", "du", "el", "la", "les"}
 
 
-def simple(text):
+def simplify(text):
     """Make texts comparable: "Café Müller" and "cafe muller" become the same."""
     text = unicodedata.normalize("NFKD", text.casefold())
     return " ".join(re.findall(r"\w+", "".join(letter for letter in text if not unicodedata.combining(letter))))
@@ -28,7 +28,7 @@ def simple(text):
 
 def simple_street(text):
     """Berliner Str. 12 and Berliner-Straße 12 become the same, and so do Rua do Norte 5 and R. Norte, nº 5."""
-    text = re.sub(r"\b(n ?o?|nr|numero) (?=\d)|\bno(?=\d)", "", simple(text))
+    text = re.sub(r"\b(n ?o?|nr|numero) (?=\d)|\bno(?=\d)", "", simplify(text))
     words = [re.sub(r"str$", "strasse", STREETS.get(word, word)) for word in text.split() if word not in SMALL_WORDS]
     return " ".join(words).replace(" strasse", "strasse")
 
@@ -106,7 +106,7 @@ def check_address(place, site, chain):
         return address, postcode, DIFFERENT if differs else MAP_ONLY
     if not chain and len(shown) == 1:
         [only] = shown
-        same_postcode = postcode and simple(postcode) == simple(only["postcode"])
-        if same_postcode or simple(only["city"]) == simple(place["city"]):
+        same_postcode = postcode and simplify(postcode) == simplify(only["postcode"])
+        if same_postcode or simplify(only["city"]) == simplify(place["city"]):
             return only["street"], postcode or only["postcode"], TAKEN
     return "", postcode, ""

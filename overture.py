@@ -9,9 +9,10 @@ from urllib.parse import urlsplit
 
 import duckdb
 
-from emails import NOT_OWN, main_domain
-from places import clean_website, fill, meters
+from emails import main_domain
+from places import clean_website, fill_empty_cells, meters
 from web import api
+from words import is_directory
 
 BUCKET = "https://overturemaps-us-west-2.s3.amazonaws.com/"
 SURE = 0.7  # Overture says from 0 to 1 how sure it is that a place exists
@@ -101,7 +102,7 @@ def keys(place):
         if len(digits) >= 7:
             yield digits[-8:]  # without the country code, because people write it in different ways
     host = urlsplit(place["website"]).hostname or ""
-    if host and not NOT_OWN.search(host):
+    if host and not is_directory(host):
         yield main_domain(host)
 
 
@@ -120,7 +121,7 @@ def merge(places, more):
         same = next((other for key in keys(place) for other in known.get(key, []) if meters(place, other) < 300
                      or place["address"].casefold() == other["address"].casefold() != ""), None)
         if same:
-            fill(same, place)
+            fill_empty_cells(same, place)
         else:
             same = dict(place)
             result.append(same)
