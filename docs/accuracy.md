@@ -51,3 +51,20 @@ After that, I added a few words for vets that I saw missing there. With them it 
 A day earlier, I compared 50 rows from OpenStreetMap: dentists in Berlin and cafes in Bristol. The program found 25 of 31 business emails there. That was too optimistic, because I built the rules with those two cities in mind. The new samples show what to expect in a new place.
 
 100 rows per city are still a small sample. Another city or kind can be better or worse.
+
+## The website check
+
+On 30 December 2026, the program checked cafes in Bristol, and car repair shops and hairdressers in Leeds. Then a real browser opened the same 123 websites as a phone, and 121 of them loaded:
+
+| Problem | The program says | The browser agrees |
+|---|---|---|
+| No version for phones | 1 | 1 |
+| No way to write, call or book | 5 | 5 |
+| No description for search engines | 35 | 33 |
+| No useful title | 2 | 1 |
+
+The browser found no phone problem that the program had missed. The first try was worse: it did not know that `initial-scale=1` is enough for a phone, and it did not look for a secure version of a website. Both are corrected, and the numbers are from after that.
+
+- Bad websites are rare here. Closed addresses and businesses with only a Facebook page were more common
+- "No website known" means only that the map has no link. That was 838 of 1,018 businesses, and many of them surely have a website
+- The checks say nothing about how a website looks

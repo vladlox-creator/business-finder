@@ -182,6 +182,25 @@ def test_every_empty_result_has_a_reason(sites, ask):
     assert len(opened) == before
 
 
+def test_the_problems_of_a_website(sites, ask):
+    pages, _ = sites
+    good = '<title>Smile Dental</title><meta name="viewport" content="width=device-width">' \
+           '<meta name="description" content="Dentist">' + "word " * 30
+    pages["https://a.example/"] = good + "info@a.example"
+    pages["http://b.example/"] = good
+    pages["https://b.example/"] = requests.exceptions.SSLError()
+    pages["http://e.example/"] = pages["https://e.example/"] = good + "info@e.example"
+    pages["https://c.example/"] = good + '<a href="/kontakt">Kontakt</a>'
+    pages["https://c.example/kontakt"] = "<form><textarea></textarea></form>"
+    pages["https://d.example/"] = good + '<a href="/kontakt">Kontakt</a>'
+    pages["https://d.example/kontakt"] = requests.ConnectionError()
+    assert ask("https://a.example/")["problems"] == []
+    assert ask("http://b.example/")["problems"] == ["no secure connection", "no way to write, call or book"]
+    assert ask("http://e.example/")["problems"] == []  # it has a secure version
+    assert ask("https://c.example/")["problems"] == []  # the form is on the contact page
+    assert ask("https://d.example/")["problems"] == []  # the contact page did not open, so we don't know
+
+
 def test_many_websites_and_one_visitor_per_chain(sites, place):
     pages, _ = sites
     pages["https://a.example/"] = "info@a.example"

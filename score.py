@@ -1,0 +1,110 @@
+"""Look at the first page of a website and find what is wrong with it."""
+import re
+
+from words import BOOKING_LINKS
+
+# Titles that a website program writes when nobody changed them
+EMPTY_TITLES = {"home", "home page", "homepage", "index", "my site", "new page", "startseite", "untitled",
+                "untitled document", "website", "welcome"}
+PROBLEMS = {  # what can be wrong -> points. Together 100, more points means that the website needs more work
+    "no version for phones": 30,
+    "no secure connection": 25,
+    "no way to write, call or book": 20,
+    "old copyright year": 10,
+    "no useful title": 8,
+    "no description for search engines": 7,
+}
+OLD = 4  # years
+YEAR = r"((?:19|20)\d\d)"
+# "© 2019", "© Smile Dental 2015-2019", "2019 ©". The dash is kept, see copyright_year
+COPYRIGHT = re.compile(rf"(?:©|\(c\)|copyright)\D{{0,60}}{YEAR}(?!\d)(\s*[-–—]\s*{YEAR}?)?|{YEAR}\s*©", re.I)
+
+
+def no_phone_version(soup):
+    """Without this setting, a phone shows the page tiny, as on a computer."""
+    tag = soup.find("meta", attrs={"name": lambda name: name and name.lower() == "viewport"})
+    content = (tag.get("content") or "").lower() if tag else ""
+    return "width" not in content and "initial-scale" not in content
+
+
+def not_secure(address):
+    """The address after all redirects: many old links start with http:// and end up on https://."""
+    return address.lower().startswith("http://")
+
+
+def no_title(soup):
+    """The title is the blue line in a Google result. "Home" says nothing about the business."""
+    tag = next((tag for tag in soup.find_all("title") if not tag.find_parent("svg")), None)  # drawings have titles too
+    title = " ".join(tag.get_text().split()).lower() if tag else ""
+    return len(title) < 3 or title in EMPTY_TITLES
+
+
+def no_description(soup):
+    """Google often shows this text under the title."""
+    names = {"description", "og:description"}
+    return not any(names & {(tag.get("name") or "").lower(), (tag.get("property") or "").lower()}
+                   and (tag.get("content") or "").strip() for tag in soup.find_all("meta"))
+
+
+def copyright_year(text, this_year):
+    """Return the newest year after a ©, or None if there is none or if it is not clear.
+
+    "© 2010 - " with nothing behind it can mean that a script writes the current year there.
+    """
+    years = []
+    for first, dash, last, before in COPYRIGHT.findall(text):
+        if dash and not last:
+            return None
+        years.append(int(last or first or before))
+    return max((year for year in years if year <= this_year), default=None)
+
+
+def has_form(soup):
+    """A form to write a message, or a link or a window to book something. A search box is not enough."""
+    if soup.find("textarea") or soup.find("input", type="email"):
+        return True
+    links = [link.get("href") or link.get("src") or "" for link in soup.find_all(["a", "iframe"])]
+    return any(word in link.lower() for link in links if "facebook." not in link for word in BOOKING_LINKS)
+
+
+def find_problems(soup, text, address, this_year):
+    """Return what is wrong with a page, the most important first. If you can call or write needs more pages."""
+    year = copyright_year(text, this_year)
+    found = {
+        "no version for phones": no_phone_version(soup),
+        "no secure connection": not_secure(address),
+        "old copyright year": year is not None and this_year - year > OLD,
+        "no useful title": no_title(soup),
+        "no description for search engines": no_description(soup),
+    }
+    return [problem for problem in PROBLEMS if found.get(problem)]
+
+
+def points(problems):
+    return sum(PROBLEMS[problem] for problem in problems)
+
+
+def shows_phone(text):
+    """A number like (030) 123 45 67. Dates can look the same, but it is better to miss a problem than to invent one."""
+    return any(len(re.sub(r"\D", "", number)) >= 7 for number in re.findall(r"\+?[\d(][\d ()/.-]{5,}\d", text))
+
+
+NOT_READ = {  # why a website was not read -> what the list says
+    "no website known": "no website known",
+    "the website no longer exists": "gone",
+    "the link is a social network or a directory": "only social media",
+    "website not visited": "not checked",
+}
+NEEDS_WORK = 20  # points: one big problem is enough
+
+
+def rate(result):
+    """Return one word for the website of a business, with its points and problems."""
+    problems = result.get("problems")
+    if problems is None or "the website may belong to another business" in result["remarks"]:
+        return {"website_check": NOT_READ.get(result["note"], "could not check"), "website_points": "",
+                "website_problems": ""}
+    total = points(problems)
+    check = "needs work" if total >= NEEDS_WORK else "small fixes" if total else "fine"
+    return {"website_check": check, "website_points": total,
+            "website_problems": "; ".join(problems)}

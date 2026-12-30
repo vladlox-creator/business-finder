@@ -16,6 +16,7 @@ def place():
                 "address_status": "", "phone_status": "", "email_status": "", "checked_on": "",
                 "website": "https://smile.example", "map_email": "", "opening_hours": "Mo-Fr 09:00-18:00",
                 "latitude": 52.5, "longitude": 13.4, "map_link": "https://www.openstreetmap.org/node/1",
+                "website_check": "fine", "website_points": 0, "website_problems": "",
                 "note": "", "source": "OpenStreetMap contributors, ODbL", **changes}
     return make
 

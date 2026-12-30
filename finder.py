@@ -17,6 +17,7 @@ from check import NOT_CHECKED, simple_street, simplify
 from emails import map_email
 from export import save_csv, save_excel, save_html
 from places import KINDS, border, fill_empty_cells, find_cities, find_places, is_clear, meters, parse_place
+from score import rate
 from storage import check_name, known_check, open_db, remember, save
 from websites import visit_all
 
@@ -75,6 +76,7 @@ def check_websites(db, places, visit_websites=True):
         for field in "email", "phone", "address":
             place[f"{field}_status"] = NOT_CHECKED if place[field] else ""
         place.update(result)
+        place.update(rate(result))
         place["checked_on"] = when[:10] if result["read"] else ""
         place["note"] = "" if place["email"] else result["note"]
         names = [f"also called {', '.join(place['other_names'])}"] if place["other_names"] else []
@@ -89,6 +91,7 @@ def summarize(title, places):
         "filled": [(name, sum(bool(place[field]) for place in places)) for name, field in DETAILS.items()],
         "checks": [(name, Counter(place[f"{name.lower()}_status"] for place in places if place[name.lower()])
                     .most_common()) for name in ("Address", "Phone", "Email")],
+        "websites": Counter(place["website_check"] for place in places).most_common(),
         "reasons": Counter(place["note"] for place in places if place["note"]).most_common(),
     }
 
@@ -98,6 +101,8 @@ def report(summary):
     lines = [f"  {name}: {count} ({count / summary['businesses']:.0%})" for name, count in summary["filled"]]
     lines.append("How sure the details are:")
     lines += [f"  {name} {status}: {count}" for name, counts in summary["checks"] for status, count in counts]
+    lines.append("How the websites are:")
+    lines += [f"  {check}: {count}" for check, count in summary["websites"]]
     if summary["reasons"]:
         lines.append("Why there is no email:")
         lines += [f"  {reason}: {count}" for reason, count in summary["reasons"]]

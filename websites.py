@@ -3,6 +3,7 @@ import logging
 import queue
 import socket
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from urllib.parse import unquote, urljoin, urlsplit
 
 import requests
@@ -11,6 +12,7 @@ from bs4 import BeautifulSoup
 from check import CONFIRMED, DIFFERENT, MAP_ONLY, TAKEN, check_address, check_phone, phone_key, structured
 from emails import EMAIL, choose_email, is_named_after, main_domain, map_email
 from places import meters
+from score import PROBLEMS, find_problems, has_form, shows_phone
 from web import get_page
 from words import CONTACT_LINKS, is_directory
 
@@ -44,6 +46,7 @@ def read_page(page, address):
     """
     soup = BeautifulSoup(page, "html.parser")
     found, phones, addresses = structured(soup)
+    form = has_form(soup)
     for tag in soup(["script", "style", "noscript", "template"]):
         tag.decompose()
     links = []
@@ -59,8 +62,14 @@ def read_page(page, address):
             links.append(contact)
     text = soup.get_text(" ")
     links.sort(key=lambda link: link[0])
-    return {"text": text, "emails": [email.lower() for part in [*found, text] for email in EMAIL.findall(part)],
+    return {"text": text, "form": form, "problems": find_problems(soup, text, address, date.today().year),
+            "emails": [email.lower() for part in [*found, text] for email in EMAIL.findall(part)],
             "phones": phones, "addresses": addresses, "links": list(dict.fromkeys(url for _, url in links))}
+
+
+def cannot_contact(site):
+    """No email, phone, form or booking link on the pages that were read."""
+    return not (site["emails"] or site["phones"] or site["form"] or shows_phone(site["text"]))
 
 
 def why_no_email(site, stranger):
@@ -108,6 +117,14 @@ def compare(place, site, domains, chain):
             "note": "" if email else why_no_email(site, stranger)}
 
 
+def has_secure_version(address):
+    """Some websites have https:// but don't send visitors there. Browsers often find it themselves."""
+    try:
+        return get_page("https://" + address.split("://")[1]).url.startswith("https://")
+    except Exception:  # no certificate, a wrong one, or no answer
+        return False
+
+
 def is_finished(result):
     """There is no reason to open more pages: nothing is missing or in doubt."""
     return all(result[status] in (CONFIRMED, TAKEN) for status in ("email_status", "phone_status", "address_status"))
@@ -135,6 +152,7 @@ def visit(website, places, chain=False):
         return failed(f"the page cannot be read: {problem}"[:120])
 
     results = [compare(place, site, domains, chain) for place in places]
+    unread = len(site["links"][CONTACT_PAGES:])
     for link in site["links"][:CONTACT_PAGES]:
         if all(map(is_finished, results)):
             break
@@ -142,7 +160,9 @@ def visit(website, places, chain=False):
             page = get_page(link)
             more = read_page(page.content, page.url)
         except Exception:  # the other contact pages can still have it
+            unread += 1
             continue
+        site["form"] = site["form"] or more["form"]
         site["text"] += " " + more["text"]
         site["emails"] += more["emails"]
         site["phones"] += more["phones"]
@@ -150,7 +170,12 @@ def visit(website, places, chain=False):
         results = [compare(place, site, domains, chain) for place in places]
     if len(site["text"].split()) < 20 and not site["emails"]:
         return failed("the website is empty without a browser")
-    return results
+    if "no secure connection" in site["problems"] and has_secure_version(first.url):
+        site["problems"].remove("no secure connection")
+    if cannot_contact(site) and not unread:  # a page that was not read can still have a phone number
+        site["problems"].append("no way to write, call or book")
+    problems = sorted(site["problems"], key=list(PROBLEMS).index)
+    return [{**result, "problems": problems} for result in results]
 
 
 def visit_all(websites):

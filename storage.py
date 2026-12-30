@@ -45,4 +45,6 @@ def check_name(place):
 def known_check(db, place):
     """Return the last check of this business. A website that was not read gets a new chance the next day."""
     known = saved(db, check_name(place), days=30)
+    if known and known[0]["read"] and "problems" not in known[0]:
+        return None  # saved by an older version, which did not look for problems
     return known if known and (known[0]["read"] or known[1] > days_ago(1)) else None
