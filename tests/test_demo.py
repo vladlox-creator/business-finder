@@ -1,6 +1,8 @@
 import json
 import re
 
+import pytest
+
 from demo import CAFES, HAIRDRESSERS, ROOT, build
 
 
@@ -24,3 +26,16 @@ def test_the_demo_has_every_kind_of_result(tmp_path):
         "gone", "needs work", "only social media", "small fixes", "fine", "no website known", "could not check"}
     assert all(place["email"].endswith(".example") for place in places if place["email"])
     assert {place["name"]: place["status"] for place in places}["Velvet Crumpet"] == "do not contact"
+
+
+def test_the_demo_never_deletes_other_files(tmp_path):
+    (tmp_path / "mine.txt").write_text("important")
+    with pytest.raises(FileExistsError):
+        build(tmp_path)
+    assert (tmp_path / "mine.txt").read_text() == "important"
+
+
+def test_the_demo_for_another_website(tmp_path):
+    build(tmp_path, "/finder")
+    build(tmp_path, "/finder")  # a second time replaces the first
+    assert 'href="/finder/my-list"' in (tmp_path / "index.html").read_text(encoding="utf-8")
