@@ -110,7 +110,7 @@ def read_arguments():
     parser.add_argument("city", help='for example Berlin, or "Bristol, UK"')
     parser.add_argument("kind", nargs="?", default="", help='for example dentist or "car repair"')
     parser.add_argument("--tag", action="append", metavar="KEY=VALUE",
-                        help="any other kind from the map, for example shop=toys (see wiki.openstreetmap.org)")
+                        help="any other kind from the map, for example shop=pet (see wiki.openstreetmap.org)")
     parser.add_argument("--overture", action="store_true",
                         help="also search Overture Maps: many more businesses, but less certain ones too")
     parser.add_argument("--no-websites", action="store_true", help="only use the map, visit no websites")
@@ -119,7 +119,7 @@ def read_arguments():
     args = parser.parse_args()
     args.kind = " ".join(args.kind.lower().replace("_", " ").split())
     if not args.tag and args.kind not in KINDS:
-        parser.error(f"choose a kind: {', '.join(KINDS)}\nor use --tag, for example --tag shop=toys")
+        parser.error(f"choose a kind: {', '.join(KINDS)}\nor use --tag, for example --tag shop=pet")
     if args.overture and args.tag:
         parser.error("--overture only works with a kind from the list, not with --tag")
     args.tags = args.tag or KINDS[args.kind]

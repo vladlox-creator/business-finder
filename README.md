@@ -4,9 +4,9 @@
 
 Type any city in the world and a kind of business. Get a clean Excel file with names, addresses, phones, websites and public emails, plus a CSV and a web page with search.
 
-**[Open the example report](https://vladlox-creator.github.io/business-finder/)** · [Excel sample](docs/example/bristol-cafe.xlsx) · [CSV sample](docs/example/bristol-cafe.csv)
+**[Open the example report](https://vladlox-creator.github.io/business-finder/)** · [Excel sample](docs/example/salzburg-hotel.xlsx) · [CSV sample](docs/example/salzburg-hotel.csv)
 
-[![The report: how many cafes in Bristol have a phone, a website and an email, and a searchable list](docs/report.jpg)](https://vladlox-creator.github.io/business-finder/)
+[![The report: how many of the 142 hotels in Salzburg have a phone, a website and an email, and a searchable list](docs/report.jpg)](https://vladlox-creator.github.io/business-finder/)
 
 Built by Vladislav with AI assistance.
 
@@ -88,8 +88,9 @@ pip install -r requirements.txt
 python finder.py Berlin dentist
 python finder.py "Bristol, UK" cafe          # add the country if there are several
 python finder.py Nairobi hotel --overture    # search the second source too
+python finder.py Berlin dentist --with-email     # only businesses with an email
 python finder.py Leeds "car repair" --limit 20   # a quick try
-python finder.py Vienna --tag shop=toys      # any other kind from the map
+python finder.py Vienna --tag shop=pet       # any other kind from the map
 python finder.py Berlin dentist --no-websites    # only what is on the map
 ```
 
