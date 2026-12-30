@@ -52,7 +52,9 @@ def test_every_detail_gets_a_status(place, monkeypatch):
               place(website="", other_names=["Dr. Schmidt"])]
     for row in places:
         row.setdefault("other_names", [])
-    check_websites(db, places)
+    steps = []
+    check_websites(db, places, progress=lambda number, total: steps.append((number, total)))
+    assert steps == [(0, 2), (1, 2), (2, 2)]
     assert [row["email"] for row in places] == ["info@smile.example", "info@smile.example", "praxis@b.example", ""]
     assert [row["email_status"] for row in places] == ["from the website", "from the website", "not checked", ""]
     assert places[3]["phone_status"] == "not checked"

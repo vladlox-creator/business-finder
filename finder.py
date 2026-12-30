@@ -61,7 +61,15 @@ def drop_repeats(places):
     return kept
 
 
-def check_websites(db, places, visit_websites=True):
+def show_progress(number, total):
+    if number == 0:
+        print(f"Checking {total} websites, this takes about {total // 60 + 1} min. "
+              "You can stop with Ctrl+C and continue later.")
+    elif number % 50 == 0 or number == total:
+        print(f"  {number} of {total}")
+
+
+def check_websites(db, places, visit_websites=True, progress=show_progress):
     """Compare every business with its website: find the email, and check the phone and the address."""
     known = {id(place): known_check(db, place) for place in places if place["website"]}
     new: dict[str, list[dict]] = {}
@@ -69,14 +77,12 @@ def check_websites(db, places, visit_websites=True):
         if place["website"] and not known[id(place)]:
             new.setdefault(place["website"], []).append(place)
     if visit_websites and new:
-        print(f"Checking {len(new)} websites, this takes about {len(new) // 60 + 1} min. "
-              "You can stop with Ctrl+C and continue later.")
+        progress(0, len(new))
         for number, (website, results) in enumerate(visit_all(new), start=1):
             for place, result in zip(new[website], results, strict=True):
                 save(db, check_name(place), result)  # at once, so stopping loses nothing
                 known[id(place)] = known_check(db, place)
-            if number % 50 == 0 or number == len(new):
-                print(f"  {number} of {len(new)}")
+            progress(number, len(new))
     for place in places:
         nothing = "website not visited" if place["website"] else "no website known"
         result, when = known.get(id(place)) or ({"note": nothing, "remarks": [], "read": False}, "")
