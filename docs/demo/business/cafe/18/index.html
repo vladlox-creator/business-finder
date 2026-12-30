@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,40 +11,47 @@
 </head>
 <body data-root="/business-finder/demo">
 <header class="top">
-  <a class="brand" href="/business-finder/demo/">Business Finder</a>
+  <a class="brand" href="/business-finder/demo/"><img src="/business-finder/demo/static/icon.svg" alt="" width="30" height="30">Business Finder</a>
   <nav aria-label="Main">
-    <a href="/business-finder/demo/" aria-current="page">Find</a>
-    <a href="/business-finder/demo/my-list">My list</a>
-    <a href="/business-finder/demo/work">Work</a>
+    
+    <a href="/business-finder/demo/" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#search"/></svg>Find</a>
+    
+    <a href="/business-finder/demo/my-list"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#list"/></svg>My list</a>
+    
+    <a href="/business-finder/demo/work"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#work"/></svg>Work</a>
+    
   </nav>
 </header>
 <p class="demo">This is a demo. All businesses in it are invented, and you cannot search or save here. <a href="https://github.com/vladlox-creator/business-finder">Get the real app</a></p>
 <main>
-<h1>The Folded Napkin</h1>
-<p class="muted">Cafe, 122 Example Street, Bristol</p>
+<div class="who title">
+  <span class="tile no-website-known" aria-hidden="true">FN</span>
+  <div>
+    <h1>The Folded Napkin</h1>
+    <p class="muted">Cafe, 122 Example Street, Bristol</p>
+  </div>
+</div>
 <div class="columns">
   <div>
-    <section>
-      <h2>Website</h2>
-      <p><span class="sign no-website-known">no website known</span>
-        </p>
+    <section class="panel">
+      <div class="between"><h2>Website</h2><span class="sign no-website-known"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#no-website-known"/></svg>no website known</span></div>
       <p>The map has no link. The business can still have a website, so look for it first.</p>
       
-      <p></p>
+      
+      
     </section>
-    <section>
+    <section class="panel">
       <h2>Contact</h2>
       <dl class="details">
         
-        <dt>Phone</dt><dd>+44 117 496 0177</dd>
+        <dt><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#phone"/></svg>Phone</dt><dd>+44 117 496 0177</dd>
         
-        <dt>Address</dt><dd>122 Example Street</dd>
+        <dt><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#pin"/></svg>Address</dt><dd>122 Example Street</dd>
         
-        <dt>Opening hours</dt><dd>Mo-Sa 09:00-17:00</dd>
-        
+        <dt><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#clock"/></svg>Opening hours</dt><dd>Mo-Sa 09:00-17:00</dd>
         
       </dl>
-      <p></p>
+      
     </section>
   </div>
   <form method="post" class="panel">

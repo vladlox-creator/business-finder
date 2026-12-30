@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,24 +11,31 @@
 </head>
 <body data-root="/business-finder/demo">
 <header class="top">
-  <a class="brand" href="/business-finder/demo/">Business Finder</a>
+  <a class="brand" href="/business-finder/demo/"><img src="/business-finder/demo/static/icon.svg" alt="" width="30" height="30">Business Finder</a>
   <nav aria-label="Main">
-    <a href="/business-finder/demo/" aria-current="page">Find</a>
-    <a href="/business-finder/demo/my-list">My list</a>
-    <a href="/business-finder/demo/work">Work</a>
+    
+    <a href="/business-finder/demo/" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#search"/></svg>Find</a>
+    
+    <a href="/business-finder/demo/my-list"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#list"/></svg>My list</a>
+    
+    <a href="/business-finder/demo/work"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#work"/></svg>Work</a>
+    
   </nav>
 </header>
 <p class="demo">This is a demo. All businesses in it are invented, and you cannot search or save here. <a href="https://github.com/vladlox-creator/business-finder">Get the real app</a></p>
 <main>
-<h1>Which businesses need a better website?</h1>
-<form class="search" action="/business-finder/demo/search" method="post">
-  <label>City <input name="city" required maxlength="200" placeholder="Leeds, UK" autocomplete="off"></label>
-  <label>Kind of business <select name="kind" required>
-    <option>bakery</option><option>bar</option><option>beauty salon</option><option>bicycle shop</option><option>bookshop</option><option>cafe</option><option>car dealer</option><option>car repair</option><option>clothes shop</option><option>dentist</option><option>doctor</option><option>driving school</option><option>electrician</option><option>estate agent</option><option>florist</option><option>gym</option><option>hairdresser</option><option>hotel</option><option>language school</option><option>lawyer</option><option>optician</option><option>pharmacy</option><option>photographer</option><option>physiotherapist</option><option>plumber</option><option>restaurant</option><option>tattoo studio</option><option>toy shop</option><option>vet</option>
-  </select></label>
-  <button class="button" disabled>Search</button>
-  <label class="check"><input type="checkbox" name="overture"> Search a second source too: more businesses, but also more old ones</label>
-</form>
+<section class="hero">
+  <h1>Which businesses need a better website?</h1>
+  <p>Choose a city and a kind of business. You get a list with what is wrong with each website, and how to contact the owner.</p>
+  <form class="search" action="/business-finder/demo/search" method="post">
+    <label><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#pin"/></svg><span>City</span><input name="city" required maxlength="200" placeholder="Leeds, UK" autocomplete="off"></label>
+    <label><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#store"/></svg><span>Kind of business</span><select name="kind" required>
+      <option value="bakery">Bakery</option><option value="bar">Bar</option><option value="beauty salon">Beauty salon</option><option value="bicycle shop">Bicycle shop</option><option value="bookshop">Bookshop</option><option value="cafe">Cafe</option><option value="car dealer">Car dealer</option><option value="car repair">Car repair</option><option value="clothes shop">Clothes shop</option><option value="dentist">Dentist</option><option value="doctor">Doctor</option><option value="driving school">Driving school</option><option value="electrician">Electrician</option><option value="estate agent">Estate agent</option><option value="florist">Florist</option><option value="gym">Gym</option><option value="hairdresser">Hairdresser</option><option value="hotel">Hotel</option><option value="language school">Language school</option><option value="lawyer">Lawyer</option><option value="optician">Optician</option><option value="pharmacy">Pharmacy</option><option value="photographer">Photographer</option><option value="physiotherapist">Physiotherapist</option><option value="plumber">Plumber</option><option value="restaurant">Restaurant</option><option value="tattoo studio">Tattoo studio</option><option value="toy shop">Toy shop</option><option value="vet">Vet</option>
+    </select></label>
+    <button class="button go" disabled><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#search"/></svg>Search</button>
+    <label class="check"><input type="checkbox" name="overture"> Search a second source too: more businesses, but also more old ones</label>
+  </form>
+</section>
 <section id="progress" class="progress" hidden>
   <p id="message" role="status"></p>
   <progress id="bar" max="1" value="0" aria-label="Websites checked" hidden></progress>
@@ -40,11 +48,35 @@
   
   <ul class="searches">
     
-    <li><a href="/business-finder/demo/search/2">Hairdresser in Bristol, United Kingdom</a>
-      <span class="muted">10 businesses, 2026-12-30</span></li>
     
-    <li><a href="/business-finder/demo/search/1">Cafe in Bristol, United Kingdom</a>
-      <span class="muted">18 businesses, 2026-12-30</span></li>
+    
+    <li>
+      <a href="/business-finder/demo/search/2">Hairdresser in Bristol, United Kingdom</a>
+      <p><strong>6</strong> worth a look <span class="muted">of 10</span></p>
+      
+
+
+<svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
+  <rect class="gone" x="0.00" width="10.00" height="4"/><rect class="needs-work" x="10.00" width="30.00" height="4"/><rect class="only-social-media" x="40.00" width="10.00" height="4"/><rect class="small-fixes" x="50.00" width="10.00" height="4"/><rect class="no-website-known" x="60.00" width="20.00" height="4"/><rect class="fine" x="80.00" width="20.00" height="4"/>
+</svg>
+
+      <span class="muted">2026-12-30</span>
+    </li>
+    
+    
+    
+    <li>
+      <a href="/business-finder/demo/search/1">Cafe in Bristol, United Kingdom</a>
+      <p><strong>11</strong> worth a look <span class="muted">of 18</span></p>
+      
+
+
+<svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
+  <rect class="gone" x="0.00" width="11.11" height="4"/><rect class="needs-work" x="11.11" width="22.22" height="4"/><rect class="only-social-media" x="33.33" width="11.11" height="4"/><rect class="small-fixes" x="44.44" width="16.67" height="4"/><rect class="no-website-known" x="61.11" width="16.67" height="4"/><rect class="could-not-check" x="77.78" width="5.56" height="4"/><rect class="fine" x="83.33" width="16.67" height="4"/>
+</svg>
+
+      <span class="muted">2026-12-30</span>
+    </li>
     
   </ul>
   

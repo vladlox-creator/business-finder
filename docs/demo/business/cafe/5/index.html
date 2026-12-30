@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,35 +11,42 @@
 </head>
 <body data-root="/business-finder/demo">
 <header class="top">
-  <a class="brand" href="/business-finder/demo/">Business Finder</a>
+  <a class="brand" href="/business-finder/demo/"><img src="/business-finder/demo/static/icon.svg" alt="" width="30" height="30">Business Finder</a>
   <nav aria-label="Main">
-    <a href="/business-finder/demo/" aria-current="page">Find</a>
-    <a href="/business-finder/demo/my-list">My list</a>
-    <a href="/business-finder/demo/work">Work</a>
+    
+    <a href="/business-finder/demo/" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#search"/></svg>Find</a>
+    
+    <a href="/business-finder/demo/my-list"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#list"/></svg>My list</a>
+    
+    <a href="/business-finder/demo/work"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#work"/></svg>Work</a>
+    
   </nav>
 </header>
 <p class="demo">This is a demo. All businesses in it are invented, and you cannot search or save here. <a href="https://github.com/vladlox-creator/business-finder">Get the real app</a></p>
 <main>
-<h1>Marmalade Junction</h1>
-<p class="muted">Cafe, 31 Example Street, Bristol</p>
+<div class="who title">
+  <span class="tile only-social-media" aria-hidden="true">MJ</span>
+  <div>
+    <h1>Marmalade Junction</h1>
+    <p class="muted">Cafe, 31 Example Street, Bristol</p>
+  </div>
+</div>
 <div class="columns">
   <div>
-    <section>
-      <h2>Website</h2>
-      <p><span class="sign only-social-media">only social media</span>
-        </p>
+    <section class="panel">
+      <div class="between"><h2>Website</h2><span class="sign only-social-media"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#only-social-media"/></svg>only social media</span></div>
       <p>The link is a social network or a directory</p>
-      <p></p>
+      
+      
     </section>
-    <section>
+    <section class="panel">
       <h2>Contact</h2>
       <dl class="details">
         
-        <dt>Address</dt><dd>31 Example Street</dd>
-        
+        <dt><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#pin"/></svg>Address</dt><dd>31 Example Street</dd>
         
       </dl>
-      <p></p>
+      
     </section>
   </div>
   <form method="post" class="panel">

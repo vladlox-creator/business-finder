@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,32 +11,38 @@
 </head>
 <body data-root="/business-finder/demo">
 <header class="top">
-  <a class="brand" href="/business-finder/demo/">Business Finder</a>
+  <a class="brand" href="/business-finder/demo/"><img src="/business-finder/demo/static/icon.svg" alt="" width="30" height="30">Business Finder</a>
   <nav aria-label="Main">
-    <a href="/business-finder/demo/">Find</a>
-    <a href="/business-finder/demo/my-list" aria-current="page">My list</a>
-    <a href="/business-finder/demo/work">Work</a>
+    
+    <a href="/business-finder/demo/"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#search"/></svg>Find</a>
+    
+    <a href="/business-finder/demo/my-list" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#list"/></svg>My list</a>
+    
+    <a href="/business-finder/demo/work"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#work"/></svg>Work</a>
+    
   </nav>
 </header>
 <p class="demo">This is a demo. All businesses in it are invented, and you cannot search or save here. <a href="https://github.com/vladlox-creator/business-finder">Get the real app</a></p>
 <main>
-<h1>My list</h1>
+<h1 class="title">My list</h1>
 
 <div class="board">
   
-  <section><h2>New <span class="muted">2</span></h2>
+  <section class="new"><h2>New <span class="count">2</span></h2>
 <ul class="cards">
   
   <li>
-    <a href="/business-finder/demo/business/cafe/3">Nine Teaspoons</a>
-    <span class="muted">Cafe, Bristol</span>
-    
+    <div class="who"><span class="tile gone" aria-hidden="true">NT</span>
+      <div><a href="/business-finder/demo/business/cafe/3">Nine Teaspoons</a>
+      <span class="muted">Cafe, Bristol</span></div></div>
     <span class="note">Is it still open? Walk past and look.</span>
+    
   </li>
   
   <li>
-    <a href="/business-finder/demo/business/cafe/5">Marmalade Junction</a>
-    <span class="muted">Cafe, Bristol</span>
+    <div class="who"><span class="tile only-social-media" aria-hidden="true">MJ</span>
+      <div><a href="/business-finder/demo/business/cafe/5">Marmalade Junction</a>
+      <span class="muted">Cafe, Bristol</span></div></div>
     
     
   </li>
@@ -43,40 +50,43 @@
 </ul>
 </section>
   
-  <section><h2>Contacted <span class="muted">1</span></h2>
+  <section class="contacted"><h2>Contacted <span class="count">1</span></h2>
 <ul class="cards">
   
   <li>
-    <a href="/business-finder/demo/business/cafe/1">The Paper Kettle</a>
-    <span class="muted">Cafe, Bristol</span>
-    <span class="">Next contact on 2027-01-11</span>
+    <div class="who"><span class="tile needs-work" aria-hidden="true">PK</span>
+      <div><a href="/business-finder/demo/business/cafe/1">The Paper Kettle</a>
+      <span class="muted">Cafe, Bristol</span></div></div>
     <span class="note">Showed them a first sketch. They want to think about it.</span>
+    <span class="date"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#calendar"/></svg>Next contact on 2027-01-11</span>
   </li>
   
 </ul>
 </section>
   
-  <section><h2>Interested <span class="muted">1</span></h2>
+  <section class="interested"><h2>Interested <span class="count">1</span></h2>
 <ul class="cards">
   
   <li>
-    <a href="/business-finder/demo/business/cafe/2">Biscuit &amp; Bolt</a>
-    <span class="muted">Cafe, Bristol</span>
-    <span class="">Next contact on 2027-01-08</span>
+    <div class="who"><span class="tile needs-work" aria-hidden="true">BB</span>
+      <div><a href="/business-finder/demo/business/cafe/2">Biscuit &amp; Bolt</a>
+      <span class="muted">Cafe, Bristol</span></div></div>
     <span class="note">Needs a menu and a booking form.</span>
+    <span class="date"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#calendar"/></svg>Next contact on 2027-01-08</span>
   </li>
   
 </ul>
 </section>
   
-  <section><h2>Won <span class="muted">1</span></h2>
+  <section class="won"><h2>Won <span class="count">1</span></h2>
 <ul class="cards">
   
   <li>
-    <a href="/business-finder/demo/business/hairdresser/1">Comb &amp; Compass</a>
-    <span class="muted">Hairdresser, Bristol</span>
-    
+    <div class="who"><span class="tile needs-work" aria-hidden="true">CC</span>
+      <div><a href="/business-finder/demo/business/hairdresser/1">Comb &amp; Compass</a>
+      <span class="muted">Hairdresser, Bristol</span></div></div>
     <span class="note">Five pages, starts in February.</span>
+    
   </li>
   
 </ul>
@@ -84,14 +94,15 @@
   
 </div>
 
-<details><summary>Do not contact <span class="muted">1</span></summary>
+<details><summary>Do not contact <span class="count">1</span></summary>
 <ul class="cards">
   
   <li>
-    <a href="/business-finder/demo/business/cafe/15">Velvet Crumpet</a>
-    <span class="muted">Cafe, Bristol</span>
-    
+    <div class="who"><span class="tile could-not-check" aria-hidden="true">VC</span>
+      <div><a href="/business-finder/demo/business/cafe/15">Velvet Crumpet</a>
+      <span class="muted">Cafe, Bristol</span></div></div>
     <span class="note">Asked me not to write again.</span>
+    
   </li>
   
 </ul>

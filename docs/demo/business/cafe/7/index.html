@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,43 +11,48 @@
 </head>
 <body data-root="/business-finder/demo">
 <header class="top">
-  <a class="brand" href="/business-finder/demo/">Business Finder</a>
+  <a class="brand" href="/business-finder/demo/"><img src="/business-finder/demo/static/icon.svg" alt="" width="30" height="30">Business Finder</a>
   <nav aria-label="Main">
-    <a href="/business-finder/demo/" aria-current="page">Find</a>
-    <a href="/business-finder/demo/my-list">My list</a>
-    <a href="/business-finder/demo/work">Work</a>
+    
+    <a href="/business-finder/demo/" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#search"/></svg>Find</a>
+    
+    <a href="/business-finder/demo/my-list"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#list"/></svg>My list</a>
+    
+    <a href="/business-finder/demo/work"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#work"/></svg>Work</a>
+    
   </nav>
 </header>
 <p class="demo">This is a demo. All businesses in it are invented, and you cannot search or save here. <a href="https://github.com/vladlox-creator/business-finder">Get the real app</a></p>
 <main>
-<h1>Pigeon &amp; Plum Cafe</h1>
-<p class="muted">Cafe, 45 Example Street, Bristol</p>
+<div class="who title">
+  <span class="tile needs-work" aria-hidden="true">PP</span>
+  <div>
+    <h1>Pigeon &amp; Plum Cafe</h1>
+    <p class="muted">Cafe, 45 Example Street, Bristol</p>
+  </div>
+</div>
 <div class="columns">
   <div>
-    <section>
-      <h2>Website</h2>
-      <p><span class="sign needs-work">needs work</span>
-        <span class="muted">checked on 2026-12-30</span></p>
+    <section class="panel">
+      <div class="between"><h2>Website</h2><span class="sign needs-work"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#needs-work"/></svg>needs work</span></div>
       
-      <table>
-        <thead><tr><th scope="col">What is wrong</th><th scope="col" class="number">Points</th></tr></thead>
-        <tbody><tr><td>No way to write, call or book</td><td class="number">20</td></tr><tr><td>No useful title</td><td class="number">8</td></tr></tbody>
-        <tfoot><tr><th scope="row">Together, of 100</th><td class="number">28</td></tr></tfoot>
-      </table>
+      <ul class="problems"><li><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#needs-work"/></svg><span>No way to write, call or book</span><span class="points">20 points</span></li><li><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#needs-work"/></svg><span>No useful title</span><span class="points">8 points</span></li></ul>
+      <p class="total"><strong>28</strong> of 100 points. More points mean a worse website</p>
+      <svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="needs-work" width="28" height="4"/></svg>
       
-      <p></p>
+      <p class="muted">Checked on 2026-12-30</p>
+      
     </section>
-    <section>
+    <section class="panel">
       <h2>Contact</h2>
       <dl class="details">
         
-        <dt>Phone</dt><dd>+44 117 496 0166 <span class="muted">confirmed on the website</span></dd>
+        <dt><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#phone"/></svg>Phone</dt><dd>+44 117 496 0166 <span class="muted">confirmed on the website</span></dd>
         
-        <dt>Address</dt><dd>45 Example Street</dd>
-        
+        <dt><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#pin"/></svg>Address</dt><dd>45 Example Street</dd>
         
       </dl>
-      <p></p>
+      
     </section>
   </div>
   <form method="post" class="panel">

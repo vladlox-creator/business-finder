@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,45 +11,50 @@
 </head>
 <body data-root="/business-finder/demo">
 <header class="top">
-  <a class="brand" href="/business-finder/demo/">Business Finder</a>
+  <a class="brand" href="/business-finder/demo/"><img src="/business-finder/demo/static/icon.svg" alt="" width="30" height="30">Business Finder</a>
   <nav aria-label="Main">
-    <a href="/business-finder/demo/" aria-current="page">Find</a>
-    <a href="/business-finder/demo/my-list">My list</a>
-    <a href="/business-finder/demo/work">Work</a>
+    
+    <a href="/business-finder/demo/" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#search"/></svg>Find</a>
+    
+    <a href="/business-finder/demo/my-list"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#list"/></svg>My list</a>
+    
+    <a href="/business-finder/demo/work"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#work"/></svg>Work</a>
+    
   </nav>
 </header>
 <p class="demo">This is a demo. All businesses in it are invented, and you cannot search or save here. <a href="https://github.com/vladlox-creator/business-finder">Get the real app</a></p>
 <main>
-<h1>Lantern Yard Coffee</h1>
-<p class="muted">Cafe, 24 Example Street, Bristol</p>
+<div class="who title">
+  <span class="tile needs-work" aria-hidden="true">LY</span>
+  <div>
+    <h1>Lantern Yard Coffee</h1>
+    <p class="muted">Cafe, 24 Example Street, Bristol</p>
+  </div>
+</div>
 <div class="columns">
   <div>
-    <section>
-      <h2>Website</h2>
-      <p><span class="sign needs-work">needs work</span>
-        <span class="muted">checked on 2026-12-30</span></p>
+    <section class="panel">
+      <div class="between"><h2>Website</h2><span class="sign needs-work"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#needs-work"/></svg>needs work</span></div>
       
-      <table>
-        <thead><tr><th scope="col">What is wrong</th><th scope="col" class="number">Points</th></tr></thead>
-        <tbody><tr><td>No secure connection</td><td class="number">25</td></tr><tr><td>No description for search engines</td><td class="number">7</td></tr></tbody>
-        <tfoot><tr><th scope="row">Together, of 100</th><td class="number">32</td></tr></tfoot>
-      </table>
+      <ul class="problems"><li><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#needs-work"/></svg><span>No secure connection</span><span class="points">25 points</span></li><li><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#needs-work"/></svg><span>No description for search engines</span><span class="points">7 points</span></li></ul>
+      <p class="total"><strong>32</strong> of 100 points. More points mean a worse website</p>
+      <svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="needs-work" width="32" height="4"/></svg>
       
-      <p></p>
+      <p class="muted">Checked on 2026-12-30</p>
+      
     </section>
-    <section>
+    <section class="panel">
       <h2>Contact</h2>
       <dl class="details">
         
-        <dt>Phone</dt><dd>+44 117 496 0163 <span class="muted">confirmed on the website</span></dd>
+        <dt><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#phone"/></svg>Phone</dt><dd>+44 117 496 0163 <span class="muted">confirmed on the website</span></dd>
         
-        <dt>Address</dt><dd>24 Example Street</dd>
+        <dt><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#pin"/></svg>Address</dt><dd>24 Example Street</dd>
         
-        <dt>Opening hours</dt><dd>Mo-Sa 09:00-17:00</dd>
-        
+        <dt><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#clock"/></svg>Opening hours</dt><dd>Mo-Sa 09:00-17:00</dd>
         
       </dl>
-      <p></p>
+      
     </section>
   </div>
   <form method="post" class="panel">
