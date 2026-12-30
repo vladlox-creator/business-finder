@@ -23,9 +23,10 @@ def test_the_demo_has_every_kind_of_result(tmp_path):
     page = (tmp_path / "demo/search/1/index.html").read_text(encoding="utf-8")
     places = json.loads(re.search(r'id="data">(.*?)</script>', page, re.S)[1])
     assert {place["website_check"] for place in places} == {
-        "gone", "needs work", "only social media", "small fixes", "fine", "no website known", "could not check"}
+        "gone", "needs work", "only social media", "small fixes", "no problem found", "no website known",
+        "could not check"}
     assert all(place["email"].endswith(".example") for place in places if place["email"])
-    assert [place["name"] for place in places][-1] == "Velvet Crumpet"  # do not contact
+    assert {place["group"] for place in places} == {"ready", "no contact", "skipped"}
     assert {place["name"]: place["status"] for place in places}["Velvet Crumpet"] == "do not contact"
 
 

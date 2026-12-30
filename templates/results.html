@@ -18,8 +18,9 @@
 {% if running %}<p class="notice">The websites are still being checked. Load this page again to see the newest results.</p>
 {% elif not search.finished %}<p class="notice">This search was stopped early, so some websites are not checked. Search again to go on.</p>{% endif %}
 <form id="filters">
-  {{ tabs("group", (("worth", "Worth a look", places | selectattr("worth") | list | length),
-                    ("none", "No website known", places | selectattr("website_check", "equalto", "no website known") | list | length),
+  {{ tabs("group", (("ready", "Ready to contact", places | selectattr("group", "equalto", "ready") | list | length),
+                    ("no contact", "No contact yet", places | selectattr("group", "equalto", "no contact") | list | length),
+                    ("skipped", "Skipped", places | selectattr("group", "equalto", "skipped") | list | length),
                     ("", "All", places | length)), "Which businesses") }}
   <div class="filters">
     <label class="find">{{ icon("search") }}<span class="hidden">Search</span><input type="search" id="words" placeholder="Name, street or postcode"></label>

@@ -111,12 +111,38 @@ def test_rate():
     assert rate("no email on the website", ["no version for phones"]) == ("needs work", 30)
     assert rate("", ["no useful title"]) == ("small fixes", 8)
     assert rate("", ["no way to write, call or book"]) == ("needs work", 20)
-    assert rate("", []) == ("fine", 0)
+    assert rate("", []) == ("no problem found", 0)
     assert rate("the website no longer exists") == ("gone", "")
     assert rate("no website known") == ("no website known", "")
     assert rate("the website answered with error 403") == ("could not check", "")
     stranger = ["the website may belong to another business"]
     assert rate("", ["no version for phones"], stranger) == ("could not check", "")
+
+
+@pytest.mark.parametrize("changes, group", [
+    ({"website_check": "needs work"}, "ready"),
+    ({"website_check": "gone", "phone": "", "email": "info@a.example"}, "ready"),
+    ({"website_check": "only social media", "phone": ""}, "no contact"),
+    ({"website_check": "no website known"}, "ready"),
+    ({"website_check": "no website known", "phone": ""}, "no contact"),
+    ({"website_check": "needs work", "chain": True}, "skipped"),
+    ({"website_check": "small fixes"}, "skipped"),
+    ({"website_check": "could not check"}, "skipped"),
+    ({"website_check": "no problem found"}, "skipped"),
+])
+def test_lead(place, changes, group):
+    assert score.lead(place(**changes)) == group
+
+
+@pytest.mark.parametrize("html, found", [
+    ('<div class="sqs-block sqs-block-form"></div>', True),
+    ('<script src="https://js.hsforms.net/v2.js"></script>', True),
+    ('<div id="__next"></div>', True),
+    ('<form class="search-form"><input type="search" id="form-1"></form>', False),  # a real form was already read
+    ('<body class="form-style-round"><p class="platform information">Uniforms</p></body>', False),
+])
+def test_may_have_form(html, found):
+    assert score.may_have_form(soup(html)) == found
 
 
 def test_every_problem_has_a_sentence():
@@ -127,9 +153,12 @@ def test_every_result_is_explained(place):
     for check in score.CHECKS:
         tone, reason, _ = score.explain(place(website_check=check))
         assert reason and tone in ("", "bad", "warn")
-    failed = place(website_check="could not check", note="the website answered with error 404")
+    assert score.explain(place(website_check="needs work", website_problems="no version for phones", chain=True)) == (
+        "", "No version for phones", "Part of a chain")
+    failed = place(website_check="could not check", website_note="the website answered with error 404", note="")
     assert score.explain(failed)[2] == "The website answered with error 404"
 
 
 def test_every_result_has_a_place_in_the_order():
-    assert set(score.NOT_READ.values()) | {"needs work", "small fixes", "fine", "could not check"} == set(score.CHECKS)
+    others = {"needs work", "small fixes", "no problem found", "could not check"}
+    assert set(score.NOT_READ.values()) | others == set(score.CHECKS)

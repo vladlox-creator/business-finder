@@ -29,6 +29,12 @@ def open_app_db(path):
         CREATE TABLE IF NOT EXISTS projects (
             id INTEGER PRIMARY KEY, title, link UNIQUE, price, status, note, next_step, changed_at);
     """)
+    if not db.execute("PRAGMA user_version").fetchone()[0]:  # older versions called it "fine"
+        with db:
+            for table in "places", "my_list":
+                db.execute(f"UPDATE {table} SET data = json_set(data, '$.website_check', 'no problem found') "
+                           "WHERE json_extract(data, '$.website_check') = 'fine'")
+            db.execute("PRAGMA user_version = 1")
     return db
 
 
@@ -48,20 +54,10 @@ def save_search(db, city, kind, places, finished):
 
 
 def all_searches(db):
-    """The newest first, without the businesses."""
-    return db.execute("SELECT id, title, city, finished, saved_at, json_array_length(place_ids) AS businesses "
+    """The newest first."""
+    return db.execute("SELECT id, title, city, finished, saved_at, place_ids, "
+                      "json_array_length(place_ids) AS businesses "
                       "FROM searches ORDER BY saved_at DESC, id DESC").fetchall()
-
-
-def count_checks(db):
-    """Return for every search how many of its websites are gone, fine and so on."""
-    counts: dict[int, dict[str, int]] = {}
-    for number, check, count in db.execute(
-            "SELECT searches.id, json_extract(places.data, '$.website_check') AS website, count(*) "
-            "FROM searches, json_each(searches.place_ids) AS one JOIN places ON places.id = one.value "
-            "GROUP BY searches.id, website"):
-        counts.setdefault(number, {})[check] = count
-    return counts
 
 
 def get_search(db, number):

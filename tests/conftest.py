@@ -16,9 +16,17 @@ def place():
                 "address_status": "", "phone_status": "", "email_status": "", "checked_on": "",
                 "website": "https://smile.example", "map_email": "", "opening_hours": "Mo-Fr 09:00-18:00",
                 "latitude": 52.5, "longitude": 13.4, "map_link": "https://www.openstreetmap.org/node/1",
-                "website_check": "fine", "website_points": 0, "website_problems": "",
+                "website_check": "no problem found", "website_points": 0, "website_problems": "",
+                "website_note": "", "chain": False,
                 "note": "", "source": "OpenStreetMap contributors, ODbL", **changes}
     return make
+
+
+@pytest.fixture(autouse=True)
+def no_overture(monkeypatch):
+    """Every search asks Overture. A test that needs it gives its own answer."""
+    monkeypatch.setattr("finder.border", lambda where: [])
+    monkeypatch.setattr("overture.find_more", lambda *args: [])
 
 
 @pytest.fixture(autouse=True)

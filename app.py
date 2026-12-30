@@ -24,7 +24,6 @@ from appdata import (
     all_projects,
     all_searches,
     change_project,
-    count_checks,
     get_place,
     get_search,
     group_of,
@@ -41,7 +40,7 @@ from finder import summarize
 from jobs import find_jobs
 from links import call_links, write_link
 from places import KINDS
-from score import SENTENCES, WORTH_A_LOOK, explain, order
+from score import SENTENCES, explain, lead, order
 
 # What the list shows of every business
 SHOWN = ("id", "name", "address", "postcode", "phone", "email", "latitude", "longitude", "website_check")
@@ -93,10 +92,14 @@ def when(text, today):
     return ("Today", "Tomorrow")[days] if days < 2 else day(text, today)
 
 
+def is_refused(mine):
+    return bool(mine) and mine["status"] == "do not contact"
+
+
 def create_app(folder=".", demo=False, today=date.today):
     """Make the app. The folder is where finder.db and app.db are. In the demo you can look, but not search or save."""
     app = Flask(__name__)
-    app.jinja_env.globals.update(demo=demo, worth_a_look=WORTH_A_LOOK, statuses=STATUSES)
+    app.jinja_env.globals.update(demo=demo, statuses=STATUSES)
     app.jinja_env.filters.update(day=lambda text: day(text, today()), when=lambda text: when(text, today()),
                                  calls=call_links, write=write_link)
     app.before_request(protect)
@@ -120,8 +123,11 @@ def create_app(folder=".", demo=False, today=date.today):
 
     @app.get("/")
     def start_page():
-        return render_template("find.html", kinds=KINDS, searches=all_searches(db()),
-                               counts=count_checks(db()), state=background.now())
+        searches = all_searches(db())
+        find = list_finder(my_list(db()))
+        ready = {search["id"]: sum(lead(place) == "ready" and not is_refused(find(place))
+                                   for place in places_of(db(), search)) for search in searches}
+        return render_template("find.html", kinds=KINDS, searches=searches, ready=ready, state=background.now())
 
     def find_search(number):
         return get_search(db(), number) or abort(404)
@@ -133,12 +139,12 @@ def create_app(folder=".", demo=False, today=date.today):
         places = []
         for place in sorted(places_of(db(), search), key=order):
             tone, reason, detail = explain(place)
+            mine = find(place)
             phone, call = next(iter(call_links(place["phone"])), ("", ""))
             places.append({**{key: place[key] for key in SHOWN}, "phone": phone, "call": call,
                            "write": write_link(place["email"]), "tone": tone, "reason": reason, "detail": detail,
-                           "worth": place["website_check"] in WORTH_A_LOOK,
-                           "status": (find(place) or {}).get("status", "")})
-        places.sort(key=lambda place: place["status"] == "do not contact")  # they come last
+                           "group": "skipped" if is_refused(mine) else lead(place),
+                           "status": mine["status"] if mine else ""})
         state = background.now()
         return render_template("results.html", search=search, places=places,
                                running=state["running"] and state["search"] == number)

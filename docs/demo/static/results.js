@@ -23,7 +23,7 @@ function addIcon(parent, name) {
 }
 
 const group = () => document.querySelector("[name=group]:checked").value;
-const inGroup = place => !group() || (group() === "worth" ? place.worth : place.website_check === "no website known");
+const inGroup = place => !group() || place.group === group();
 
 function matches(place) {
   const words = $("words").value.toLowerCase().split(/\s+/).filter(Boolean);
@@ -41,7 +41,7 @@ function fillReasons() {
   const chosen = $("reason").value;
   $("reason").replaceChildren(new Option("Any reason", ""));
   for (const [check, count] of counts) {
-    const text = ["gone", "fine"].includes(check) ? `website ${check}` : check;
+    const text = check === "gone" ? "website gone" : check;
     $("reason").add(new Option(`${text[0].toUpperCase()}${text.slice(1)} (${number(count)})`, check));
   }
   $("reason").value = counts.has(chosen) ? chosen : "";
