@@ -1,0 +1,73 @@
+import threading
+
+import pytest
+from test_finder import BERLIN, result
+
+import background
+import finder
+from appdata import get_search, open_app_db, places_of
+from background import Background
+
+ELEMENTS = [{"type": "node", "id": number, "lat": 52.5 + number, "lon": 13.4, "tags": {
+    "name": f"Dentist {number}", "website": f"https://{number}.example"}} for number in range(3)]
+
+
+@pytest.fixture
+def runner(monkeypatch, tmp_path):
+    monkeypatch.setattr(finder, "find_cities", lambda name: [BERLIN])
+    monkeypatch.setattr(finder, "find_places", lambda area, tags: ELEMENTS)
+    monkeypatch.setattr(finder, "visit_all", lambda websites: ((website, [result()]) for website in websites))
+    monkeypatch.setattr(background, "SAVE_EVERY", 1)
+    return Background(tmp_path)
+
+
+def finish(runner):
+    runner.thread.join(10)
+    assert not runner.thread.is_alive()
+    return runner.now()
+
+
+def test_a_search_in_the_background(runner, tmp_path):
+    assert runner.start("Berlin", "dentist")
+    state = finish(runner)
+    assert (state["running"], state["done"], state["total"], state["message"]) == (False, 3, 3, "Ready")
+    db = open_app_db(tmp_path / "app.db")
+    search = get_search(db, state["search"])
+    assert search["finished"]
+    assert [place["website_check"] for place in places_of(db, search)] == ["fine"] * 3
+    db.close()
+
+
+def test_only_one_search_at_a_time_and_stop(runner, monkeypatch, tmp_path):
+    waiting, go_on = threading.Event(), threading.Event()
+
+    def visit_all(websites):
+        for website in websites:
+            yield website, [result()]
+            waiting.set()
+            go_on.wait(10)
+    monkeypatch.setattr(finder, "visit_all", visit_all)
+    assert runner.start("Berlin", "dentist")
+    assert waiting.wait(10)
+    assert not runner.start("Berlin", "vet")
+    runner.stop()
+    go_on.set()
+    state = finish(runner)
+    assert "Stopped" in state["message"]
+    db = open_app_db(tmp_path / "app.db")
+    search = get_search(db, state["search"])
+    assert not search["finished"]
+    assert "not checked" in [place["website_check"] for place in places_of(db, search)]  # the rest stays in the list
+    db.close()
+
+
+def test_problems_are_shown(runner, monkeypatch):
+    monkeypatch.setattr(finder, "find_cities", lambda name: [BERLIN, {**BERLIN, "full_name": "Berlin, USA"}])
+    runner.start("Berlin", "dentist")
+    state = finish(runner)
+    assert state["error"].startswith("Which one?")
+    assert state["cities"] == ["Berlin, Germany", "Berlin, USA"]
+
+    monkeypatch.setattr(finder, "find_cities", lambda name: 1 / 0)
+    runner.start("Paris", "dentist")
+    assert "Something went wrong" in finish(runner)["error"]
