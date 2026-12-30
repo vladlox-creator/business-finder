@@ -42,4 +42,29 @@
 {% else %}
 <p class="muted">No projects yet.</p>
 {% endif %}
+{% if found %}
+<h2 id="jobs">Open jobs from <a href="https://github.com/vladlox-creator/job-scraper">Job Scraper</a></h2>
+<form class="filters" action="/work#jobs">
+  <label>Search <input type="search" name="words" value="{{ words }}" placeholder="Title, company, place or skill"></label>
+  <label class="check"><input type="checkbox" name="remote"{% if remote %} checked{% endif %}> Remote only</label>
+  <button class="button second">Search</button>
+</form>
+<p class="muted">{{ "{:,}".format(found[0]) }} job{{ "s" if found[0] != 1 }}{% if found[0] > found[1] | length %}, here are the newest {{ found[1] | length }}{% endif %}. Run Job Scraper again to get new ones.</p>
+<ul class="places">
+  {% for job in found[1] %}
+  {% set real = (job.url or "").startswith(("https://", "http://")) %}
+  <li class="place">
+    <div>{% if real %}<a href="{{ job.url }}" target="_blank" rel="noopener noreferrer"><strong>{{ job.title }}</strong></a>{% else %}<strong>{{ job.title }}</strong>{% endif %}
+      <span class="muted">{{ job.company or "" }}</span></div>
+    <div><span>{{ job.location or "" }}</span><span class="muted">{{ job.skills or "" }}</span></div>
+    <div><span class="muted">{{ job.source }}, {{ (job.posted_at or "")[:10] }}</span>
+      {% if job.url in saved %}<span class="sign fine">in my projects</span>
+      {% elif real %}<form method="post" action="/work">
+        <input type="hidden" name="title" value="{{ job.title }}, {{ job.company or job.source }}"><input type="hidden" name="link" value="{{ job.url }}">
+        <button class="button second">Keep<span class="hidden"> {{ job.title }}</span></button>
+      </form>{% endif %}</div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
 {% endblock %}

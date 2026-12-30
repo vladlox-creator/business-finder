@@ -30,6 +30,7 @@ from background import Background
 from check import simplify
 from export import save_excel
 from finder import summarize
+from jobs import find_jobs
 from places import KINDS
 from score import PROBLEMS
 
@@ -144,8 +145,12 @@ def create_app(folder=".", demo=False):
 
     @app.get("/work")
     def work_page():
-        return render_template("work.html", projects=all_projects(db()), statuses=PROJECT_STATUSES,
-                               today=date.today().isoformat())
+        words, remote = request.args.get("words", "")[:200], "remote" in request.args
+        projects = all_projects(db())
+        return render_template("work.html", projects=projects, statuses=PROJECT_STATUSES,
+                               today=date.today().isoformat(), words=words, remote=remote,
+                               found=None if demo else find_jobs(words, remote),
+                               saved={project["link"] for project in projects})
 
     @app.post("/work")
     def new_project():

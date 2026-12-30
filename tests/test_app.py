@@ -1,6 +1,7 @@
 import io
 import json
 import re
+import sqlite3
 
 import pytest
 from openpyxl import load_workbook
@@ -10,7 +11,8 @@ from appdata import open_app_db, save_search
 
 
 @pytest.fixture
-def client(tmp_path):
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("JOBS_DB", str(tmp_path / "jobs.db"))
     return create_app(tmp_path).test_client()
 
 
@@ -129,3 +131,19 @@ def test_the_work_page(client):
     assert post(client, "/work/1", status="won", next_step="soon").status_code == 400
     post(client, "/work/1", status="")
     assert "No projects yet" in client.get("/work").text
+
+
+def test_jobs_from_job_scraper(client, tmp_path):
+    assert "Job Scraper" not in client.get("/work").text
+    db = sqlite3.connect(tmp_path / "jobs.db")
+    with db:
+        db.execute("CREATE TABLE jobs (source, title, company, location, remote, skills, tags, posted_at, url, "
+                   "still_listed)")
+        db.execute("INSERT INTO jobs VALUES ('Site', 'Web <designer>', 'Acme', 'Rome', 1, NULL, NULL, '2026-12-01', "
+                   "'https://jobs.example/7', 1)")
+    db.close()
+    page = client.get("/work?words=rome&remote=on").text
+    assert "Web &lt;designer&gt;" in page and ">1 job." in page
+    post(client, "/work", title="Web designer, Acme", link="https://jobs.example/7")
+    assert "in my projects" in client.get("/work").text
+    assert "0 jobs" in client.get("/work?words=paris").text
