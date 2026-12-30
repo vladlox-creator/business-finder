@@ -1,0 +1,16 @@
+{# Small pieces that several pages use #}
+{% macro icon(name) %}<svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#{{ name }}"/></svg>{% endmacro %}
+
+{% macro sign(check) %}<span class="sign {{ check | replace(" ", "-") }}">{{ icon(check | replace(" ", "-")) }}{% if check in ("gone", "fine") %}website {% endif %}{{ check }}</span>{% endmacro %}
+
+{# The first letters of a name on a tile, in the colour of the website check #}
+{% macro tile(name, check) %}<span class="tile {{ check | replace(" ", "-") }}" aria-hidden="true">{% for word in (name | replace("&", " ") | replace("The ", "")).split()[:2] %}{{ word[0] | upper }}{% endfor %}</span>{% endmacro %}
+
+{# One line that shows how many websites are gone, fine and so on. The numbers are next to it as text #}
+{% macro bar(counts) %}
+{% set total = [counts.values() | sum, 1] | max %}
+{% set ns = namespace(x=0) %}
+<svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
+  {% for check in checks if counts.get(check) %}{% set width = counts[check] * 100 / total %}<rect class="{{ check | replace(" ", "-") }}" x="{{ "%.2f" | format(ns.x) }}" width="{{ "%.2f" | format(width) }}" height="4"/>{% set ns.x = ns.x + width %}{% endfor %}
+</svg>
+{% endmacro %}

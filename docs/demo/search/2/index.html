@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -12,35 +13,41 @@
 </head>
 <body data-root="/business-finder/demo">
 <header class="top">
-  <a class="brand" href="/business-finder/demo/">Business Finder</a>
+  <a class="brand" href="/business-finder/demo/"><img src="/business-finder/demo/static/icon.svg" alt="" width="30" height="30">Business Finder</a>
   <nav aria-label="Main">
-    <a href="/business-finder/demo/" aria-current="page">Find</a>
-    <a href="/business-finder/demo/my-list">My list</a>
-    <a href="/business-finder/demo/work">Work</a>
+    
+    <a href="/business-finder/demo/" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#search"/></svg>Find</a>
+    
+    <a href="/business-finder/demo/my-list"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#list"/></svg>My list</a>
+    
+    <a href="/business-finder/demo/work"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#work"/></svg>Work</a>
+    
   </nav>
 </header>
 <p class="demo">This is a demo. All businesses in it are invented, and you cannot search or save here. <a href="https://github.com/vladlox-creator/business-finder">Get the real app</a></p>
 <main>
-<h1>Hairdresser in Bristol, United Kingdom</h1>
+<div class="between title">
+  <h1>Hairdresser in Bristol, United Kingdom</h1>
+  
+</div>
 
-<form id="filters" class="filters">
-  <fieldset id="checks"><legend>Website</legend></fieldset>
-  <label>Search <input type="search" id="words" placeholder="Name, street or postcode"></label>
+<form id="filters" class="panel filters">
+  <svg id="bar" class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <fieldset id="checks"><legend class="hidden">Website</legend></fieldset>
+  <label class="with-icon"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#search"/></svg><span class="hidden">Search</span><input type="search" id="words" placeholder="Name, street or postcode"></label>
   <label class="check"><input type="checkbox" id="new"> Not on my list yet</label>
   <label class="check"><input type="checkbox" id="phone"> Has a phone</label>
   <label class="check"><input type="checkbox" id="email"> Has an email</label>
 </form>
-<div class="between">
-  <p id="found" class="muted" role="status"></p>
-  <button id="show-map" class="button second" type="button" aria-expanded="false" aria-controls="map">Show the map</button>
-  
-</div>
-<div id="split" class="split">
+<div class="split">
   <div>
+    <p id="found" class="muted" role="status"></p>
     <ul id="places" class="places"></ul>
     <button id="more" class="button second" type="button" hidden>Show more</button>
   </div>
-  <div id="map" class="map" role="region" aria-label="Map of the businesses in the list" hidden></div>
+  <div id="map" class="map" role="region" aria-label="Map of the businesses in the list">
+    <button id="show-map" class="button" type="button"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#map"/></svg>Show the map</button>
+  </div>
 </div>
 <noscript><p>This list needs JavaScript.</p></noscript>
 <script type="application/json" id="data">[{"address": "3 Example Street", "city": "Bristol", "email": "", "id": "hairdresser/1", "latitude": 51.44227777777778, "longitude": -2.6112333333333333, "name": "Comb \u0026 Compass", "note": "", "phone": "+44 117 496 0440", "postcode": "", "remarks": "", "status": "won", "website": "", "website_check": "needs work", "website_points": 85, "website_problems": "no version for phones; no secure connection; no way to write, call or book; old copyright year"}, {"address": "10 Example Street", "city": "Bristol", "email": "hello@thetidyfringe.example", "id": "hairdresser/2", "latitude": 51.45783333333333, "longitude": -2.5712333333333333, "name": "The Tidy Fringe", "note": "", "phone": "+44 117 496 0441", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "fine", "website_points": 0, "website_problems": ""}, {"address": "17 Example Street", "city": "Bristol", "email": "", "id": "hairdresser/3", "latitude": 51.447833333333335, "longitude": -2.5795666666666666, "name": "Snip Lantern", "note": "no website known", "phone": "+44 117 496 0442", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "no website known", "website_points": "", "website_problems": ""}, {"address": "24 Example Street", "city": "Bristol", "email": "", "id": "hairdresser/4", "latitude": 51.46338888888889, "longitude": -2.5879, "name": "Curl Observatory", "note": "the link is a social network or a directory", "phone": "+44 117 496 0443", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "only social media", "website_points": "", "website_problems": ""}, {"address": "31 Example Street", "city": "Bristol", "email": "hello@partingwordshair.example", "id": "hairdresser/5", "latitude": 51.453388888888895, "longitude": -2.596233333333333, "name": "Parting Words Hair", "note": "", "phone": "", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "needs work", "website_points": 35, "website_problems": "no secure connection; old copyright year"}, {"address": "38 Example Street", "city": "Bristol", "email": "hello@ribbonrazorroom.example", "id": "hairdresser/6", "latitude": 51.44338888888889, "longitude": -2.6045666666666665, "name": "Ribbon \u0026 Razor Room", "note": "", "phone": "+44 117 496 0445", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "small fixes", "website_points": 7, "website_problems": "no description for search engines"}, {"address": "45 Example Street", "city": "Bristol", "email": "", "id": "hairdresser/7", "latitude": 51.45894444444445, "longitude": -2.5645666666666664, "name": "Loose Ends Studio", "note": "the website no longer exists", "phone": "+44 117 496 0446", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "gone", "website_points": "", "website_problems": ""}, {"address": "52 Example Street", "city": "Bristol", "email": "hello@halostreethair.example", "id": "hairdresser/8", "latitude": 51.44894444444445, "longitude": -2.5728999999999997, "name": "Halo Street Hair", "note": "", "phone": "+44 117 496 0447", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "fine", "website_points": 0, "website_problems": ""}, {"address": "59 Example Street", "city": "Bristol", "email": "hello@thepatientscissors.example", "id": "hairdresser/9", "latitude": 51.4645, "longitude": -2.581233333333333, "name": "The Patient Scissors", "note": "", "phone": "+44 117 496 0448", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "needs work", "website_points": 20, "website_problems": "no way to write, call or book"}, {"address": "66 Example Street", "city": "Bristol", "email": "", "id": "hairdresser/10", "latitude": 51.4545, "longitude": -2.5895666666666664, "name": "Bob \u0026 Weave Parlour", "note": "no website known", "phone": "", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "no website known", "website_points": "", "website_problems": ""}]</script>

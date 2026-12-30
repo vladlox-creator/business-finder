@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,45 +11,50 @@
 </head>
 <body data-root="/business-finder/demo">
 <header class="top">
-  <a class="brand" href="/business-finder/demo/">Business Finder</a>
+  <a class="brand" href="/business-finder/demo/"><img src="/business-finder/demo/static/icon.svg" alt="" width="30" height="30">Business Finder</a>
   <nav aria-label="Main">
-    <a href="/business-finder/demo/" aria-current="page">Find</a>
-    <a href="/business-finder/demo/my-list">My list</a>
-    <a href="/business-finder/demo/work">Work</a>
+    
+    <a href="/business-finder/demo/" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#search"/></svg>Find</a>
+    
+    <a href="/business-finder/demo/my-list"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#list"/></svg>My list</a>
+    
+    <a href="/business-finder/demo/work"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#work"/></svg>Work</a>
+    
   </nav>
 </header>
 <p class="demo">This is a demo. All businesses in it are invented, and you cannot search or save here. <a href="https://github.com/vladlox-creator/business-finder">Get the real app</a></p>
 <main>
-<h1>Bramble Desk Cafe</h1>
-<p class="muted">Cafe, 73 Example Street, Bristol</p>
+<div class="who title">
+  <span class="tile small-fixes" aria-hidden="true">BD</span>
+  <div>
+    <h1>Bramble Desk Cafe</h1>
+    <p class="muted">Cafe, 73 Example Street, Bristol</p>
+  </div>
+</div>
 <div class="columns">
   <div>
-    <section>
-      <h2>Website</h2>
-      <p><span class="sign small-fixes">small fixes</span>
-        <span class="muted">checked on 2026-12-30</span></p>
+    <section class="panel">
+      <div class="between"><h2>Website</h2><span class="sign small-fixes"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#small-fixes"/></svg>small fixes</span></div>
       
-      <table>
-        <thead><tr><th scope="col">What is wrong</th><th scope="col" class="number">Points</th></tr></thead>
-        <tbody><tr><td>Old copyright year</td><td class="number">10</td></tr></tbody>
-        
-      </table>
+      <ul class="problems"><li><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#needs-work"/></svg><span>Old copyright year</span><span class="points">10 points</span></li></ul>
+      <p class="total"><strong>10</strong> of 100 points. More points mean a worse website</p>
+      <svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="small-fixes" width="10" height="4"/></svg>
       
-      <p></p>
+      <p class="muted">Checked on 2026-12-30</p>
+      
     </section>
-    <section>
+    <section class="panel">
       <h2>Contact</h2>
       <dl class="details">
         
-        <dt>Phone</dt><dd>+44 117 496 0170 <span class="muted">confirmed on the website</span></dd>
+        <dt><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#phone"/></svg>Phone</dt><dd>+44 117 496 0170 <span class="muted">confirmed on the website</span></dd>
         
-        <dt>Email</dt><dd>hello@brambledeskcafe.example <span class="muted">from the website</span></dd>
+        <dt><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#mail"/></svg>Email</dt><dd>hello@brambledeskcafe.example <span class="muted">from the website</span></dd>
         
-        <dt>Address</dt><dd>73 Example Street</dd>
-        
+        <dt><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#pin"/></svg>Address</dt><dd>73 Example Street</dd>
         
       </dl>
-      <p></p>
+      
     </section>
   </div>
   <form method="post" class="panel">

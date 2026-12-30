@@ -95,6 +95,10 @@ NOT_READ = {  # why a website was not read -> what the list says
     "the link is a social network or a directory": "only social media",
     "website not visited": "not checked",
 }
+# Everything that the list can say about a website, the most useful for you first
+CHECKS = ("gone", "needs work", "only social media", "small fixes", "no website known", "could not check",
+          "not checked", "fine")
+WORTH_A_LOOK = CHECKS[:4]
 NEEDS_WORK = 20  # points: one big problem is enough
 
 

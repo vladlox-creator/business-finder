@@ -108,4 +108,4 @@ city name -> its border (Nominatim) -> businesses inside it (Overpass, Overture)
 
 The searches use the public [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) and [Overpass](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) services, which are for moderate use. You can also [use other servers](docs/command-line.md#other-servers).
 
-[MIT license](LICENSE) for the code. The map in the app is made with [Leaflet](https://leafletjs.com) (BSD-2-Clause, in `static/leaflet`).
+[MIT license](LICENSE) for the code. The map in the app is made with [Leaflet](https://leafletjs.com) (BSD-2-Clause, in `static/leaflet`), the font is [Overpass](https://github.com/RedHatOfficial/Overpass) (SIL Open Font License, in `static/fonts`) and the icons are from [Lucide](https://lucide.dev) (ISC, in `static/icons.svg`).

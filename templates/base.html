@@ -1,3 +1,4 @@
+{% from "parts.html" import icon %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,11 +11,11 @@
 </head>
 <body data-root="{{ request.script_root }}">
 <header class="top">
-  <a class="brand" href="{{ url_for('start_page') }}">Business Finder</a>
+  <a class="brand" href="{{ url_for('start_page') }}"><img src="{{ url_for('static', filename='icon.svg') }}" alt="" width="30" height="30">Business Finder</a>
   <nav aria-label="Main">
-    <a href="{{ url_for('start_page') }}"{% if page == "find" %} aria-current="page"{% endif %}>Find</a>
-    <a href="{{ url_for('list_page') }}"{% if page == "list" %} aria-current="page"{% endif %}>My list</a>
-    <a href="{{ url_for('work_page') }}"{% if page == "work" %} aria-current="page"{% endif %}>Work</a>
+    {% for name, address, text, picture in (("find", "start_page", "Find", "search"), ("list", "list_page", "My list", "list"), ("work", "work_page", "Work", "work")) %}
+    <a href="{{ url_for(address) }}"{% if page == name %} aria-current="page"{% endif %}>{{ icon(picture) }}{{ text }}</a>
+    {% endfor %}
   </nav>
 </header>
 {% if demo %}<p class="demo">This is a demo. All businesses in it are invented, and you cannot search or save here. <a href="https://github.com/vladlox-creator/business-finder">Get the real app</a></p>{% endif %}

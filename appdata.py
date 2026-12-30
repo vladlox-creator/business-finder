@@ -52,6 +52,17 @@ def all_searches(db):
                       "FROM searches ORDER BY saved_at DESC, id DESC").fetchall()
 
 
+def count_checks(db):
+    """Return for every search how many of its websites are gone, fine and so on."""
+    counts: dict[int, dict[str, int]] = {}
+    for number, check, count in db.execute(
+            "SELECT searches.id, json_extract(places.data, '$.website_check') AS website, count(*) "
+            "FROM searches, json_each(searches.place_ids) AS one JOIN places ON places.id = one.value "
+            "GROUP BY searches.id, website"):
+        counts.setdefault(number, {})[check] = count
+    return counts
+
+
 def get_search(db, number):
     return db.execute("SELECT * FROM searches WHERE id = ?", (number,)).fetchone()
 

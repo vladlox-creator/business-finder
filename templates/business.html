@@ -1,42 +1,44 @@
 {% extends "base.html" %}
+{% from "parts.html" import icon, sign, tile %}
 {% set page = "find" %}
 {% block title %}{{ place.name }}{% endblock %}
-{% macro link(address, text) %}{% if address.lower().startswith(("http://", "https://")) %}<a href="{{ address }}" target="_blank" rel="noopener noreferrer">{{ text }}</a>{% endif %}{% endmacro %}
+{% macro link(address, text, picture) %}{% if address.lower().startswith(("http://", "https://")) %}<a class="button second" href="{{ address }}" target="_blank" rel="noopener noreferrer">{{ icon(picture) }}{{ text }}</a>{% endif %}{% endmacro %}
 {% block main %}
-<h1>{{ place.name }}</h1>
-<p class="muted">{{ place.kind | capitalize }}{% for part in (place.address, place.postcode, place.city) if part %}, {{ part }}{% endfor %}</p>
+<div class="who title">
+  {{ tile(place.name, place.website_check) }}
+  <div>
+    <h1>{{ place.name }}</h1>
+    <p class="muted">{{ place.kind | capitalize }}{% for part in (place.address, place.postcode, place.city) if part %}, {{ part }}{% endfor %}</p>
+  </div>
+</div>
 <div class="columns">
   <div>
-    <section>
-      <h2>Website</h2>
-      <p><span class="sign {{ place.website_check | replace(" ", "-") }}">{{ place.website_check }}</span>
-        {% if place.checked_on %}<span class="muted">checked on {{ place.checked_on }}</span>{% endif %}</p>
+    <section class="panel">
+      <div class="between"><h2>Website</h2>{{ sign(place.website_check) }}</div>
       {% if problems %}
-      <table>
-        <thead><tr><th scope="col">What is wrong</th><th scope="col" class="number">Points</th></tr></thead>
-        <tbody>{% for problem, points in problems %}<tr><td>{{ problem | capitalize }}</td><td class="number">{{ points }}</td></tr>{% endfor %}</tbody>
-        {% if problems | length > 1 %}<tfoot><tr><th scope="row">Together, of 100</th><td class="number">{{ place.website_points }}</td></tr></tfoot>{% endif %}
-      </table>
+      <ul class="problems">{% for problem, points in problems %}<li>{{ icon("needs-work") }}<span>{{ problem | capitalize }}</span><span class="points">{{ points }} points</span></li>{% endfor %}</ul>
+      <p class="total"><strong>{{ place.website_points }}</strong> of 100 points. More points mean a worse website</p>
+      <svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="{{ place.website_check | replace(" ", "-") }}" width="{{ place.website_points }}" height="4"/></svg>
       {% elif place.website_check == "fine" %}<p>The checks found no problem. They say nothing about how the website looks.</p>
       {% elif place.website_check == "no website known" %}<p>The map has no link. The business can still have a website, so look for it first.</p>
-      {% elif place.website_check == "gone" %}<p>The address does not exist any more. The business can be closed, so check that first.</p>
+      {% elif place.website_check == "gone" %}<p>The address of the website does not exist any more{% if place.website %}: {{ place.website }}{% endif %}. The business can be closed too, so check that first.</p>
       {% else %}<p>{{ place.note | capitalize }}</p>{% endif %}
-      <p>{{ link(place.website, "Open the website") }}</p>
+      {% if place.checked_on %}<p class="muted">Checked on {{ place.checked_on }}</p>{% endif %}
+      {% if place.website_check != "gone" %}{{ link(place.website, "Open the website", "open") }}{% endif %}
     </section>
-    <section>
+    <section class="panel">
       <h2>Contact</h2>
       <dl class="details">
-        {% for name, value, status in (("Phone", place.phone, place.phone_status), ("Email", place.email, place.email_status), ("Address", place.address, place.address_status), ("Opening hours", place.opening_hours, "")) if value %}
-        <dt>{{ name }}</dt><dd>{{ value }}{% if status %} <span class="muted">{{ status }}</span>{% endif %}</dd>
+        {% for name, value, status, picture in (("Phone", place.phone, place.phone_status, "phone"), ("Email", place.email, place.email_status, "mail"), ("Address", place.address, place.address_status, "pin"), ("Opening hours", place.opening_hours, "", "clock"), ("Remarks", place.remarks, "", "note")) if value %}
+        <dt>{{ icon(picture) }}{{ name }}</dt><dd>{{ value }}{% if status %} <span class="muted">{{ status }}</span>{% endif %}</dd>
         {% endfor %}
-        {% if place.remarks %}<dt>Remarks</dt><dd>{{ place.remarks }}</dd>{% endif %}
       </dl>
-      <p>{{ link(place.map_link, "Show on the map") }}</p>
+      {{ link(place.map_link, "Show on the map", "map") }}
     </section>
   </div>
   <form method="post" class="panel">
     <h2>My list</h2>
-    {% if saved %}<p class="saved" role="status">Saved</p>{% endif %}
+    {% if saved %}<p class="saved" role="status">{{ icon("fine") }}Saved</p>{% endif %}
     <label>Status <select name="status">
       <option value="">Not on my list{% if mine %} (deletes the notes){% endif %}</option>
       {% for status in statuses %}<option value="{{ status }}"{% if mine and mine.status == status %} selected{% endif %}>{{ status | capitalize }}</option>{% endfor %}
