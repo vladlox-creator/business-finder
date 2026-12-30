@@ -13,13 +13,14 @@ from pathlib import Path
 import requests
 
 import overture
-from check import NOT_CHECKED, simple_street, simplify
-from emails import map_email
+from check import CONFIRMED, NOT_CHECKED, simple_street, simplify
+from emails import map_email, website_of
 from export import save_csv, save_excel, save_html
 from places import KINDS, border, fill_empty_cells, find_cities, find_places, is_clear, meters, parse_place
 from score import rate
 from storage import check_name, known_check, open_db, remember, save
 from websites import visit_all
+from words import BUSINESS_PARTS, BUSINESS_WORDS
 
 DETAILS = {"Address": "address", "Phone": "phone", "Website": "website", "Email": "email",
            "Opening hours": "opening_hours"}
@@ -61,6 +62,15 @@ def drop_repeats(places):
     return kept
 
 
+def mark_chains(places):
+    """A name with three or more places is a chain, but not a general one like Zahnarztpraxis."""
+    names = Counter(simplify(place["name"]) for place in places)
+    for place in places:
+        name = simplify(place["name"])
+        general = all(word in BUSINESS_WORDS or any(part in word for part in BUSINESS_PARTS) for word in name.split())
+        place["chain"] = place["chain"] or (names[name] >= 3 and not general)
+
+
 def show_progress(number, total):
     if number == 0:
         print(f"Checking {total} websites, this takes about {total // 60 + 1} min. "
@@ -69,8 +79,18 @@ def show_progress(number, total):
         print(f"  {number} of {total}")
 
 
+def is_proved(check):
+    """A website that we only guessed from the email must show the same email, phone or address."""
+    return bool(check) and CONFIRMED in [check[0].get(f"{field}_status") for field in ("email", "phone", "address")]
+
+
 def check_websites(db, places, visit_websites=True, progress=show_progress):
     """Compare every business with its website: find the email, and check the phone and the address."""
+    guessed = set()
+    for place in places:
+        if not place["website"] and website_of(place["map_email"]):
+            place["website"] = website_of(place["map_email"])
+            guessed.add(id(place))
     known = {id(place): known_check(db, place) for place in places if place["website"]}
     new: dict[str, list[dict]] = {}
     for place in places:
@@ -84,6 +104,9 @@ def check_websites(db, places, visit_websites=True, progress=show_progress):
                 known[id(place)] = known_check(db, place)
             progress(number, len(new))
     for place in places:
+        if id(place) in guessed and not is_proved(known.get(id(place))):
+            place["website"] = ""
+            known.pop(id(place), None)
         nothing = "website not visited" if place["website"] else "no website known"
         result, when = known.get(id(place)) or ({"note": nothing, "remarks": [], "read": False}, "")
         place["email"] = map_email(place["map_email"])
@@ -131,7 +154,7 @@ def read_arguments():
     parser.add_argument("--tag", action="append", metavar="KEY=VALUE",
                         help="any other kind from the map, for example shop=pet (see wiki.openstreetmap.org)")
     parser.add_argument("--overture", action="store_true",
-                        help="also search Overture Maps: many more businesses, but less certain ones too")
+                        help="add the businesses that only Overture Maps has: many more, but less certain ones too")
     parser.add_argument("--no-websites", action="store_true", help="only use the map, visit no websites")
     parser.add_argument("--with-email", action="store_true", help="only businesses that have an email")
     parser.add_argument("--limit", type=int, help="only the first LIMIT businesses, for a quick try")
@@ -179,8 +202,11 @@ def search_map(db, city, tags, say=print):
     return unique
 
 
-def add_overture(db, city, kind, places, say=print):
-    """Return the places together with the ones from Overture Maps. If Overture has a problem, go on without it."""
+def add_overture(db, city, kind, places, only_fill, say=print):
+    """Fill the empty cells of the places from Overture Maps, and add its other businesses if you want them too.
+
+    If Overture has a problem, go on without it.
+    """
     say("Reading Overture Maps, this takes a minute or two the first time")
     try:
         more = remember(db, f"overture {city['inside']} {kind}",
@@ -189,12 +215,22 @@ def add_overture(db, city, kind, places, say=print):
         say(f"Going on without Overture: {problem}")
         return places
     together = drop_repeats(overture.merge(places, more))
+    if only_fill:
+        full = {place["id"]: place for place in together}
+        result = [full.get(place["id"], place) for place in places]
+        websites, phones = (sum(new[field] != old[field] for new, old in zip(result, places, strict=True))
+                            for field in ("website", "phone"))
+        say(f"From Overture: {websites} missing websites and {phones} missing phones")
+        return result
     say(f"From Overture: {len(more)}. New: {len(together) - len(places)}, the others were already there")
     return together
 
 
-def find_businesses(db, city_name, kind, tags, with_overture=False, say=print):
-    """Return the city and its businesses of one kind, sorted by name. The websites are not checked yet."""
+def find_businesses(db, city_name, kind, tags, with_overture=False, say=print, fill=True):
+    """Return the city and its businesses of one kind, sorted by name. The websites are not checked yet.
+
+    Overture fills the gaps, if it knows this kind of business.
+    """
     try:
         city = choose_city(db, city_name, say)
         places = search_map(db, city, tags, say)
@@ -202,10 +238,11 @@ def find_businesses(db, city_name, kind, tags, with_overture=False, say=print):
         raise SearchError(f"OpenStreetMap is busy or not reachable, try again in a few minutes: {problem}") from problem
     except ValueError as problem:
         raise SearchError(f"The search did not work: {problem}") from problem
-    if with_overture:
-        places = add_overture(db, city, kind, places, say)
+    if (places and fill) or with_overture:
+        places = add_overture(db, city, kind, places, not with_overture, say)
     if not places:
         raise SearchError(f"There is no {kind} in {city['full_name']} on the map")
+    mark_chains(places)
     for place in places:
         place["kind"] = kind
     return city, sorted(places, key=lambda place: simplify(place["name"]))
@@ -231,7 +268,8 @@ def main():
 
     with closing(open_db("finder.db")) as db:
         try:
-            city, places = find_businesses(db, args.city, args.kind, args.tags, args.overture)
+            city, places = find_businesses(db, args.city, args.kind, args.tags, args.overture,
+                                             fill=not args.tag and not args.no_websites)
         except SearchError as problem:
             sys.exit(str(problem))
         places = places[:args.limit]

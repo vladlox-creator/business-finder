@@ -75,6 +75,7 @@ def save_excel(places, summary, path):
               + [["Website", check, count] for check, count in summary["websites"]]
               + [["No email because", reason, count] for reason, count in summary["reasons"]]
               + [["Data from", "OpenStreetMap contributors, https://www.openstreetmap.org/copyright", None],
+                 ["Details from", "Overture Maps, https://docs.overturemaps.org/attribution/", None],
                  ["License", "Open Database License (ODbL)", None]])
     for letter, width in zip("ABC", (18, 60, 12)):
         sheet.column_dimensions[letter].width = width
