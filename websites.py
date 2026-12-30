@@ -117,6 +117,14 @@ def compare(place, site, domains, chain):
             "note": "" if email else why_no_email(site, stranger)}
 
 
+def has_secure_version(address):
+    """Some websites have https:// but don't send visitors there. Browsers often find it themselves."""
+    try:
+        return get_page("https://" + address.split("://")[1]).url.startswith("https://")
+    except Exception:  # no certificate, a wrong one, or no answer
+        return False
+
+
 def is_finished(result):
     """There is no reason to open more pages: nothing is missing or in doubt."""
     return all(result[status] in (CONFIRMED, TAKEN) for status in ("email_status", "phone_status", "address_status"))
@@ -162,6 +170,8 @@ def visit(website, places, chain=False):
         results = [compare(place, site, domains, chain) for place in places]
     if len(site["text"].split()) < 20 and not site["emails"]:
         return failed("the website is empty without a browser")
+    if "no secure connection" in site["problems"] and has_secure_version(first.url):
+        site["problems"].remove("no secure connection")
     if cannot_contact(site) and not unread:  # a page that was not read can still have a phone number
         site["problems"].append("no way to write, call or book")
     problems = sorted(site["problems"], key=list(PROBLEMS).index)
