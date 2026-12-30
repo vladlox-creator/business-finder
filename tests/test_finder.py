@@ -52,7 +52,9 @@ def test_every_detail_gets_a_status(place, monkeypatch):
               place(website="", other_names=["Dr. Schmidt"])]
     for row in places:
         row.setdefault("other_names", [])
-    check_websites(db, places)
+    steps = []
+    check_websites(db, places, progress=lambda number, total: steps.append((number, total)))
+    assert steps == [(0, 2), (1, 2), (2, 2)]
     assert [row["email"] for row in places] == ["info@smile.example", "info@smile.example", "praxis@b.example", ""]
     assert [row["email_status"] for row in places] == ["from the website", "from the website", "not checked", ""]
     assert places[3]["phone_status"] == "not checked"
@@ -157,11 +159,23 @@ def test_wrong_input_gets_a_clear_answer(monkeypatch, tmp_path, capsys):
     with pytest.raises(SystemExit, match=r"Which one.*\n  Berlin, Germany\n  Berlin, USA"):
         run(monkeypatch, "Two Berlins", "dentist")
 
+    with pytest.raises(finder.SearchError) as problem:
+        finder.choose_city(open_db(":memory:"), "Two Berlins")
+    assert problem.value.cities == ["Berlin, Germany", "Berlin, USA"]
+
     def busy(name):
         raise finder.requests.ConnectionError("busy")
     monkeypatch.setattr(finder, "find_cities", busy)
     with pytest.raises(SystemExit, match="try again"):
         run(monkeypatch, "Berlin", "dentist")
+
+
+def test_a_city_without_such_a_business(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(finder, "find_cities", lambda name: [BERLIN])
+    monkeypatch.setattr(finder, "find_places", lambda area, tags: [])
+    with pytest.raises(SystemExit, match="There is no toy shop in Berlin, Germany on the map"):
+        run(monkeypatch, "Berlin", "toy shop")
 
 
 def test_a_problem_with_overture_does_not_stop_the_search(monkeypatch, tmp_path, capsys):

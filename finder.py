@@ -25,6 +25,14 @@ DETAILS = {"Address": "address", "Phone": "phone", "Website": "website", "Email"
            "Opening hours": "opening_hours"}
 
 
+class SearchError(Exception):
+    """The search cannot go on. The text is for the person who searches."""
+
+    def __init__(self, text, cities=()):
+        super().__init__(text)
+        self.cities = cities  # what to choose from, if the name of the city was not clear
+
+
 def drop_repeats(places):
     """The map often has a business twice: as a point and as a building. Keep one, with the details of both.
 
@@ -53,7 +61,15 @@ def drop_repeats(places):
     return kept
 
 
-def check_websites(db, places, visit_websites=True):
+def show_progress(number, total):
+    if number == 0:
+        print(f"Checking {total} websites, this takes about {total // 60 + 1} min. "
+              "You can stop with Ctrl+C and continue later.")
+    elif number % 50 == 0 or number == total:
+        print(f"  {number} of {total}")
+
+
+def check_websites(db, places, visit_websites=True, progress=show_progress):
     """Compare every business with its website: find the email, and check the phone and the address."""
     known = {id(place): known_check(db, place) for place in places if place["website"]}
     new: dict[str, list[dict]] = {}
@@ -61,14 +77,12 @@ def check_websites(db, places, visit_websites=True):
         if place["website"] and not known[id(place)]:
             new.setdefault(place["website"], []).append(place)
     if visit_websites and new:
-        print(f"Checking {len(new)} websites, this takes about {len(new) // 60 + 1} min. "
-              "You can stop with Ctrl+C and continue later.")
+        progress(0, len(new))
         for number, (website, results) in enumerate(visit_all(new), start=1):
             for place, result in zip(new[website], results, strict=True):
                 save(db, check_name(place), result)  # at once, so stopping loses nothing
                 known[id(place)] = known_check(db, place)
-            if number % 50 == 0 or number == len(new):
-                print(f"  {number} of {len(new)}")
+            progress(number, len(new))
     for place in places:
         nothing = "website not visited" if place["website"] else "no website known"
         result, when = known.get(id(place)) or ({"note": nothing, "remarks": [], "read": False}, "")
@@ -132,24 +146,25 @@ def read_arguments():
     return args
 
 
-def choose_city(db, name):
-    """Return the city, or stop if there is none or if it is not clear which one is meant."""
+def choose_city(db, name, say=print):
+    """Return the city. Raise SearchError if there is none or if it is not clear which one is meant."""
     cities = remember(db, f"city {name.casefold()}", lambda: find_cities(name), days=30)
     if not cities:
-        sys.exit(f"Cannot find a city called {name}")
+        raise SearchError(f"Cannot find a city called {name}")
     others = "".join(f"\n  {city['full_name']}" for city in cities[1:6])
     if not is_clear(cities, name):
-        sys.exit(f"Which one? Add the region or country, or copy a line:\n  {cities[0]['full_name']}{others}")
+        raise SearchError(f"Which one? Add the region or country, or copy a line:\n  {cities[0]['full_name']}{others}",
+                          [city["full_name"] for city in cities[:6]])
     city = cities[0]
-    print(f"City: {city['full_name']}")
+    say(f"City: {city['full_name']}")
     if others:
-        print(f"Not these places with the same name:{others}")
+        say(f"Not these places with the same name:{others}")
     if city["inside"].startswith("around"):
-        print("The map has no border for this city, so the search covers 10 km around its center")
+        say("The map has no border for this city, so the search covers 10 km around its center")
     return city
 
 
-def search_map(db, city, tags):
+def search_map(db, city, tags, say=print):
     """Return the businesses in OpenStreetMap, without repeats."""
     found = remember(db, f"places {city['inside']} {' '.join(tags)}",
                      lambda: find_places(city["inside"], tags), days=7)
@@ -160,22 +175,40 @@ def search_map(db, city, tags):
         except (KeyError, TypeError, ValueError):
             unnamed += 1  # one incomplete place must not stop the others
     unique = drop_repeats(places)
-    print(f"On the map: {len(found)}. Skipped: {unnamed} without a name, {len(places) - len(unique)} repeated")
+    say(f"On the map: {len(found)}. Skipped: {unnamed} without a name, {len(places) - len(unique)} repeated")
     return unique
 
 
-def add_overture(db, city, kind, places):
+def add_overture(db, city, kind, places, say=print):
     """Return the places together with the ones from Overture Maps. If Overture has a problem, go on without it."""
-    print("Reading Overture Maps, this takes a minute or two the first time")
+    say("Reading Overture Maps, this takes a minute or two the first time")
     try:
         more = remember(db, f"overture {city['inside']} {kind}",
                         lambda: overture.find_more(kind, border(city["inside"]), city["name"]), days=30)
     except (requests.RequestException, ValueError) as problem:
-        print(f"Going on without Overture: {problem}")
+        say(f"Going on without Overture: {problem}")
         return places
     together = drop_repeats(overture.merge(places, more))
-    print(f"From Overture: {len(more)}. New: {len(together) - len(places)}, the others were already there")
+    say(f"From Overture: {len(more)}. New: {len(together) - len(places)}, the others were already there")
     return together
+
+
+def find_businesses(db, city_name, kind, tags, with_overture=False, say=print):
+    """Return the city and its businesses of one kind, sorted by name. The websites are not checked yet."""
+    try:
+        city = choose_city(db, city_name, say)
+        places = search_map(db, city, tags, say)
+    except requests.RequestException as problem:
+        raise SearchError(f"OpenStreetMap is busy or not reachable, try again in a few minutes: {problem}") from problem
+    except ValueError as problem:
+        raise SearchError(f"The search did not work: {problem}") from problem
+    if with_overture:
+        places = add_overture(db, city, kind, places, say)
+    if not places:
+        raise SearchError(f"There is no {kind} in {city['full_name']} on the map")
+    for place in places:
+        place["kind"] = kind
+    return city, sorted(places, key=lambda place: simplify(place["name"]))
 
 
 def save_files(places, summary, name):
@@ -198,19 +231,10 @@ def main():
 
     with closing(open_db("finder.db")) as db:
         try:
-            city = choose_city(db, args.city)
-            places = search_map(db, city, args.tags)
-        except requests.RequestException as problem:
-            sys.exit(f"OpenStreetMap is busy or not reachable, try again in a few minutes: {problem}")
-        except ValueError as problem:
-            sys.exit(f"The search did not work: {problem}")
-        if args.overture:
-            places = add_overture(db, city, args.kind, places)
-        places = sorted(places, key=lambda place: simplify(place["name"]))[:args.limit]
-        if not places:
-            sys.exit("Nothing to save")
-        for place in places:
-            place["kind"] = args.kind
+            city, places = find_businesses(db, args.city, args.kind, args.tags, args.overture)
+        except SearchError as problem:
+            sys.exit(str(problem))
+        places = places[:args.limit]
         try:
             check_websites(db, places, not args.no_websites)
         except KeyboardInterrupt:

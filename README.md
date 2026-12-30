@@ -95,6 +95,14 @@ python finder.py Vienna --tag shop=pet       # any other kind from the map
 python finder.py Berlin dentist --no-websites    # only what is on the map
 ```
 
+Or use it as an app in your browser:
+
+```
+python app.py          # then open http://127.0.0.1:5000
+```
+
+You see the progress, filter the list by how the websites are, and download it as Excel. The app runs only on your computer.
+
 Tests need no internet: `pip install -r requirements-dev.txt`, then `python -m pytest`.
 
 ## How it works
@@ -115,6 +123,9 @@ city name -> its border (Nominatim) -> businesses inside it (Overpass, Overture)
 | `check.py` | Compares phones and addresses with the website |
 | `score.py` | Finds problems of a website and gives them points |
 | `web.py` | Downloads pages politely and safely |
+| `app.py`, `templates`, `static` | The app in the browser |
+| `background.py` | Runs a search for the app, one at a time |
+| `appdata.py` | Remembers the searches of the app in `app.db` |
 | `storage.py` | Remembers answers in `finder.db` |
 | `export.py`, `report_template.html` | Write the files |
 
