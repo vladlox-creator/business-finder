@@ -4,6 +4,7 @@ It is another file than finder.db, so you can delete finder.db at any time and k
 """
 import json
 import sqlite3
+from datetime import date
 from urllib.parse import urlsplit
 
 from check import simplify
@@ -96,6 +97,15 @@ def my_list(db):
     rows = db.execute("SELECT * FROM my_list ORDER BY next_contact = '', next_contact, changed_at DESC")
     return [{**json.loads(row["data"]), "status": row["status"], "note_of_mine": row["note"],
              "next_contact": row["next_contact"]} for row in rows]
+
+
+def group_of(row, today):
+    """Return where a business on your list belongs: to do, waiting, won or closed. The days are dates."""
+    if row["status"] in ("won", "not interested", "do not contact"):
+        return "won" if row["status"] == "won" else "closed"
+    if not row["next_contact"]:
+        return "waiting" if row["status"] == "contacted" else "to do"  # now it is their turn
+    return "to do" if (date.fromisoformat(row["next_contact"]) - today).days <= 1 else "waiting"
 
 
 def list_finder(rows):

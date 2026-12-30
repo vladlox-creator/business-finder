@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 
 from appdata import (
@@ -8,6 +10,7 @@ from appdata import (
     count_checks,
     get_place,
     get_search,
+    group_of,
     list_finder,
     my_list,
     open_app_db,
@@ -54,6 +57,15 @@ def test_my_list(db, place):
     assert {row["name"]: row["note_of_mine"] for row in my_list(db)} == {"A": "", "B": "Yes!"}
     with pytest.raises(ValueError):
         save_to_list(db, place(), "friend")
+
+
+@pytest.mark.parametrize("status, next_contact, group", [
+    ("new", "", "to do"), ("interested", "", "to do"), ("contacted", "", "waiting"),
+    ("contacted", "2026-12-28", "to do"), ("new", "2026-12-31", "to do"), ("new", "2027-01-01", "waiting"),
+    ("won", "2026-12-28", "won"), ("not interested", "", "closed"), ("do not contact", "2026-12-28", "closed"),
+])
+def test_group_of(status, next_contact, group):
+    assert group_of({"status": status, "next_contact": next_contact}, date(2026, 12, 30)) == group
 
 
 def test_get_place(db, place):
