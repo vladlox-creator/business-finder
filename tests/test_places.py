@@ -1,3 +1,8 @@
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 import places
@@ -167,3 +172,29 @@ def test_all_kinds_have_correct_tags(monkeypatch):
     monkeypatch.setattr(places.api, "post", lambda *args, **kwargs: Answer({"elements": []}))
     for tags in places.KINDS.values():
         assert find_places("area:1", tags) == []
+
+
+@pytest.mark.parametrize("nominatim, overpass, expected", [
+    ("https://search.example/", "https://overpass.example/api", ["https://search.example", "https://overpass.example/api"]),
+    ("", "", ["https://nominatim.openstreetmap.org", "https://overpass-api.de/api/interpreter"])])
+def test_the_servers_can_be_changed_without_changing_the_program(nominatim, overpass, expected):
+    answer = subprocess.run(
+        [sys.executable, "-c", "import places; print(places.NOMINATIM, places.OVERPASS)"],
+        cwd=Path(places.__file__).parent, capture_output=True, text=True, check=True,
+        env={**os.environ, "NOMINATIM_URL": nominatim, "OVERPASS_URL": overpass})
+    assert answer.stdout.split() == expected
+
+
+def test_both_questions_go_to_the_chosen_server(monkeypatch):
+    asked = []
+
+    def get(url, **_):
+        asked.append(url)
+        return Answer([{"geojson": {"type": "Polygon", "coordinates": [[[0, 0], [1, 1], [0, 0]]]}}])
+
+    monkeypatch.setattr(places, "NOMINATIM", "https://search.example")
+    monkeypatch.setattr(places.time, "sleep", lambda _: None)
+    monkeypatch.setattr(places.api, "get", get)
+    places.search("Berlin")
+    places.border("area:3600062422")
+    assert asked == ["https://search.example/search", "https://search.example/lookup"]

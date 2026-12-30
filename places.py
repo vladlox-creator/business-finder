@@ -3,6 +3,7 @@
 Two public services answer: Nominatim finds the city, Overpass lists the businesses inside it.
 """
 import math
+import os
 import re
 import time
 from urllib.parse import urlsplit
@@ -13,8 +14,9 @@ BORDERS = {"relation": 3_600_000_000, "way": 2_400_000_000}  # how Overpass numb
 CITIES = {"city", "town", "village", "municipality", "hamlet"}
 SAME_CITY = 40_000  # meters
 CIRCLE = 10_000  # meters around a city that has no border on the map
-NOMINATIM = "https://nominatim.openstreetmap.org/search"
-OVERPASS = "https://overpass-api.de/api/interpreter"
+# The rules of Nominatim: people must be able to switch to another server without changing the program
+NOMINATIM = (os.environ.get("NOMINATIM_URL") or "https://nominatim.openstreetmap.org").rstrip("/")
+OVERPASS = os.environ.get("OVERPASS_URL") or "https://overpass-api.de/api/interpreter"
 
 # What you type -> how the map calls it. Add a line to support one more kind of business.
 KINDS = {
@@ -55,7 +57,7 @@ NUMBER_FIRST = {"au", "ca", "fr", "gb", "gh", "ie", "in", "ke", "lk", "ng", "nz"
 def search(name):
     """Ask Nominatim for every place with this name, the best known first."""
     time.sleep(1)  # the rules of the service: at most one question a second
-    response = api.get(NOMINATIM, timeout=60, params={
+    response = api.get(f"{NOMINATIM}/search", timeout=60, params={
         "q": name, "format": "jsonv2", "featureType": "settlement", "addressdetails": 1, "limit": 20,
         "accept-language": "en"})
     response.raise_for_status()
@@ -127,7 +129,7 @@ def border(where):
     number = int(rest)
     letter, start = ("R", BORDERS["relation"]) if number >= BORDERS["relation"] else ("W", BORDERS["way"])
     time.sleep(1)
-    response = api.get(NOMINATIM.replace("search", "lookup"), timeout=60, params={
+    response = api.get(f"{NOMINATIM}/lookup", timeout=60, params={
         "osm_ids": f"{letter}{number - start}", "format": "jsonv2", "polygon_geojson": 1, "polygon_threshold": 0.001})
     response.raise_for_status()
     shape = response.json()[0]["geojson"]

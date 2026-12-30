@@ -131,6 +131,13 @@ city name -> its border (Nominatim) -> businesses inside it (Overpass, Overture)
 
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](https://opendatacommons.org/licenses/odbl/). If you publish a list made with this program, keep this credit and share the list under the same license. With `--overture`, the list also has data from [Overture Maps](https://docs.overturemaps.org/attribution/) (Meta, Microsoft, Foursquare and others, under CDLA-Permissive-2.0, Apache-2.0 or CC0). Each row names its source and license.
 
-The searches use the public [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) and [Overpass](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) services, which are for moderate use.
+The searches use the public [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) and [Overpass](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) services, which are for moderate use. To use other servers, set their addresses before you start the program:
+
+```
+$env:NOMINATIM_URL = "https://nominatim.example.com"                  # Windows PowerShell
+$env:OVERPASS_URL = "https://overpass.example.com/api/interpreter"
+export NOMINATIM_URL=https://nominatim.example.com                    # macOS and Linux
+export OVERPASS_URL=https://overpass.example.com/api/interpreter
+```
 
 [MIT license](LICENSE) for the code.
