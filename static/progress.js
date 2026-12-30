@@ -4,13 +4,13 @@ const box = document.getElementById("progress");
 
 async function update() {
   try {
-    const state = await (await fetch("/progress")).json();
+    const state = await (await fetch(`${document.body.dataset.root}/progress`)).json();
     if (!state.running) return location.reload();
     const count = state.total ? `: ${state.done} of ${state.total}` : "";
     document.getElementById("message").textContent = state.message + count;
     const list = document.getElementById("list");
     list.hidden = !state.search;
-    list.href = `/search/${state.search}`;
+    list.href = `${document.body.dataset.root}/search/${state.search}`;
     const bar = document.getElementById("bar");
     if (state.total) { bar.max = state.total; bar.value = state.done; } else bar.removeAttribute("value");
   } catch {

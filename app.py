@@ -179,12 +179,12 @@ def create_app(folder=".", demo=False):
         if not city or kind not in KINDS:
             abort(400)
         background.start(city, kind, "overture" in request.form)  # if one is running, the page shows that one
-        return redirect("/")
+        return redirect(url_for("start_page"))
 
     @app.post("/stop")
     def stop_search():
         background.stop()
-        return redirect("/")
+        return redirect(url_for("start_page"))
 
     @app.get("/progress")
     def progress():

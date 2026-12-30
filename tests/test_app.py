@@ -147,3 +147,15 @@ def test_jobs_from_job_scraper(client, tmp_path):
     post(client, "/work", title="Web designer, Acme", link="https://jobs.example/7")
     assert "in my projects" in client.get("/work").text
     assert "0 jobs" in client.get("/work?words=paris").text
+
+
+def test_the_app_can_live_in_a_folder_of_a_website(client, number):
+    client.application.extensions["background"].show(running=True, cities=["Berlin, Germany"])
+    post(client, "/work", title="Shop", link="https://jobs.example/1")
+    for address in "/", "/my-list", "/work", f"/search/{number}", "/business/node/1":
+        page = client.get(address, base_url="http://localhost/finder").text
+        own = re.findall(r'(?:href|src|action)="(/[^"]*)"', page)
+        assert len(own) > 5 and all(link.startswith("/finder/") for link in own), address
+        assert 'data-root="/finder"' in page
+    answer = client.post("/stop", base_url="http://localhost/finder", headers={"Origin": "http://localhost"})
+    assert answer.headers["Location"] == "/finder/"

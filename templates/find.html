@@ -3,7 +3,7 @@
 {% block head %}<script src="{{ url_for('static', filename='progress.js') }}" defer></script>{% endblock %}
 {% block main %}
 <h1>Which businesses need a better website?</h1>
-<form class="search" action="/search" method="post">
+<form class="search" action="{{ url_for('start_search') }}" method="post">
   <label>City <input name="city" required maxlength="200" placeholder="Leeds, UK" autocomplete="off"></label>
   <label>Kind of business <select name="kind" required>
     {% for kind in kinds %}<option>{{ kind }}</option>{% endfor %}
@@ -16,10 +16,10 @@
   <progress id="bar" max="{{ state.total or 1 }}" value="{{ state.done }}" aria-label="Websites checked" {% if not state.running %}hidden{% endif %}></progress>
   <a id="list" href="{{ url_for('results_page', number=state.search or 0) }}"{% if not state.search %} hidden{% endif %}>Open the list</a>
   {% if state.running %}
-  <form action="/stop" method="post"><button class="button second">Stop</button></form>
+  <form action="{{ url_for('stop_search') }}" method="post"><button class="button second">Stop</button></form>
   {% endif %}
   {% for city in state.cities %}
-  <form action="/search" method="post">
+  <form action="{{ url_for('start_search') }}" method="post">
     <input type="hidden" name="city" value="{{ city }}"><input type="hidden" name="kind" value="{{ state.kind }}">
     <button class="button second">{{ city }}</button>
   </form>
