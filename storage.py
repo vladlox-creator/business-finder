@@ -45,6 +45,11 @@ def check_name(place):
     return "check 2 " + json.dumps([place[key] for key in ("website", "name", "address", "phone", "map_email")])
 
 
+def forget_check(db, place):
+    with db:
+        db.execute("DELETE FROM answers WHERE question = ?", (check_name(place),))
+
+
 def known_check(db, place):
     """Return the last check of this business. A website that was not read gets a new chance the next day."""
     known = saved(db, check_name(place), days=30)

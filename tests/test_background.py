@@ -38,6 +38,19 @@ def test_a_search_in_the_background(runner, tmp_path):
     db.close()
 
 
+def test_check_again_opens_every_website_again(runner, monkeypatch):
+    visited = []
+
+    def visit_all(websites):
+        visited.extend(websites)
+        return ((website, [result()]) for website in websites)
+    monkeypatch.setattr(finder, "visit_all", visit_all)
+    for again, count in (False, 3), (False, 3), (True, 6):
+        assert runner.start("Berlin", "dentist", again=again)
+        finish(runner)
+        assert len(visited) == count
+
+
 def test_only_one_search_at_a_time_and_stop(runner, monkeypatch, tmp_path):
     waiting, go_on = threading.Event(), threading.Event()
 

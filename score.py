@@ -135,12 +135,15 @@ def explain(place):
         return "bad" if check == "needs work" else "", first.capitalize(), ", ".join(others).capitalize()
     failed = place.get("website_note") or place["note"] or place["remarks"]
     return {
-        "gone": ("warn", "Website is gone", "The address does not exist. Check if it is open, or has a new one"),
+        "gone": ("warn", "Website is gone", "It may be closed, or have a new website"),
         "only social media": ("warn", "Only social media", "The map has no website of its own"),
         "no website known": ("", "No website on the map", "It can still have one. Look first"),
         "not checked": ("", "Not checked yet", ""),
         "no problem found": ("", "No problem found", "The app does not look at speed or design"),
     }.get(check, ("", "Could not check the website", failed.capitalize()))
+
+
+LEADS = ("ready", "no contact", "skipped")
 
 
 def lead(place):

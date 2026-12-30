@@ -37,6 +37,7 @@ def test_the_start_page(client):
     assert page.status_code == 200
     assert "car repair" in page.text and "Nothing here yet" in page.text
     assert "script-src 'self'" in page.headers["Content-Security-Policy"]
+    assert page.headers["Cache-Control"] == "no-store"  # going back must show the new status
 
 
 def test_other_websites_cannot_use_the_app(client, monkeypatch):
@@ -50,12 +51,44 @@ def test_other_websites_cannot_use_the_app(client, monkeypatch):
 
 def test_a_search_from_the_form(client, monkeypatch):
     background, started = client.application.extensions["background"], []
-    monkeypatch.setattr(background, "start", lambda *words: started.append(words))
+    monkeypatch.setattr(background, "start", lambda *words: started.append(words) or True)
     assert post(client, "/search", city="  Leeds,  UK ", kind="vet").status_code == 302
     assert post(client, "/search", city="Leeds", kind="vet", overture="on").status_code == 302
-    assert started == [("Leeds, UK", "vet", False), ("Leeds", "vet", True)]
+    assert started == [("Leeds, UK", "vet", False, False), ("Leeds", "vet", True, False)]
     assert post(client, "/search", city=" ", kind="vet").status_code == 400
     assert post(client, "/search", city="Leeds", kind="spaceship").status_code == 400
+
+
+def test_a_second_search_has_to_wait(client):
+    background = client.application.extensions["background"]
+    background.show(running=True, city="Bristol", kind="cafe")
+    page = client.get(post(client, "/search", city="Leeds & York", kind="vet").headers["Location"]).text
+    assert "The search for Bristol is still running. Stop it or wait." in page
+    assert 'value="Leeds &amp; York"' in page and '<option value="vet" selected>' in page
+    background.show(running=False)
+    assert "still running" not in client.get("/?city=Leeds&kind=vet").text
+
+
+def test_check_again_and_delete(client, number, monkeypatch):
+    background, started = client.application.extensions["background"], []
+    monkeypatch.setattr(background, "start", lambda *words: started.append(words) or True)
+    page = client.get(f"/search/{number}").text
+    form = dict(re.findall(r'type="hidden" name="(city|kind|again|overture)" value="([^"]*)"', page))
+    post(client, "/search", **form)
+    assert started == [("Berlin, Germany", "dentist", False, True)]
+    background.show(running=True, search=number)
+    assert post(client, f"/search/{number}/delete").status_code == 409
+    background.show(running=False)
+    assert post(client, f"/search/{number}/delete").status_code == 302
+    assert client.get(f"/search/{number}").status_code == 404
+    assert "Nothing here yet" in client.get("/").text and background.now()["search"] is None
+
+
+def test_work_is_in_the_menu_only_if_it_has_something(client, tmp_path):
+    assert ">Work</a>" not in client.get("/").text and ">My list</a>" in client.get("/").text
+    assert client.get("/work").status_code == 200  # the page itself is still there
+    post(client, "/work", title="A form", link="https://a.example/1")
+    assert ">Work</a>" in client.get("/").text
 
 
 def test_the_progress(client):
@@ -121,9 +154,12 @@ def test_every_error_has_a_way_back(client):
 
 
 def test_the_excel_file(client, number):
-    answer = client.get(f"/search/{number}/excel")
-    assert "dentist-in-berlin-germany.xlsx" in answer.headers["Content-Disposition"]
-    assert load_workbook(io.BytesIO(answer.data))["Businesses"]["A2"].value.startswith("</script>")
+    assert post(client, f"/search/{number}/excel", ids="node/99").status_code == 400
+    answer = post(client, f"/search/{number}/excel", ids="node/1 node/99")
+    assert "dentists-in-berlin-germany.xlsx" in answer.headers["Content-Disposition"]
+    sheet = load_workbook(io.BytesIO(answer.data))["Businesses"]
+    assert sheet["A2"].value.startswith("</script>") and sheet.max_row == 2
+    assert {"Name", "Website check", "Opening hours"} <= {cell.value for cell in sheet[1]}
 
 
 def test_one_business(client, number):

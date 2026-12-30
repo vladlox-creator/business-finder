@@ -7,15 +7,16 @@
 <p class="lead">Choose a city and a kind of business. The app opens every website and tells you what is wrong with it.</p>
 <form action="{{ url_for('start_search') }}" method="post">
   <div class="search">
-    <label>City <input name="city" required maxlength="200" placeholder="Leeds, UK" autocomplete="off"></label>
+    <label>City <input name="city" required maxlength="200" placeholder="Leeds, UK" autocomplete="off" value="{{ typed.city }}"></label>
     <label>Kind of business <select name="kind" required>
-      {% for kind in kinds %}<option value="{{ kind }}">{{ kind | capitalize }}</option>{% endfor %}
+      {% for kind in kinds %}<option value="{{ kind }}"{% if kind == typed.kind %} selected{% endif %}>{{ kind | capitalize }}</option>{% endfor %}
     </select></label>
     <button class="button main"{% if demo %} disabled{% endif %}>Search</button>
   </div>
   <label class="check"><input type="checkbox" name="overture"> Add a second source: more businesses, but more of them are closed</label>
 </form>
 <section id="progress" class="progress" {% if state.running %}data-running{% elif not state.error and not state.message %}hidden{% endif %}>
+  {% if state.running and typed.city %}<p class="notice" role="alert">The search for {{ state.city }} is still running. Stop it or wait.</p>{% endif %}
   <p id="message" role="status">{{ state.error or state.message }}</p>
   <progress id="bar" max="{{ state.total or 1 }}" value="{{ state.done }}" aria-label="Websites checked" {% if not state.running %}hidden{% endif %}></progress>
   <a id="list" href="{{ url_for('results_page', number=state.search or 0) }}"{% if not state.search %} hidden{% endif %}>Open the list</a>
