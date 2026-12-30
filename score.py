@@ -14,6 +14,14 @@ PROBLEMS = {  # what can be wrong -> points. Together 100, more points means tha
     "no useful title": 8,
     "no description for search engines": 7,
 }
+SENTENCES = {
+    "no version for phones": "The page has no setting for phones, so a phone shows it tiny, like on a computer.",
+    "no secure connection": "The address starts with http, so browsers show “Not secure” next to it.",
+    "no way to write, call or book": "The pages that were read show no email, phone number, form or booking link.",
+    "old copyright year": "The year at the bottom is several years old, so the website looks forgotten.",
+    "no useful title": "Google shows the title as the big line. Here it is missing or only says something like “Home”.",
+    "no description for search engines": "The website gives Google no text to show under its title.",
+}
 OLD = 4  # years
 YEAR = r"((?:19|20)\d\d)"
 # "© 2019", "© Smile Dental 2015-2019", "2019 ©". The dash is kept, see copyright_year
@@ -100,6 +108,26 @@ CHECKS = ("gone", "needs work", "only social media", "small fixes", "no website 
           "not checked", "fine")
 WORTH_A_LOOK = CHECKS[:4]
 NEEDS_WORK = 20  # points: one big problem is enough
+
+
+def explain(place):
+    """Return why to contact a business: the colour, the reason in a few words, and what else there is to say."""
+    check = place["website_check"]
+    first, *others = place["website_problems"].split("; ")
+    if first:
+        return "bad" if check == "needs work" else "", first.capitalize(), ", ".join(others).capitalize()
+    return {
+        "gone": ("warn", "Website is gone", "The address does not exist. Check if the business is still open"),
+        "only social media": ("warn", "Only social media", "The map has no website of its own"),
+        "no website known": ("", "No website on the map", "It can still have one. Look first"),
+        "not checked": ("", "Not checked yet", ""),
+        "fine": ("", "Website fine", "The checks found no problem"),
+    }.get(check, ("", "Could not check the website", (place["note"] or place["remarks"]).capitalize()))
+
+
+def order(place):
+    """Sort with this: the most useful businesses first."""
+    return CHECKS.index(place["website_check"]), -(place["website_points"] or 0), place["name"].casefold()
 
 
 def rate(result):
