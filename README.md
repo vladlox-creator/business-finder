@@ -105,7 +105,7 @@ Or use it as an app in your browser:
 python app.py          # then open http://127.0.0.1:5000
 ```
 
-You see the progress, filter the list by how the websites are, look at it on a map and download it as Excel. Each business has a page for your status, notes and the date of the next contact. The app runs only on your computer. On the page Work you keep links to freelance projects. If [Job Scraper](https://github.com/vladlox-creator/job-scraper) is in the folder next to this one, you see its open jobs there too. Your lists are in `app.db`: copy that file to keep a backup.
+You see the progress, filter the list by how the websites are, look at it on a map and download it as Excel. Each business has a page for your status, notes and the date of the next contact. The app runs only on your computer. On the page Work you keep links to freelance projects. If [Job Scraper](https://github.com/vladlox-creator/job-scraper) is in the folder next to this one, you see its open jobs there too. Your lists are in `app.db`: copy that file to keep a backup. To use it on a web server, read the first lines of `app.py`: it needs a password in front of it.
 
 Tests need no internet: `pip install -r requirements-dev.txt`, then `python -m pytest`.
 

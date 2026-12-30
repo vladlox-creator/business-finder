@@ -5,8 +5,9 @@ import sqlite3
 
 import pytest
 from openpyxl import load_workbook
+from werkzeug.test import Client
 
-from app import create_app
+from app import create_app, in_folder
 from appdata import open_app_db, save_search
 
 
@@ -159,3 +160,12 @@ def test_the_app_can_live_in_a_folder_of_a_website(client, number):
         assert 'data-root="/finder"' in page
     answer = client.post("/stop", base_url="http://localhost/finder", headers={"Origin": "http://localhost"})
     assert answer.headers["Location"] == "/finder/"
+
+
+def test_in_folder(client):
+    app = client.application
+    assert in_folder(app, "") is app
+    website = Client(in_folder(app, "/finder"))
+    assert website.get("/finder/").status_code == 200
+    assert website.get("/").status_code == 404
+    assert website.get("/finders/").status_code == 404

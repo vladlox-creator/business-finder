@@ -8,6 +8,7 @@ from appdata import open_app_db, save_search
 from finder import SearchError, check_websites, find_businesses
 from places import KINDS
 from storage import open_db
+from web import robots
 
 SAVE_EVERY = 10  # websites
 
@@ -41,6 +42,7 @@ class Background:
             self.state = {"running": True, "message": f"Looking for {city} on the map", "done": 0, "total": 0,
                           "search": None, "error": "", "cities": [], "kind": kind}
         self.stopping.clear()
+        robots.cache_clear()  # the app can run for weeks, and websites change their rules
         self.thread = threading.Thread(target=self.run, args=(city, kind, with_overture), daemon=True)
         self.thread.start()
         return True
