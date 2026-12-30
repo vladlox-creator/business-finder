@@ -95,7 +95,7 @@ NOT_READ = {  # why a website was not read -> what the list says
     "the link is a social network or a directory": "only social media",
     "website not visited": "not checked",
 }
-NEEDS_WORK = 30  # points
+NEEDS_WORK = 20  # points: one big problem is enough
 
 
 def rate(result):
@@ -105,5 +105,6 @@ def rate(result):
         return {"website_check": NOT_READ.get(result["note"], "could not check"), "website_points": "",
                 "website_problems": ""}
     total = points(problems)
-    return {"website_check": "needs work" if total >= NEEDS_WORK else "fine", "website_points": total,
+    check = "needs work" if total >= NEEDS_WORK else "small fixes" if total else "fine"
+    return {"website_check": check, "website_points": total,
             "website_problems": "; ".join(problems)}

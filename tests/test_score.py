@@ -109,7 +109,8 @@ def rate(note="", problems=None, remarks=()):
 
 def test_rate():
     assert rate("no email on the website", ["no version for phones"]) == ("needs work", 30)
-    assert rate("", ["no useful title"]) == ("fine", 8)
+    assert rate("", ["no useful title"]) == ("small fixes", 8)
+    assert rate("", ["no way to write, call or book"]) == ("needs work", 20)
     assert rate("", []) == ("fine", 0)
     assert rate("the website no longer exists") == ("gone", "")
     assert rate("no website known") == ("no website known", "")
