@@ -1,11 +1,25 @@
+import json
+import re
+
 import pytest
 
 from app import create_app
+from appdata import open_app_db, save_search
 
 
 @pytest.fixture
 def client(tmp_path):
     return create_app(tmp_path).test_client()
+
+
+@pytest.fixture
+def number(tmp_path, place):
+    """A saved search with one business that has a dangerous name."""
+    db = open_app_db(tmp_path / "app.db")
+    city = {"name": "Berlin", "country_name": "Germany", "full_name": "Berlin, Germany"}
+    number = save_search(db, city, "dentist", [place(name="</script><script>alert(1)</script>")], finished=True)
+    db.close()
+    return number
 
 
 def post(client, address, **form):
@@ -48,3 +62,13 @@ def test_the_progress(client):
     background.show(running=False, error="Which one?", cities=["Berlin, Germany"], kind="vet")
     page = client.get("/").text
     assert "Which one?" in page and 'value="Berlin, Germany"' in page and "Stop</button>" not in page
+
+
+def test_the_results(client, number):
+    assert f'href="/search/{number}"' in client.get("/").text
+    page = client.get(f"/search/{number}").text
+    assert "<script>alert" not in page
+    [place] = json.loads(re.search(r'id="data">(.*?)</script>', page, re.S)[1])
+    assert place["name"] == "</script><script>alert(1)</script>"
+    assert "stopped early" not in page
+    assert client.get("/search/99").status_code == 404

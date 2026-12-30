@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% set page = "find" %}
+{% block title %}{{ search.title }}{% endblock %}
+{% block head %}<script src="{{ url_for('static', filename='results.js') }}" defer></script>{% endblock %}
+{% block main %}
+<h1>{{ search.title }}</h1>
+{% if running %}<p class="notice">The websites are still being checked. Load this page again to see the newest results.</p>
+{% elif not search.finished %}<p class="notice">This search was stopped early, so some websites are not checked. Search again to go on.</p>{% endif %}
+<form id="filters" class="filters">
+  <fieldset id="checks"><legend>Website</legend></fieldset>
+  <label>Search <input type="search" id="words" placeholder="Name, street or postcode"></label>
+  <label class="check"><input type="checkbox" id="phone"> Has a phone</label>
+  <label class="check"><input type="checkbox" id="email"> Has an email</label>
+</form>
+<p id="found" class="muted" role="status"></p>
+<ul id="places" class="places"></ul>
+<button id="more" class="button second" type="button" hidden>Show more</button>
+<noscript><p>This list needs JavaScript.</p></noscript>
+<script type="application/json" id="data">{{ places | tojson }}</script>
+{% endblock %}

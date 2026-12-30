@@ -9,9 +9,13 @@ from urllib.parse import urlsplit
 
 from flask import Flask, abort, g, jsonify, redirect, render_template, request
 
-from appdata import all_searches, open_app_db
+from appdata import all_searches, get_search, open_app_db, places_of
 from background import Background
 from places import KINDS
+
+# What the list shows of every business
+SHOWN = ("id", "name", "address", "postcode", "city", "phone", "email", "website", "latitude", "longitude",
+         "website_check", "website_points", "website_problems")
 
 # The page may load only its own files and the map
 POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; "
@@ -59,6 +63,17 @@ def create_app(folder="."):
     @app.get("/")
     def start_page():
         return render_template("find.html", kinds=KINDS, searches=all_searches(db()), state=background.now())
+
+    def find_search(number):
+        return get_search(db(), number) or abort(404)
+
+    @app.get("/search/<int:number>")
+    def results_page(number):
+        search = find_search(number)
+        places = [{key: place[key] for key in SHOWN} for place in places_of(db(), search)]
+        state = background.now()
+        return render_template("results.html", search=search, places=places,
+                               running=state["running"] and state["search"] == number)
 
     @app.post("/search")
     def start_search():

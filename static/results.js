@@ -1,0 +1,72 @@
+"use strict";
+const $ = id => document.getElementById(id);
+const places = JSON.parse($("data").textContent);
+const PAGE = 50;
+let limit = PAGE;
+
+// The most useful ones first. The words come from score.py
+const CHECKS = ["gone", "needs work", "only social media", "small fixes", "no website known", "could not check", "not checked", "fine"];
+const rank = place => CHECKS.indexOf(place.website_check);
+places.sort((a, b) => rank(a) - rank(b) || b.website_points - a.website_points || a.name.localeCompare(b.name));
+
+// Text from the map is only ever added as text, never as HTML
+function add(parent, tag, text, className) {
+  const element = parent.appendChild(document.createElement(tag));
+  if (text) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+const number = value => value.toLocaleString("en-US");
+const sign = check => `sign ${check.replaceAll(" ", "-")}`;
+
+function addChoice(value, text, count) {
+  const label = add($("checks"), "label", undefined, "choice");
+  const input = add(label, "input");
+  Object.assign(input, { type: "radio", name: "check", value, checked: !value });
+  add(label, "span", `${text} ${number(count)}`);
+}
+
+function matches(place) {
+  const check = document.querySelector("[name=check]:checked").value;
+  const words = $("words").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const text = `${place.name} ${place.address} ${place.postcode}`.toLowerCase();
+  return (!check || place.website_check === check) && words.every(word => text.includes(word))
+    && ["phone", "email"].every(detail => !$(detail).checked || place[detail]);
+}
+
+function addPlace(place) {
+  const row = add($("places"), "li", undefined, "place");
+  const who = add(row, "div");
+  add(who, "strong", place.name);
+  add(who, "span", [place.address, place.postcode].filter(Boolean).join(", "), "muted");
+  const website = add(row, "div");
+  add(website, "span", place.website_check, sign(place.website_check));
+  add(website, "span", place.website_problems, "muted");
+  const contact = add(row, "div");
+  if (place.phone) add(contact, "span", place.phone);
+  if (place.email) add(contact, "span", place.email);
+  if (/^https?:\/\//i.test(place.website)) {
+    const link = add(contact, "a", "Website");
+    Object.assign(link, { href: place.website, target: "_blank", rel: "noopener noreferrer" });
+    link.setAttribute("aria-label", `Website of ${place.name}`);
+  }
+}
+
+function show() {
+  const found = places.filter(matches);
+  $("found").textContent = found.length
+    ? `${number(found.length)} of ${number(places.length)} businesses` : "No business matches. Try fewer filters";
+  $("places").replaceChildren();
+  found.slice(0, limit).forEach(addPlace);
+  $("more").hidden = found.length <= limit;
+}
+
+addChoice("", "All", places.length);
+for (const check of CHECKS) {
+  const count = places.filter(place => place.website_check === check).length;
+  if (count) addChoice(check, check[0].toUpperCase() + check.slice(1), count);
+}
+$("filters").addEventListener("input", () => { limit = PAGE; show(); });
+$("filters").addEventListener("submit", event => event.preventDefault());
+$("more").addEventListener("click", () => { limit += PAGE; show(); });
+show();
