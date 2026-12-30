@@ -157,6 +157,10 @@ def test_wrong_input_gets_a_clear_answer(monkeypatch, tmp_path, capsys):
     with pytest.raises(SystemExit, match=r"Which one.*\n  Berlin, Germany\n  Berlin, USA"):
         run(monkeypatch, "Two Berlins", "dentist")
 
+    with pytest.raises(finder.SearchError) as problem:
+        finder.choose_city(open_db(":memory:"), "Two Berlins")
+    assert problem.value.cities == ["Berlin, Germany", "Berlin, USA"]
+
     def busy(name):
         raise finder.requests.ConnectionError("busy")
     monkeypatch.setattr(finder, "find_cities", busy)
