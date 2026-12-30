@@ -37,7 +37,8 @@ function matches(place) {
 function addPlace(place) {
   const row = add($("places"), "li", undefined, "place");
   const who = add(row, "div");
-  add(who, "strong", place.name);
+  const name = add(add(who, "strong"), "a", place.name);
+  name.href = `/business/${place.id}`;
   add(who, "span", [place.address, place.postcode].filter(Boolean).join(", "), "muted");
   const website = add(row, "div");
   add(website, "span", place.website_check, sign(place.website_check));

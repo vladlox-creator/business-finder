@@ -80,3 +80,17 @@ def test_the_excel_file(client, number):
     answer = client.get(f"/search/{number}/excel")
     assert "dentist-in-berlin-germany.xlsx" in answer.headers["Content-Disposition"]
     assert load_workbook(io.BytesIO(answer.data))["Businesses"]["A2"].value.startswith("</script>")
+
+
+def test_one_business(client, number):
+    page = client.get("/business/node/1").text
+    assert "Main Street 1" in page and "<script>alert" not in page
+    assert client.get("/business/node/2").status_code == 404
+
+    answer = post(client, "/business/node/1", status="contacted", note=" Call Kim ", next_contact="2027-01-07")
+    page = client.get(answer.headers["Location"]).text
+    assert "Saved" in page and "Call Kim</textarea>" in page and 'value="contacted" selected' in page
+    assert post(client, "/business/node/1", status="friend").status_code == 400
+    assert post(client, "/business/node/1", status="new", next_contact="soon").status_code == 400
+    post(client, "/business/node/1", status="")
+    assert "Call Kim" not in client.get("/business/node/1").text

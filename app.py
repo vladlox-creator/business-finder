@@ -5,17 +5,29 @@ Run: python app.py
 import io
 import os
 from contextlib import closing
+from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from flask import Flask, abort, g, jsonify, redirect, render_template, request, send_file
+from flask import Flask, abort, g, jsonify, redirect, render_template, request, send_file, url_for
 
-from appdata import all_searches, get_search, open_app_db, places_of
+from appdata import (
+    STATUSES,
+    all_searches,
+    get_place,
+    get_search,
+    list_finder,
+    my_list,
+    open_app_db,
+    places_of,
+    save_to_list,
+)
 from background import Background
 from check import simplify
 from export import save_excel
 from finder import summarize
 from places import KINDS
+from score import PROBLEMS
 
 # What the list shows of every business
 SHOWN = ("id", "name", "address", "postcode", "city", "phone", "email", "website", "latitude", "longitude",
@@ -87,6 +99,33 @@ def create_app(folder="."):
         file.seek(0)
         name = simplify(search["title"]).replace(" ", "-")
         return send_file(file, as_attachment=True, download_name=f"{name}.xlsx")
+
+    def find_business(place_id):
+        """Return a business and its row on your list, if it is there."""
+        place = get_place(db(), place_id)
+        mine = list_finder(my_list(db()))(place or {"id": place_id, "name": "", "phone": "", "website": ""})
+        return place or mine or abort(404), mine
+
+    @app.get("/business/<path:place_id>")
+    def business_page(place_id):
+        place, mine = find_business(place_id)
+        problems = [(problem, PROBLEMS[problem]) for problem in place["website_problems"].split("; ") if problem]
+        return render_template("business.html", place=place, mine=mine, problems=problems, statuses=STATUSES,
+                               saved="saved" in request.args)
+
+    @app.post("/business/<path:place_id>")
+    def save_business(place_id):
+        place, mine = find_business(place_id)
+        status, next_contact = request.form.get("status", ""), request.form.get("next_contact", "")
+        try:
+            if next_contact:
+                date.fromisoformat(next_contact)
+            # A business from another source keeps its old row on the list, so there are never two
+            save_to_list(db(), {**place, "id": mine["id"] if mine else place["id"]}, status,
+                         request.form.get("note", "").strip()[:5000], next_contact)
+        except ValueError:
+            abort(400)
+        return redirect(url_for("business_page", place_id=place_id, saved=1))
 
     @app.post("/search")
     def start_search():

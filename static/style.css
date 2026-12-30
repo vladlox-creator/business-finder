@@ -58,3 +58,15 @@ legend { padding: 0 0 4px; font-size: .95rem; }
   .place { grid-template-columns: 1fr; gap: 8px; }
 }
 .between { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 20px; }
+.columns { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 20px 40px; align-items: start; }
+.panel { display: grid; gap: 14px; padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.panel h2, .columns section:first-child h2 { margin-top: 0; }
+.panel p { margin: 0; }
+.saved { color: #175c3d; font-weight: 600; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 9px 0; border-bottom: 1px solid var(--line); text-align: left; }
+.number { text-align: right; font-variant-numeric: tabular-nums; }
+.details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 20px; margin: 0; overflow-wrap: anywhere; }
+.details dt { color: var(--muted); }
+.details dd { margin: 0; }
+@media (max-width: 760px) { .columns { grid-template-columns: minmax(0, 1fr); } }
