@@ -1,7 +1,9 @@
+import io
 import json
 import re
 
 import pytest
+from openpyxl import load_workbook
 
 from app import create_app
 from appdata import open_app_db, save_search
@@ -72,3 +74,9 @@ def test_the_results(client, number):
     assert place["name"] == "</script><script>alert(1)</script>"
     assert "stopped early" not in page
     assert client.get("/search/99").status_code == 404
+
+
+def test_the_excel_file(client, number):
+    answer = client.get(f"/search/{number}/excel")
+    assert "dentist-in-berlin-germany.xlsx" in answer.headers["Content-Disposition"]
+    assert load_workbook(io.BytesIO(answer.data))["Businesses"]["A2"].value.startswith("</script>")

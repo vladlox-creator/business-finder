@@ -2,15 +2,19 @@
 
 Run: python app.py
 """
+import io
 import os
 from contextlib import closing
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from flask import Flask, abort, g, jsonify, redirect, render_template, request
+from flask import Flask, abort, g, jsonify, redirect, render_template, request, send_file
 
 from appdata import all_searches, get_search, open_app_db, places_of
 from background import Background
+from check import simplify
+from export import save_excel
+from finder import summarize
 from places import KINDS
 
 # What the list shows of every business
@@ -74,6 +78,15 @@ def create_app(folder="."):
         state = background.now()
         return render_template("results.html", search=search, places=places,
                                running=state["running"] and state["search"] == number)
+
+    @app.get("/search/<int:number>/excel")
+    def excel(number):
+        search = find_search(number)
+        places, file = places_of(db(), search), io.BytesIO()
+        save_excel(places, summarize(search["title"], places), file)
+        file.seek(0)
+        name = simplify(search["title"]).replace(" ", "-")
+        return send_file(file, as_attachment=True, download_name=f"{name}.xlsx")
 
     @app.post("/search")
     def start_search():

@@ -12,7 +12,10 @@
   <label class="check"><input type="checkbox" id="phone"> Has a phone</label>
   <label class="check"><input type="checkbox" id="email"> Has an email</label>
 </form>
-<p id="found" class="muted" role="status"></p>
+<div class="between">
+  <p id="found" class="muted" role="status"></p>
+  <a href="{{ url_for('excel', number=search.id) }}">Download all as Excel</a>
+</div>
 <ul id="places" class="places"></ul>
 <button id="more" class="button second" type="button" hidden>Show more</button>
 <noscript><p>This list needs JavaScript.</p></noscript>
