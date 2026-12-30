@@ -90,3 +90,12 @@ def test_find_problems():
 def test_all_problems_together_are_100_points():
     assert score.points(score.PROBLEMS) == 100
     assert score.points([]) == 0
+
+
+@pytest.mark.parametrize("text, found", [
+    ("Call (030) 123 45 67", True),
+    ("+44 20 7946 0018", True),
+    ("Mo-Fr 09:00-18:00, 10115 Berlin", False),
+])
+def test_shows_phone(text, found):
+    assert score.shows_phone(text) == found

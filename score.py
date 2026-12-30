@@ -81,3 +81,8 @@ def find_problems(soup, text, address, this_year):
 
 def points(problems):
     return sum(PROBLEMS[problem] for problem in problems)
+
+
+def shows_phone(text):
+    """A number like (030) 123 45 67. Dates can look the same, but it is better to miss a problem than to invent one."""
+    return any(len(re.sub(r"\D", "", number)) >= 7 for number in re.findall(r"\+?[\d(][\d ()/.-]{5,}\d", text))
