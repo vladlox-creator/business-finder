@@ -1,4 +1,5 @@
 """Save the businesses as an Excel file, a CSV file and a web page."""
+import base64
 import csv
 import json
 import re
@@ -16,6 +17,7 @@ WIDTHS = {"name": 40, "address": 32, "phone": 24, "email": 34, "website": 40, "o
           "website_check": 20, "website_problems": 60,
           "map_link": 46, "source": 34}
 TEMPLATE = Path(__file__).with_name("report_template.html")
+FONT = Path(__file__).with_name("static") / "fonts" / "overpass-latin.woff2"
 
 
 def csv_safe(value):
@@ -86,5 +88,6 @@ def save_html(places, summary, path):
     data = {"summary": summary, "places": [{key: place[key] for key in shown} for place in places]}
     # "<" could end the script block early, so a name like "</script>" would break the page
     text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
-    page = TEMPLATE.read_text(encoding="utf-8").replace("{{DATA}}", text)
+    font = base64.b64encode(FONT.read_bytes()).decode()
+    page = TEMPLATE.read_text(encoding="utf-8").replace("{{FONT}}", font).replace("{{DATA}}", text)
     Path(path).write_text(page, encoding="utf-8")
