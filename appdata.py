@@ -7,6 +7,8 @@ import sqlite3
 
 from storage import days_ago
 
+STATUSES = ("new", "contacted", "interested", "won", "not interested", "do not contact")
+
 
 def open_app_db(path):
     db = sqlite3.connect(path, timeout=10)
@@ -16,6 +18,7 @@ def open_app_db(path):
         CREATE TABLE IF NOT EXISTS places (id PRIMARY KEY, data);
         CREATE TABLE IF NOT EXISTS searches (
             id INTEGER PRIMARY KEY, kind, city, title, place_ids, finished, saved_at, UNIQUE (kind, city));
+        CREATE TABLE IF NOT EXISTS my_list (id PRIMARY KEY, data, status, note, next_contact, changed_at);
     """)
     return db
 
@@ -50,3 +53,27 @@ def places_of(db, search):
     rows = db.execute("SELECT data FROM json_each(?) JOIN places ON places.id = json_each.value ORDER BY json_each.key",
                       (search["place_ids"],))
     return [json.loads(row["data"]) for row in rows]
+
+
+def get_place(db, place_id):
+    row = db.execute("SELECT data FROM places WHERE id = ?", (place_id,)).fetchone()
+    return row and json.loads(row["data"])
+
+
+def save_to_list(db, place, status, note="", next_contact=""):
+    """Put a business on your list, or change it there. Without a status it leaves the list."""
+    if status and status not in STATUSES:
+        raise ValueError(f"unknown status {status}")
+    with db:
+        if status:
+            db.execute("INSERT OR REPLACE INTO my_list VALUES (?, ?, ?, ?, ?, ?)",
+                       (place["id"], json.dumps(place), status, note, next_contact, days_ago(0)))
+        else:
+            db.execute("DELETE FROM my_list WHERE id = ?", (place["id"],))
+
+
+def my_list(db):
+    """Return the businesses on your list. The ones with the earliest next contact come first."""
+    rows = db.execute("SELECT * FROM my_list ORDER BY next_contact = '', next_contact, changed_at DESC")
+    return [{**json.loads(row["data"]), "status": row["status"], "note_of_mine": row["note"],
+             "next_contact": row["next_contact"]} for row in rows]
