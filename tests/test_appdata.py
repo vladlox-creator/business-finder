@@ -5,6 +5,7 @@ from appdata import (
     all_projects,
     all_searches,
     change_project,
+    count_checks,
     get_place,
     get_search,
     list_finder,
@@ -89,3 +90,9 @@ def test_projects(db):
 def test_a_project_needs_a_title_and_a_real_link(db, title, link):
     with pytest.raises(ValueError):
         add_project(db, title, link)
+
+
+def test_count_checks(db, place):
+    number = save_search(db, BERLIN, "dentist", [
+        place(id="a"), place(id="b"), place(id="c", website_check="gone")], finished=True)
+    assert count_checks(db) == {number: {"fine": 2, "gone": 1}}

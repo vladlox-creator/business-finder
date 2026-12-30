@@ -117,3 +117,7 @@ def test_rate():
     assert rate("the website answered with error 403") == ("could not check", "")
     stranger = ["the website may belong to another business"]
     assert rate("", ["no version for phones"], stranger) == ("could not check", "")
+
+
+def test_every_result_has_a_place_in_the_order():
+    assert set(score.NOT_READ.values()) | {"needs work", "small fixes", "fine", "could not check"} == set(score.CHECKS)

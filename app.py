@@ -24,6 +24,7 @@ from appdata import (
     all_projects,
     all_searches,
     change_project,
+    count_checks,
     get_place,
     get_search,
     list_finder,
@@ -38,15 +39,16 @@ from export import save_excel
 from finder import summarize
 from jobs import find_jobs
 from places import KINDS
-from score import PROBLEMS
+from score import CHECKS, PROBLEMS, WORTH_A_LOOK
 
 # What the list shows of every business
 SHOWN = ("id", "name", "address", "postcode", "city", "phone", "email", "website", "latitude", "longitude",
          "website_check", "website_points", "website_problems", "note", "remarks")
 
 # The page may load only its own files and the map
-POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; "
-          "img-src 'self' data: https://tile.openstreetmap.org; base-uri 'none'; frame-ancestors 'none'")
+POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; font-src 'self'; "
+          "form-action 'self'; img-src 'self' data: https://tile.openstreetmap.org; base-uri 'none'; "
+          "frame-ancestors 'none'")
 
 
 def protect():
@@ -74,7 +76,7 @@ def add_headers(response):
 def create_app(folder=".", demo=False):
     """Make the app. The folder is where finder.db and app.db are. In the demo you can look, but not search or save."""
     app = Flask(__name__)
-    app.jinja_env.globals["demo"] = demo
+    app.jinja_env.globals.update(demo=demo, checks=CHECKS, worth_a_look=WORTH_A_LOOK)
     app.before_request(protect)
     app.after_request(add_headers)
     background = Background(folder)
@@ -92,7 +94,8 @@ def create_app(folder=".", demo=False):
 
     @app.get("/")
     def start_page():
-        return render_template("find.html", kinds=KINDS, searches=all_searches(db()), state=background.now())
+        return render_template("find.html", kinds=KINDS, searches=all_searches(db()),
+                               counts=count_checks(db()), state=background.now())
 
     def find_search(number):
         return get_search(db(), number) or abort(404)

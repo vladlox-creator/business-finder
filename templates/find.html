@@ -1,16 +1,20 @@
 {% extends "base.html" %}
+{% from "parts.html" import icon, bar %}
 {% set page = "find" %}
 {% block head %}<script src="{{ url_for('static', filename='progress.js') }}" defer></script>{% endblock %}
 {% block main %}
-<h1>Which businesses need a better website?</h1>
-<form class="search" action="{{ url_for('start_search') }}" method="post">
-  <label>City <input name="city" required maxlength="200" placeholder="Leeds, UK" autocomplete="off"></label>
-  <label>Kind of business <select name="kind" required>
-    {% for kind in kinds %}<option>{{ kind }}</option>{% endfor %}
-  </select></label>
-  <button class="button"{% if demo %} disabled{% endif %}>Search</button>
-  <label class="check"><input type="checkbox" name="overture"> Search a second source too: more businesses, but also more old ones</label>
-</form>
+<section class="hero">
+  <h1>Which businesses need a better website?</h1>
+  <p>Choose a city and a kind of business. You get a list with what is wrong with each website, and how to contact the owner.</p>
+  <form class="search" action="{{ url_for('start_search') }}" method="post">
+    <label>{{ icon("pin") }}<span>City</span><input name="city" required maxlength="200" placeholder="Leeds, UK" autocomplete="off"></label>
+    <label>{{ icon("store") }}<span>Kind of business</span><select name="kind" required>
+      {% for kind in kinds %}<option value="{{ kind }}">{{ kind | capitalize }}</option>{% endfor %}
+    </select></label>
+    <button class="button go"{% if demo %} disabled{% endif %}>{{ icon("search") }}Search</button>
+    <label class="check"><input type="checkbox" name="overture"> Search a second source too: more businesses, but also more old ones</label>
+  </form>
+</section>
 <section id="progress" class="progress" {% if state.running %}data-running{% elif not state.error and not state.message %}hidden{% endif %}>
   <p id="message" role="status">{{ state.error or state.message }}</p>
   <progress id="bar" max="{{ state.total or 1 }}" value="{{ state.done }}" aria-label="Websites checked" {% if not state.running %}hidden{% endif %}></progress>
@@ -30,12 +34,18 @@
   {% if searches %}
   <ul class="searches">
     {% for search in searches %}
-    <li><a href="{{ url_for('results_page', number=search.id) }}">{{ search.title }}</a>
-      <span class="muted">{{ "{:,}".format(search.businesses) }} businesses, {{ search.saved_at[:10] }}{% if not search.finished %}, not finished{% endif %}</span></li>
+    {% set found = counts.get(search.id, {}) %}
+    {% set worth = namespace(count=0) %}{% for check in worth_a_look %}{% set worth.count = worth.count + found.get(check, 0) %}{% endfor %}
+    <li>
+      <a href="{{ url_for('results_page', number=search.id) }}">{{ search.title }}</a>
+      <p><strong>{{ worth.count }}</strong> worth a look <span class="muted">of {{ "{:,}".format(search.businesses) }}</span></p>
+      {{ bar(found) }}
+      <span class="muted">{{ search.saved_at[:10] }}{% if not search.finished %}, not finished{% endif %}</span>
+    </li>
     {% endfor %}
   </ul>
   {% else %}
-  <p class="muted">Nothing here yet. Choose a city and a kind of business. The first search of a big city can take several minutes.</p>
+  <p class="muted">Nothing here yet. The first search of a big city can take several minutes.</p>
   {% endif %}
 </section>
 {% endblock %}

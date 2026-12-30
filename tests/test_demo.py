@@ -4,6 +4,7 @@ import re
 import pytest
 
 from demo import CAFES, HAIRDRESSERS, ROOT, build
+from score import CHECKS
 
 
 def test_every_link_in_the_demo_works(tmp_path):
@@ -14,7 +15,7 @@ def test_every_link_in_the_demo_works(tmp_path):
         assert "All businesses in it are invented" in text
         for link in re.findall(r'(?:href|src)="(/[^"]*)"(?! hidden)', text):
             assert link.startswith(ROOT), link
-            file = tmp_path / "demo" / link.removeprefix(ROOT).strip("/")
+            file = tmp_path / "demo" / link.partition("#")[0].removeprefix(ROOT).strip("/")
             assert file.is_file() or (file / "index.html").is_file(), link
 
 
@@ -39,3 +40,12 @@ def test_the_demo_for_another_website(tmp_path):
     build(tmp_path, "/finder")
     build(tmp_path, "/finder")  # a second time replaces the first
     assert 'href="/finder/my-list"' in (tmp_path / "index.html").read_text(encoding="utf-8")
+
+
+def test_every_icon_exists(tmp_path):
+    build(tmp_path / "demo")
+    icons = set(re.findall(r'<symbol id="([^"]+)"', (tmp_path / "demo/static/icons.svg").read_text(encoding="utf-8")))
+    used = {check.replace(" ", "-") for check in CHECKS}  # the list and the signs use these
+    for page in (tmp_path / "demo").rglob("*.html"):
+        used |= set(re.findall(r"icons\.svg#([^\"]+)", page.read_text(encoding="utf-8")))
+    assert used <= icons
