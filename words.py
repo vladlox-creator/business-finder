@@ -4,25 +4,31 @@ import re
 # The first part of a business address has one of these words: info@, praxis@, biuro@
 BUSINESS_WORDS = {
     # English and general
-    "bar", "bistro", "book", "booking", "bookings", "cafe", "clinic", "contact", "email", "enquiries", "enquiry",
-    "events", "general", "hello", "help", "hi", "hotel", "info", "inquiries", "inquiry", "mail", "office", "order",
-    "orders", "post", "reception", "reservation", "reservations", "restaurant", "sales", "salon", "service", "shop",
-    "store", "studio", "support", "team",
+    "bar", "bistro", "book", "booking", "bookings", "cafe", "clinic", "contact", "customerservice", "email",
+    "enquiries", "enquiry", "events", "frontdesk", "general", "hello", "help", "hi", "hotel", "info", "information",
+    "inquiries", "inquiry", "mail", "office", "order", "orders", "post", "reception", "reservation", "reservations",
+    "restaurant", "sales", "salon", "service", "shop", "stay", "store", "studio", "support", "team", "webshop",
+    "welcome",
     # German
-    "anfrage", "anmeldung", "buchung", "empfang", "hallo", "kanzlei", "klinik", "kontakt", "laden", "reservierung",
-    "rezeption", "termin", "termine", "verwaltung", "willkommen", "zentrale",
+    "anfrage", "anmeldung", "buchung", "empfang", "gasthof", "hallo", "kanzlei", "klinik", "kontakt",
+    "kundenservice", "laden", "ordination", "reservierung", "rezeption", "termin", "termine", "urlaub", "verkauf",
+    "verwaltung", "weingut", "willkommen", "zentrale",
     # French
-    "accueil", "bistrot", "bonjour", "bureau", "commande", "commandes", "infos",
+    "accueil", "bistrot", "bonjour", "bureau", "commande", "commandes", "infos", "secretariat",
     # Spanish and Portuguese
-    "atencion", "cita", "citas", "clinica", "consultorio", "contacto", "correo", "farmacia", "geral", "hola",
-    "informacion", "loja", "reservas", "restaurante", "tienda",
+    "atencion", "cita", "citas", "clinica", "consultas", "consultorio", "contacto", "contato", "correo",
+    "farmacia", "geral", "hola", "informacion", "loja", "reservas", "restaurante", "secretaria", "tienda", "vendas",
+    "ventas",
     # Italian
     "accoglienza", "ambulatorio", "amministrazione", "informazioni", "negozio", "prenotazioni", "ristorante",
     "segreteria",
     # Dutch
     "afspraak", "afspraken", "balie", "praktijk", "receptie", "reserveren", "tandarts", "welkom", "winkel",
     # Polish
-    "biuro", "gabinet", "lecznica", "przychodnia", "recepcja", "rejestracja", "restauracja", "sekretariat", "sklep",
+    "biuro", "gabinet", "kancelaria", "lecznica", "przychodnia", "recepcja", "rejestracja", "restauracja", "rezerwacje",
+    "sekretariat", "sklep",
+    # Czech
+    "penzion", "rezervace",
 }
 # People also write such words together with others: zahnarztpraxis-mitte@
 BUSINESS_PARTS = (
