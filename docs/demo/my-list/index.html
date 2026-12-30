@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,107 +6,187 @@
 <title>My list</title>
 <link rel="icon" href="/business-finder/demo/static/icon.svg">
 <link rel="stylesheet" href="/business-finder/demo/static/style.css">
-
+<script src="/business-finder/demo/static/status.js" defer></script>
 </head>
 <body data-root="/business-finder/demo">
 <header class="top">
-  <a class="brand" href="/business-finder/demo/"><img src="/business-finder/demo/static/icon.svg" alt="" width="30" height="30">Business Finder</a>
+  <a class="brand" href="/business-finder/demo/"><img src="/business-finder/demo/static/icon.svg" alt="" width="26" height="26"><span>Business Finder</span></a>
   <nav aria-label="Main">
     
-    <a href="/business-finder/demo/"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#search"/></svg>Find</a>
+    <a href="/business-finder/demo/">Find</a>
     
-    <a href="/business-finder/demo/my-list" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#list"/></svg>My list</a>
+    <a href="/business-finder/demo/my-list" aria-current="page">My list</a>
     
-    <a href="/business-finder/demo/work"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#work"/></svg>Work</a>
+    <a href="/business-finder/demo/work">Work</a>
     
   </nav>
 </header>
 <p class="demo">This is a demo. All businesses in it are invented, and you cannot search or save here. <a href="https://github.com/vladlox-creator/business-finder">Get the real app</a></p>
 <main>
-<h1 class="title">My list</h1>
+<h1>My list</h1>
 
-<div class="board">
-  
-  <section class="new"><h2>New <span class="count">2</span></h2>
-<ul class="cards">
-  
-  <li>
-    <div class="who"><span class="tile gone" aria-hidden="true">NT</span>
-      <div><a href="/business-finder/demo/business/cafe/3">Nine Teaspoons</a>
-      <span class="muted">Cafe, Bristol</span></div></div>
-    <span class="note">Is it still open? Walk past and look.</span>
-    
-  </li>
-  
-  <li>
-    <div class="who"><span class="tile only-social-media" aria-hidden="true">MJ</span>
-      <div><a href="/business-finder/demo/business/cafe/5">Marmalade Junction</a>
-      <span class="muted">Cafe, Bristol</span></div></div>
-    
-    
-  </li>
-  
-</ul>
-</section>
-  
-  <section class="contacted"><h2>Contacted <span class="count">1</span></h2>
-<ul class="cards">
-  
-  <li>
-    <div class="who"><span class="tile needs-work" aria-hidden="true">PK</span>
-      <div><a href="/business-finder/demo/business/cafe/1">The Paper Kettle</a>
-      <span class="muted">Cafe, Bristol</span></div></div>
-    <span class="note">Showed them a first sketch. They want to think about it.</span>
-    <span class="date"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#calendar"/></svg>Next contact on 2027-01-11</span>
-  </li>
-  
-</ul>
-</section>
-  
-  <section class="interested"><h2>Interested <span class="count">1</span></h2>
-<ul class="cards">
-  
-  <li>
-    <div class="who"><span class="tile needs-work" aria-hidden="true">BB</span>
-      <div><a href="/business-finder/demo/business/cafe/2">Biscuit &amp; Bolt</a>
-      <span class="muted">Cafe, Bristol</span></div></div>
-    <span class="note">Needs a menu and a booking form.</span>
-    <span class="date"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#calendar"/></svg>Next contact on 2027-01-08</span>
-  </li>
-  
-</ul>
-</section>
-  
-  <section class="won"><h2>Won <span class="count">1</span></h2>
-<ul class="cards">
-  
-  <li>
-    <div class="who"><span class="tile needs-work" aria-hidden="true">CC</span>
-      <div><a href="/business-finder/demo/business/hairdresser/1">Comb &amp; Compass</a>
-      <span class="muted">Hairdresser, Bristol</span></div></div>
-    <span class="note">Five pages, starts in February.</span>
-    
-  </li>
-  
-</ul>
-</section>
-  
-</div>
 
-<details><summary>Do not contact <span class="count">1</span></summary>
-<ul class="cards">
-  
-  <li>
-    <div class="who"><span class="tile could-not-check" aria-hidden="true">VC</span>
-      <div><a href="/business-finder/demo/business/cafe/15">Velvet Crumpet</a>
-      <span class="muted">Cafe, Bristol</span></div></div>
-    <span class="note">Asked me not to write again.</span>
-    
-  </li>
-  
-</ul>
-</details>
 
+
+<fieldset class="tabs" id="todo"><legend class="hidden">Which part of the list</legend>
+  <label><input type="radio" name="todo" value="to do" checked><span>To do <b>4</b></span></label>
+  <label><input type="radio" name="todo" value="waiting"><span>Waiting <b>2</b></span></label>
+  <label><input type="radio" name="todo" value="won"><span>Won <b>1</b></span></label>
+  <label><input type="radio" name="todo" value="closed"><span>Closed <b>1</b></span></label>
+  
+</fieldset>
+
+
+<section class="group" data-group="to do">
+<h2 class="hidden">To do</h2>
+
+<table class="list mine">
+  <thead><tr><th scope="col">Business</th><th scope="col">Next contact</th><th scope="col">Status</th><th scope="col">Notes</th><th scope="col">Contact</th></tr></thead>
+  <tbody>
+  
+  <tr>
+    <td><a class="name" href="/business-finder/demo/business/cafe/2">Biscuit &amp; Bolt</a><span class="muted">Cafe, Bristol</span></td>
+    <td class="bad"><b>2 days late</b></td>
+    
+    <td><select class="status" data-place="cafe/2" data-name="Biscuit &amp; Bolt" data-saved="interested" aria-label="Status of Biscuit &amp; Bolt" disabled>
+  <option value="">Not on my list</option>
+  <option value="new">New</option><option value="contacted">Contacted</option><option value="interested" selected>Interested</option><option value="won">Won</option><option value="not interested">Not interested</option><option value="do not contact">Do not contact</option>
+</select></td>
+    <td><span class="note">Needs a menu and a booking form.</span></td>
+    <td class="contact"><a href="tel:+441174960161"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#phone"/></svg><span class="wide">+44 117 496 0161</span><span class="short">Call</span></a>
+<a href="mailto:hello@biscuitbolt.example"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#mail"/></svg><span class="wide">hello@biscuitbolt.example</span><span class="short">Write</span></a></td>
+  </tr>
+  
+  <tr>
+    <td><a class="name" href="/business-finder/demo/business/cafe/1">The Paper Kettle</a><span class="muted">Cafe, Bristol</span></td>
+    <td class="warn"><b>Today</b></td>
+    
+    <td><select class="status" data-place="cafe/1" data-name="The Paper Kettle" data-saved="contacted" aria-label="Status of The Paper Kettle" disabled>
+  <option value="">Not on my list</option>
+  <option value="new">New</option><option value="contacted" selected>Contacted</option><option value="interested">Interested</option><option value="won">Won</option><option value="not interested">Not interested</option><option value="do not contact">Do not contact</option>
+</select></td>
+    <td><span class="note">Showed them a first sketch. They want to think about it.</span></td>
+    <td class="contact"><a href="tel:+441174960160"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#phone"/></svg><span class="wide">+44 117 496 0160</span><span class="short">Call</span></a>
+</td>
+  </tr>
+  
+  <tr>
+    <td><a class="name" href="/business-finder/demo/business/cafe/3">Nine Teaspoons</a><span class="muted">Cafe, Bristol</span></td>
+    <td class=""><b>Tomorrow</b></td>
+    
+    <td><select class="status" data-place="cafe/3" data-name="Nine Teaspoons" data-saved="new" aria-label="Status of Nine Teaspoons" disabled>
+  <option value="">Not on my list</option>
+  <option value="new" selected>New</option><option value="contacted">Contacted</option><option value="interested">Interested</option><option value="won">Won</option><option value="not interested">Not interested</option><option value="do not contact">Do not contact</option>
+</select></td>
+    <td><span class="note">Is it still open? Walk past and look.</span></td>
+    <td class="contact"><a href="tel:+441174960162"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#phone"/></svg><span class="wide">+44 117 496 0162</span><span class="short">Call</span></a>
+</td>
+  </tr>
+  
+  <tr>
+    <td><a class="name" href="/business-finder/demo/business/cafe/5">Marmalade Junction</a><span class="muted">Cafe, Bristol</span></td>
+    <td class="muted">No date</td>
+    <td><select class="status" data-place="cafe/5" data-name="Marmalade Junction" data-saved="new" aria-label="Status of Marmalade Junction" disabled>
+  <option value="">Not on my list</option>
+  <option value="new" selected>New</option><option value="contacted">Contacted</option><option value="interested">Interested</option><option value="won">Won</option><option value="not interested">Not interested</option><option value="do not contact">Do not contact</option>
+</select></td>
+    <td><span class="note"></span></td>
+    <td class="contact">
+</td>
+  </tr>
+  
+  </tbody>
+</table>
+
+</section>
+
+<section class="group" data-group="waiting">
+<h2 class="hidden">Waiting</h2>
+
+<table class="list mine">
+  <thead><tr><th scope="col">Business</th><th scope="col">Next contact</th><th scope="col">Status</th><th scope="col">Notes</th><th scope="col">Contact</th></tr></thead>
+  <tbody>
+  
+  <tr>
+    <td><a class="name" href="/business-finder/demo/business/cafe/4">Lantern Yard Coffee</a><span class="muted">Cafe, Bristol</span></td>
+    <td class=""><b>8 January 2027</b></td>
+    
+    <td><select class="status" data-place="cafe/4" data-name="Lantern Yard Coffee" data-saved="contacted" aria-label="Status of Lantern Yard Coffee" disabled>
+  <option value="">Not on my list</option>
+  <option value="new">New</option><option value="contacted" selected>Contacted</option><option value="interested">Interested</option><option value="won">Won</option><option value="not interested">Not interested</option><option value="do not contact">Do not contact</option>
+</select></td>
+    <td><span class="note">Sent an email with two pictures.</span></td>
+    <td class="contact"><a href="tel:+441174960163"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#phone"/></svg><span class="wide">+44 117 496 0163</span><span class="short">Call</span></a>
+</td>
+  </tr>
+  
+  <tr>
+    <td><a class="name" href="/business-finder/demo/business/hairdresser/4">Curl Observatory</a><span class="muted">Hairdresser, Bristol</span></td>
+    <td class="muted">No date</td>
+    <td><select class="status" data-place="hairdresser/4" data-name="Curl Observatory" data-saved="contacted" aria-label="Status of Curl Observatory" disabled>
+  <option value="">Not on my list</option>
+  <option value="new">New</option><option value="contacted" selected>Contacted</option><option value="interested">Interested</option><option value="won">Won</option><option value="not interested">Not interested</option><option value="do not contact">Do not contact</option>
+</select></td>
+    <td><span class="note"></span></td>
+    <td class="contact"><a href="tel:+441174960443"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#phone"/></svg><span class="wide">+44 117 496 0443</span><span class="short">Call</span></a>
+</td>
+  </tr>
+  
+  </tbody>
+</table>
+
+</section>
+
+<section class="group" data-group="won">
+<h2 class="hidden">Won</h2>
+
+<table class="list mine">
+  <thead><tr><th scope="col">Business</th><th scope="col">Next contact</th><th scope="col">Status</th><th scope="col">Notes</th><th scope="col">Contact</th></tr></thead>
+  <tbody>
+  
+  <tr>
+    <td><a class="name" href="/business-finder/demo/business/hairdresser/1">Comb &amp; Compass</a><span class="muted">Hairdresser, Bristol</span></td>
+    <td></td>
+    
+    <td><select class="status" data-place="hairdresser/1" data-name="Comb &amp; Compass" data-saved="won" aria-label="Status of Comb &amp; Compass" disabled>
+  <option value="">Not on my list</option>
+  <option value="new">New</option><option value="contacted">Contacted</option><option value="interested">Interested</option><option value="won" selected>Won</option><option value="not interested">Not interested</option><option value="do not contact">Do not contact</option>
+</select></td>
+    <td><span class="note">Five pages, starts in February.</span></td>
+    <td class="contact"><a href="tel:+441174960440"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#phone"/></svg><span class="wide">+44 117 496 0440</span><span class="short">Call</span></a>
+</td>
+  </tr>
+  
+  </tbody>
+</table>
+
+</section>
+
+<section class="group" data-group="closed">
+<h2 class="hidden">Closed</h2>
+
+<table class="list mine">
+  <thead><tr><th scope="col">Business</th><th scope="col">Next contact</th><th scope="col">Status</th><th scope="col">Notes</th><th scope="col">Contact</th></tr></thead>
+  <tbody>
+  
+  <tr>
+    <td><a class="name" href="/business-finder/demo/business/cafe/15">Velvet Crumpet</a><span class="muted">Cafe, Bristol</span></td>
+    <td></td>
+    
+    <td><select class="status" data-place="cafe/15" data-name="Velvet Crumpet" data-saved="do not contact" aria-label="Status of Velvet Crumpet" disabled>
+  <option value="">Not on my list</option>
+  <option value="new">New</option><option value="contacted">Contacted</option><option value="interested">Interested</option><option value="won">Won</option><option value="not interested">Not interested</option><option value="do not contact" selected>Do not contact</option>
+</select></td>
+    <td><span class="note">Asked me not to write again.</span></td>
+    <td class="contact"></td>
+  </tr>
+  
+  </tbody>
+</table>
+
+</section>
+
+<p id="said" role="status"></p>
 
 </main>
 

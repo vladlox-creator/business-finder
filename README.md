@@ -6,7 +6,7 @@ Find the businesses in any city, see which ones need a better website, and why.
 
 **[Try the demo](https://vladlox-creator.github.io/business-finder/demo/)** (all businesses in it are invented) · [See a real report](https://vladlox-creator.github.io/business-finder/)
 
-[![The app: a list of cafes with what is wrong with their websites, next to a map](docs/app.jpg)](https://vladlox-creator.github.io/business-finder/demo/)
+[![The app: a list of cafes with why to contact them, their phone numbers and a status](docs/app.jpg)](https://vladlox-creator.github.io/business-finder/demo/)
 
 Built by Vladislav with AI assistance.
 
@@ -81,7 +81,8 @@ city name -> its border (Nominatim) -> businesses inside it (Overpass, Overture)
 | `emails.py` | Decides which email belongs to the business |
 | `words.py` | Lists of words, for example what a business email starts with. Add your language here |
 | `check.py` | Compares phones and addresses with the website |
-| `score.py` | Finds problems of a website and gives them points |
+| `score.py` | Finds problems of a website, gives them points and explains them |
+| `links.py` | Makes safe links to call and to write |
 | `web.py` | Downloads pages politely and safely |
 | `app.py`, `templates`, `static` | The app in the browser |
 | `jobs.py` | Reads the open jobs of Job Scraper |

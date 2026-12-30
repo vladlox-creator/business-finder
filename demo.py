@@ -7,6 +7,7 @@ import argparse
 import shutil
 import tempfile
 from contextlib import closing
+from datetime import date
 from pathlib import Path
 
 from app import create_app
@@ -15,6 +16,7 @@ from score import rate
 
 HERE = Path(__file__).parent
 ROOT = "/business-finder/demo"  # where the demo is on the web
+TODAY = date(2026, 12, 30)  # in the demo it is always this day, or everything would be late soon
 CITY = {"name": "Bristol", "country_name": "United Kingdom", "full_name": "Bristol, England, United Kingdom"}
 PHONES, SECURE, CONTACT = "no version for phones", "no secure connection", "no way to write, call or book"
 YEAR, TITLE, DESCRIPTION = "old copyright year", "no useful title", "no description for search engines"
@@ -37,10 +39,12 @@ HAIRDRESSERS = [
     ("Bob & Weave Parlour", NO_WEBSITE),
 ]
 MY_LIST = {
-    "The Paper Kettle": ("contacted", "Showed them a first sketch. They want to think about it.", "2027-01-11"),
-    "Biscuit & Bolt": ("interested", "Needs a menu and a booking form.", "2027-01-08"),
-    "Nine Teaspoons": ("new", "Is it still open? Walk past and look.", ""),
+    "The Paper Kettle": ("contacted", "Showed them a first sketch. They want to think about it.", "2026-12-30"),
+    "Biscuit & Bolt": ("interested", "Needs a menu and a booking form.", "2026-12-28"),
+    "Nine Teaspoons": ("new", "Is it still open? Walk past and look.", "2026-12-31"),
     "Marmalade Junction": ("new", "", ""),
+    "Lantern Yard Coffee": ("contacted", "Sent an email with two pictures.", "2027-01-08"),
+    "Curl Observatory": ("contacted", "", ""),
     "Comb & Compass": ("won", "Five pages, starts in February.", ""),
     "Velvet Crumpet": ("do not contact", "Asked me not to write again.", ""),
 }
@@ -67,7 +71,7 @@ def invent(kind, number, name, website):
         "website": "", "opening_hours": "Mo-Sa 09:00-17:00" if number % 2 else "",
         "address_status": "", "email_status": "from the website" if read and number % 3 else "",
         "phone_status": "confirmed on the website" if read and phone else "", "map_link": "",
-        "checked_on": "2026-12-30" if read else "", "note": result["note"], "remarks": "",
+        "checked_on": TODAY.isoformat() if read else "", "note": result["note"], "remarks": "",
         "latitude": 51.4545 + (number * 37 % 23 - 11) / 900, "longitude": -2.5879 + (number * 53 % 29 - 14) / 600,
         **rate(result)}
 
@@ -87,9 +91,11 @@ def build(target, root=ROOT):
                 for place in places:
                     if place["name"] in MY_LIST:
                         save_to_list(db, place, *MY_LIST[place["name"]])
+            with db:
+                db.execute("UPDATE searches SET saved_at = ?", (TODAY.isoformat(),))
             for number, (title, price, *rest) in enumerate(PROJECTS):
                 change_project(db, add_project(db, title, f"https://projects.example/{number}", price), *rest)
-        client = create_app(folder, demo=True).test_client()
+        client = create_app(folder, demo=True, today=lambda: TODAY).test_client()
         shutil.rmtree(target, ignore_errors=True)
         for address in addresses:
             page = client.get(address, base_url=f"http://localhost{root}")

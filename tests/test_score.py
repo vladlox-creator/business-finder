@@ -119,5 +119,17 @@ def test_rate():
     assert rate("", ["no version for phones"], stranger) == ("could not check", "")
 
 
+def test_every_problem_has_a_sentence():
+    assert list(score.SENTENCES) == list(score.PROBLEMS)
+
+
+def test_every_result_is_explained(place):
+    for check in score.CHECKS:
+        tone, reason, _ = score.explain(place(website_check=check))
+        assert reason and tone in ("", "bad", "warn")
+    failed = place(website_check="could not check", note="the website answered with error 404")
+    assert score.explain(failed)[2] == "The website answered with error 404"
+
+
 def test_every_result_has_a_place_in_the_order():
     assert set(score.NOT_READ.values()) | {"needs work", "small fixes", "fine", "could not check"} == set(score.CHECKS)

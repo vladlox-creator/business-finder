@@ -4,7 +4,6 @@ import re
 import pytest
 
 from demo import CAFES, HAIRDRESSERS, ROOT, build
-from score import CHECKS
 
 
 def test_every_link_in_the_demo_works(tmp_path):
@@ -26,6 +25,7 @@ def test_the_demo_has_every_kind_of_result(tmp_path):
     assert {place["website_check"] for place in places} == {
         "gone", "needs work", "only social media", "small fixes", "fine", "no website known", "could not check"}
     assert all(place["email"].endswith(".example") for place in places if place["email"])
+    assert [place["name"] for place in places][-1] == "Velvet Crumpet"  # do not contact
     assert {place["name"]: place["status"] for place in places}["Velvet Crumpet"] == "do not contact"
 
 
@@ -45,7 +45,7 @@ def test_the_demo_for_another_website(tmp_path):
 def test_every_icon_exists(tmp_path):
     build(tmp_path / "demo")
     icons = set(re.findall(r'<symbol id="([^"]+)"', (tmp_path / "demo/static/icons.svg").read_text(encoding="utf-8")))
-    used = {check.replace(" ", "-") for check in CHECKS}  # the list and the signs use these
+    used = {"phone", "mail"}  # results.js uses these
     for page in (tmp_path / "demo").rglob("*.html"):
         used |= set(re.findall(r"icons\.svg#([^\"]+)", page.read_text(encoding="utf-8")))
     assert used <= icons

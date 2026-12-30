@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,43 +10,43 @@
 </head>
 <body data-root="/business-finder/demo">
 <header class="top">
-  <a class="brand" href="/business-finder/demo/"><img src="/business-finder/demo/static/icon.svg" alt="" width="30" height="30">Business Finder</a>
+  <a class="brand" href="/business-finder/demo/"><img src="/business-finder/demo/static/icon.svg" alt="" width="26" height="26"><span>Business Finder</span></a>
   <nav aria-label="Main">
     
-    <a href="/business-finder/demo/"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#search"/></svg>Find</a>
+    <a href="/business-finder/demo/">Find</a>
     
-    <a href="/business-finder/demo/my-list"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#list"/></svg>My list</a>
+    <a href="/business-finder/demo/my-list">My list</a>
     
-    <a href="/business-finder/demo/work" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#work"/></svg>Work</a>
+    <a href="/business-finder/demo/work" aria-current="page">Work</a>
     
   </nav>
 </header>
 <p class="demo">This is a demo. All businesses in it are invented, and you cannot search or save here. <a href="https://github.com/vladlox-creator/business-finder">Get the real app</a></p>
 <main>
-<h1 class="title">Work</h1>
-<section class="panel">
+<h1>Work</h1>
+<section>
 <h2>Add a project</h2>
 <p class="muted">Copy the link from any website with projects or jobs. The app only keeps the link and never opens it.</p>
 <form class="add" method="post" action="/business-finder/demo/work">
   <label>Link <input type="url" name="link" required maxlength="500" pattern="https?://.+" placeholder="https://"></label>
   <label>Title <input name="title" required maxlength="500"></label>
   <label>Price <input name="price" maxlength="100" placeholder="Not needed"></label>
-  <button class="button" disabled><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#plus"/></svg>Add</button>
+  <button class="button main" disabled>Add</button>
 </form>
 </section>
 <section>
 <h2>My projects</h2>
 
-<ul class="projects">
+<ul class="rows">
   
   <li id="project-2">
-    <div class="between">
-      <strong>Make an online shop faster</strong>
-      <span class="sign small-fixes">talking</span>
+    <div class="line">
+      <div><b>Make an online shop faster</b>
+        <span class="note muted">Call at 15:00. Ask who can change the hosting.</span></div>
+      <span></span>
+      <span>Talking</span>
+      <b class="">5 January 2027</b>
     </div>
-    
-    <p class="date"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#calendar"/></svg>Next step on 2027-01-05</p>
-    <p class="note">Call at 15:00. Ask who can change the hosting.</p>
     <details>
       <summary>Change<span class="hidden"> Make an online shop faster</span></summary>
       <form class="add" method="post" action="/business-finder/demo/work/2">
@@ -56,20 +55,20 @@
           <option value="">Delete this project</option>
         </select></label>
         <label>Next step <input type="date" name="next_step" value="2027-01-05"></label>
-        <label class="wide">Notes <textarea name="note" rows="3" maxlength="5000">Call at 15:00. Ask who can change the hosting.</textarea></label>
-        <button class="button" disabled>Save</button>
+        <label class="full">Notes <textarea name="note" rows="3" maxlength="5000">Call at 15:00. Ask who can change the hosting.</textarea></label>
+        <button class="button main" disabled>Save</button>
       </form>
     </details>
   </li>
   
   <li id="project-1">
-    <div class="between">
-      <strong>Three pages for a dog school</strong>
-      <span class="sign small-fixes">applied</span>
+    <div class="line">
+      <div><b>Three pages for a dog school</b>
+        <span class="note muted">Sent two examples of my work.</span></div>
+      <span>350 EUR</span>
+      <span>Applied</span>
+      <b class="">6 January 2027</b>
     </div>
-    <p class="price">350 EUR</p>
-    <p class="date"><svg class="icon" aria-hidden="true"><use href="/business-finder/demo/static/icons.svg#calendar"/></svg>Next step on 2027-01-06</p>
-    <p class="note">Sent two examples of my work.</p>
     <details>
       <summary>Change<span class="hidden"> Three pages for a dog school</span></summary>
       <form class="add" method="post" action="/business-finder/demo/work/1">
@@ -78,20 +77,20 @@
           <option value="">Delete this project</option>
         </select></label>
         <label>Next step <input type="date" name="next_step" value="2027-01-06"></label>
-        <label class="wide">Notes <textarea name="note" rows="3" maxlength="5000">Sent two examples of my work.</textarea></label>
-        <button class="button" disabled>Save</button>
+        <label class="full">Notes <textarea name="note" rows="3" maxlength="5000">Sent two examples of my work.</textarea></label>
+        <button class="button main" disabled>Save</button>
       </form>
     </details>
   </li>
   
   <li id="project-4">
-    <div class="between">
-      <strong>A booking form for a boat trip</strong>
-      <span class="sign small-fixes">found</span>
+    <div class="line">
+      <div><b>A booking form for a boat trip</b>
+        </div>
+      <span>200 EUR</span>
+      <span>Found</span>
+      <span></span>
     </div>
-    <p class="price">200 EUR</p>
-    
-    
     <details>
       <summary>Change<span class="hidden"> A booking form for a boat trip</span></summary>
       <form class="add" method="post" action="/business-finder/demo/work/4">
@@ -100,20 +99,20 @@
           <option value="">Delete this project</option>
         </select></label>
         <label>Next step <input type="date" name="next_step" value=""></label>
-        <label class="wide">Notes <textarea name="note" rows="3" maxlength="5000"></textarea></label>
-        <button class="button" disabled>Save</button>
+        <label class="full">Notes <textarea name="note" rows="3" maxlength="5000"></textarea></label>
+        <button class="button main" disabled>Save</button>
       </form>
     </details>
   </li>
   
   <li id="project-3">
-    <div class="between">
-      <strong>Move a blog to a new address</strong>
-      <span class="sign fine">won</span>
+    <div class="line">
+      <div><b>Move a blog to a new address</b>
+        </div>
+      <span>120 EUR</span>
+      <span>Won</span>
+      <span></span>
     </div>
-    <p class="price">120 EUR</p>
-    
-    
     <details>
       <summary>Change<span class="hidden"> Move a blog to a new address</span></summary>
       <form class="add" method="post" action="/business-finder/demo/work/3">
@@ -122,8 +121,8 @@
           <option value="">Delete this project</option>
         </select></label>
         <label>Next step <input type="date" name="next_step" value=""></label>
-        <label class="wide">Notes <textarea name="note" rows="3" maxlength="5000"></textarea></label>
-        <button class="button" disabled>Save</button>
+        <label class="full">Notes <textarea name="note" rows="3" maxlength="5000"></textarea></label>
+        <button class="button main" disabled>Save</button>
       </form>
     </details>
   </li>

@@ -1,14 +1,8 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const places = JSON.parse($("data").textContent);
+const places = JSON.parse($("data").textContent); // app.py has sorted them, the most useful first
 const PAGE = 50;
-let limit = PAGE;
-
-// The most useful ones first. The words come from score.py
-const CHECKS = ["gone", "needs work", "only social media", "small fixes", "no website known", "could not check", "not checked", "fine"];
-const rank = place => CHECKS.indexOf(place.website_check);
-const refused = place => place.status === "do not contact";
-places.sort((a, b) => refused(a) - refused(b) || rank(a) - rank(b) || b.website_points - a.website_points || a.name.localeCompare(b.name));
+let limit = PAGE, found = [];
 
 // Text from the map is only ever added as text, never as HTML
 function add(parent, tag, text, className) {
@@ -19,127 +13,140 @@ function add(parent, tag, text, className) {
 }
 const page = place => `${document.body.dataset.root}/business/${place.id}`;
 const number = value => value.toLocaleString("en-US");
-// "Gone" alone could also mean the business
-const label = check => ["gone", "fine"].includes(check) ? `website ${check}` : check;
-const css = check => check.replaceAll(" ", "-");
 
-function draw(parent, tag, attributes) {
-  const element = parent.appendChild(document.createElementNS("http://www.w3.org/2000/svg", tag));
-  for (const name in attributes) element.setAttribute(name, attributes[name]);
-  return element;
-}
 function addIcon(parent, name) {
-  draw(draw(parent, "svg", { class: "icon", "aria-hidden": "true" }), "use", { href: `${document.body.dataset.root}/static/icons.svg#${name}` });
+  const svg = parent.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "svg"));
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  svg.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "use"))
+    .setAttribute("href", `${document.body.dataset.root}/static/icons.svg#${name}`);
 }
-const letters = name => name.replaceAll("&", " ").replaceAll("The ", "").split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0].toUpperCase()).join("");
 
-function addChoice(value, text, count) {
-  const label = add($("checks"), "label", undefined, "choice");
-  const input = add(label, "input");
-  Object.assign(input, { type: "radio", name: "check", value, checked: !value });
-  const button = add(label, "span");
-  if (value) add(button, "i", undefined, `dot ${css(value)}`);
-  button.append(`${text} `);
-  add(button, "b", number(count));
-}
+const group = () => document.querySelector("[name=group]:checked").value;
+const inGroup = place => !group() || (group() === "worth" ? place.worth : place.website_check === "no website known");
 
 function matches(place) {
-  const check = document.querySelector("[name=check]:checked").value;
   const words = $("words").value.toLowerCase().split(/\s+/).filter(Boolean);
   const text = `${place.name} ${place.address} ${place.postcode}`.toLowerCase();
-  return (!check || place.website_check === check) && words.every(word => text.includes(word))
+  return inGroup(place) && words.every(word => text.includes(word))
+    && (!$("reason").value || place.website_check === $("reason").value)
     && !($("new").checked && place.status)
-    && ["phone", "email"].every(detail => !$(detail).checked || place[detail]);
+    && (!$("contact").value || $("contact").value.split(" ").some(detail => place[detail]));
+}
+
+// Only the reasons that this tab has
+function fillReasons() {
+  const counts = new Map();
+  for (const place of places.filter(inGroup)) counts.set(place.website_check, (counts.get(place.website_check) || 0) + 1);
+  const chosen = $("reason").value;
+  $("reason").replaceChildren(new Option("Any reason", ""));
+  for (const [check, count] of counts) {
+    const text = ["gone", "fine"].includes(check) ? `website ${check}` : check;
+    $("reason").add(new Option(`${text[0].toUpperCase()}${text.slice(1)} (${number(count)})`, check));
+  }
+  $("reason").value = counts.has(chosen) ? chosen : "";
+}
+
+function addContact(cell, icon, text, short, link) {
+  if (!text) return;
+  if (!link) return add(cell, "span", text);
+  const button = add(cell, "a");
+  button.href = link;
+  addIcon(button, icon);
+  add(button, "span", text, "wide");
+  add(button, "span", short, "short");
 }
 
 function addPlace(place) {
-  const row = add($("places"), "li", undefined, "place");
-  add(row, "span", letters(place.name), `tile ${css(place.website_check)}`).setAttribute("aria-hidden", "true");
-  const who = add(row, "div");
-  const name = add(add(who, "strong"), "a", place.name);
-  name.href = page(place);
+  const row = add($("places").tBodies[0], "tr");
+  row.dataset.id = place.id;
+  const who = add(row, "td");
+  add(who, "a", place.name, "name").href = page(place);
   add(who, "span", [place.address, place.postcode].filter(Boolean).join(", "), "muted");
-  const website = add(row, "div");
-  const sign = add(website, "span", undefined, `sign ${css(place.website_check)}`);
-  addIcon(sign, css(place.website_check));
-  sign.append(label(place.website_check));
-  const gone = place.website_check === "gone";
-  add(website, "span", gone ? "maybe the business is closed too" : place.website_problems || place.note || place.remarks, "muted");
-  const contact = add(row, "div", undefined, "contact");
-  for (const [icon, text] of [["phone", place.phone], ["mail", place.email]]) {
-    if (!text) continue;
-    const line = add(contact, "span");
-    addIcon(line, icon);
-    add(line, "span", text);
+  const why = add(row, "td", undefined, place.tone);
+  add(why, "b", place.reason);
+  add(why, "span", place.detail, "muted");
+  const contact = add(row, "td", undefined, "contact");
+  if (place.status !== "do not contact") {
+    addContact(contact, "phone", place.phone, "Call", place.call);
+    addContact(contact, "mail", place.email, "Write", place.write);
   }
-  if (place.status) {
-    const line = add(contact, "span", undefined, refused(place) ? "due" : "listed");
-    addIcon(line, "list");
-    add(line, "span", `My list: ${place.status}`);
-  }
-  if (gone && place.website) {
-    add(contact, "span", `Old address: ${place.website.replace(/^https?:\/\/|\/.*$/gi, "")}`, "muted");
-  } else if (/^https?:\/\//i.test(place.website)) {
-    const line = add(contact, "span");
-    addIcon(line, "globe");
-    const link = add(line, "a", "Open website");
-    Object.assign(link, { href: place.website, target: "_blank", rel: "noopener noreferrer" });
-    link.setAttribute("aria-label", `Open website of ${place.name}`);
-  }
+  const status = $("status").content.firstElementChild.cloneNode(true);
+  Object.assign(status.dataset, { place: place.id, name: place.name, saved: place.status });
+  status.setAttribute("aria-label", `Status of ${place.name}`);
+  status.value = place.status;
+  add(row, "td").append(status);
+}
+
+function showRows() {
+  $("places").tBodies[0].replaceChildren();
+  $("places").hidden = !found.length;
+  found.slice(0, limit).forEach(addPlace);
+  $("more").hidden = found.length <= limit;
 }
 
 function show() {
-  const found = places.filter(matches);
-  $("found").textContent = found.length
-    ? `${number(found.length)} of ${number(places.length)} businesses` : "No business matches. Try fewer filters";
-  $("places").replaceChildren();
-  found.slice(0, limit).forEach(addPlace);
-  $("more").hidden = found.length <= limit;
-  if (map) drawMap(found);
+  limit = PAGE;
+  found = places.filter(matches);
+  $("found").textContent = found.length ? `${number(found.length)} business${found.length > 1 ? "es" : ""}` : "No business matches. Try fewer filters";
+  showRows();
+  if (map) drawMap();
 }
 
-// The app opens the map by itself if there is room. In the demo it waits for a click, because it loads from another website
-const COLORS = { "gone": "#a92c12", "needs work": "#d14f2e", "only social media": "#c9760f", "small fixes": "#c9960f", "fine": "#2c8559" };
+// The map loads from another website, so it waits for a click
+const COLORS = { bad: "#a5280f", warn: "#b06f00" };
 let map, points;
 
-function drawMap(found) {
+function mark(place) {
+  const index = found.indexOf(place);
+  if (index >= limit) { limit = index + 1; showRows(); }
+  document.querySelector(".marked")?.classList.remove("marked");
+  const row = $("places").tBodies[0].rows[index];
+  row.classList.add("marked");
+  row.scrollIntoView({ block: "nearest" });
+}
+
+function drawMap() {
   points.clearLayers();
   for (const place of found) {
     const popup = document.createElement("div");
-    add(add(popup, "strong"), "a", place.name).href = page(place);
-    add(popup, "div", label(place.website_check));
+    add(popup, "a", place.name, "name").href = page(place);
     L.circleMarker([place.latitude, place.longitude], {
-      radius: 7, color: "#fff", weight: 1.5, fillOpacity: 0.95, fillColor: COLORS[place.website_check] || "#5f6b76",
-    }).bindPopup(popup).addTo(points);
+      radius: 7, color: "#fff", weight: 1.5, fillOpacity: 0.95, fillColor: COLORS[place.tone] || "#55625f",
+    }).bindPopup(popup).on("click", () => mark(place)).addTo(points);
   }
+  if (found.length) map.fitBounds(points.getBounds(), { padding: [24, 24], maxZoom: 16, animate: false });
 }
 
-function openMap() {
-  $("map").replaceChildren();
-  $("map").classList.add("open");
-  map = L.map("map", { preferCanvas: true });
+$("show-map").addEventListener("click", () => {
+  const open = $("map").hidden;
+  $("map").hidden = !open;
+  $("show-map").setAttribute("aria-expanded", open);
+  if (map || !open) return map?.invalidateSize();
+  map = L.map("map", { preferCanvas: true }).setView([0, 0], 1);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
   points = L.featureGroup().addTo(map);
-  if (places.length) map.fitBounds(L.latLngBounds(places.map(place => [place.latitude, place.longitude])).pad(0.05));
-  drawMap(places.filter(matches));
-}
-$("show-map").addEventListener("click", openMap);
+  drawMap();
+});
 
-addChoice("", "All", places.length);
-let x = 0;
-for (const check of CHECKS) {
-  const count = places.filter(place => place.website_check === check).length;
-  if (!count) continue;
-  const text = label(check);
-  addChoice(check, text[0].toUpperCase() + text.slice(1), count);
-  const width = count * 100 / places.length;
-  draw($("bar"), "rect", { class: css(check), x, width, height: 4 });
-  x += width;
-}
-$("filters").addEventListener("input", () => { limit = PAGE; show(); });
+$("more-filters").addEventListener("click", () => {
+  const open = $("other-filters").classList.toggle("open");
+  $("more-filters").setAttribute("aria-expanded", open);
+});
+$("filters").addEventListener("input", event => { if (event.target.name === "group") fillReasons(); show(); });
 $("filters").addEventListener("submit", event => event.preventDefault());
-$("more").addEventListener("click", () => { limit += PAGE; show(); });
+$("more").addEventListener("click", () => { limit += PAGE; showRows(); });
+document.addEventListener("saved", event => {
+  places.find(place => place.id === event.target.dataset.place).status = event.target.value;
+});
+// The page of a business uses this to go to the previous and the next one
+$("places").addEventListener("click", event => {
+  if (!event.target.closest("a.name")) return;
+  try {
+    sessionStorage.setItem("list", JSON.stringify({ title: document.title, back: location.pathname, ids: found.map(place => place.id) }));
+  } catch { /* too long for this browser: then there is no previous and next */ }
+});
+fillReasons();
 show();
-if (!document.querySelector(".demo") && matchMedia("(min-width: 1000px)").matches) openMap();

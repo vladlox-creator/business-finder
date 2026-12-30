@@ -3,69 +3,68 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Businesses</title>
 <style>
+@font-face { font-family: Overpass; src: url(data:font/woff2;base64,{{FONT}}) format("woff2"); font-weight: 100 900; ascent-override: 98.4%; descent-override: 28.2%; }
 :root {
   color-scheme: light;
-  --page: #f4f5f7; --surface: #ffffff; --line: #dcdfe4;
-  --text: #191919; --muted: #5c5f66; --bar: #257de0; --link: #0b5cad;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --page: #101113; --surface: #191919; --line: #34363a;
-    --text: #efefef; --muted: #a6a8ad; --bar: #338ced; --link: #7db7f5;
-  }
+  --page: #fff; --soft: #f6f7f7; --line: #e2e6e6; --edge: #c5cdcd; --field: #7d8a8a;
+  --text: #142021; --muted: #55625f; --main: #0b5560;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { max-width: 1160px; margin: 0 auto; padding: 32px 20px 64px; }
-h1 { margin: 0; font-size: 1.9rem; line-height: 1.2; }
-h2 { margin: 0 0 4px; font-size: 1.15rem; }
+body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.45 Overpass, system-ui, "Segoe UI", sans-serif; }
+main { max-width: 1248px; margin: 0 auto; padding: 32px 24px 64px; }
+h1 { margin: 0 0 6px; font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+h2 { margin: 0 0 4px; font-size: 17px; font-weight: 700; }
 p { margin: 0; }
-.muted { color: var(--muted); font-size: .9rem; }
-.tiles { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 24px 0; }
-.tiles dt { color: var(--muted); font-size: .9rem; }
-.tiles dd { margin: 0; font-size: 1.7rem; font-weight: 650; line-height: 1.25; }
-.panels { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+strong { font-weight: 650; }
+.muted { color: var(--muted); font-size: 14px; }
+.tiles { display: flex; flex-wrap: wrap; gap: 12px 48px; margin: 24px 0 32px; }
+.tiles dt { color: var(--muted); font-size: 14px; }
+.tiles dd { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.25; }
+.panels { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px 64px; align-items: start; }
 #reasons-panel { grid-column: 1 / -1; }
-summary { font-size: 1.15rem; font-weight: 700; cursor: pointer; }
-.status { display: block; color: var(--muted); font-size: .8rem; }
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+summary { width: max-content; font-size: 17px; font-weight: 700; cursor: pointer; }
+.status { display: block; color: var(--muted); font-size: 14px; }
 .bars { list-style: none; margin: 14px 0 0; padding: 0; }
 .bars .row { display: grid; grid-template-columns: 8.5em 1fr; gap: 10px; align-items: center; min-height: 30px; }
 .track { display: flex; align-items: center; gap: 8px; }
-.bar { height: 16px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--bar); }
-.count { font-size: .9rem; font-variant-numeric: tabular-nums; }
+.bar { height: 14px; min-width: 2px; background: var(--main); }
+.count { font-size: 14px; font-variant-numeric: tabular-nums; }
 .plain { width: 100%; margin-top: 12px; border-collapse: collapse; }
 .plain th, .plain td { padding: 6px 0; border-top: 1px solid var(--line); text-align: left; font-weight: 400; }
+.plain thead th { color: var(--muted); font-size: 13px; font-weight: 650; }
 .plain .number { text-align: right; font-variant-numeric: tabular-nums; }
-.filters { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; margin: 32px 0 12px; }
-.filters label { font-size: .9rem; }
-.filters input[type=search], .filters select { display: block; min-height: 40px; padding: 6px 10px; border: 1px solid var(--muted); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; }
-.filters input[type=search] { width: min(320px, 80vw); }
-.check { display: flex; gap: 8px; align-items: center; min-height: 40px; }
-.check input { width: 18px; height: 18px; }
-.scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin: 40px 0 12px; }
+.filters label { font-size: 14px; font-weight: 650; }
+.filters input[type=search] { display: block; width: min(320px, 80vw); min-height: 40px; margin-top: 5px; padding: 0 11px; border: 1px solid var(--field); border-radius: 6px; background: var(--page); color: inherit; font: inherit; font-weight: 400; }
+.filters .check { display: flex; gap: 9px; align-items: center; min-height: 40px; color: var(--muted); font-size: 15px; font-weight: 400; }
+.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--main); }
+.scroll { overflow-x: auto; }
 .scroll table { width: 100%; min-width: 860px; border-collapse: collapse; }
-.scroll th, .scroll td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
-.scroll th { color: var(--muted); font-size: .85rem; font-weight: 600; white-space: nowrap; }
-.scroll td { font-size: .93rem; overflow-wrap: anywhere; }
+.scroll th, .scroll td { padding: 9px 14px 9px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.scroll th { color: var(--muted); font-size: 13px; font-weight: 650; white-space: nowrap; }
+.scroll td { overflow-wrap: anywhere; }
+.scroll tbody tr:hover { background: var(--soft); }
 .scroll td:nth-child(1) { width: 26%; }
 .scroll td:nth-child(5) { white-space: nowrap; }
-a { color: var(--link); }
-.foot { margin-top: 24px; }
-.more { min-height: 44px; margin-top: 14px; padding: 8px 18px; border: 1px solid var(--muted); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
-:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
+a { color: var(--main); text-underline-offset: 3px; }
+.more { min-height: 40px; margin-top: 16px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 6px; background: var(--page); color: inherit; font: inherit; font-weight: 650; cursor: pointer; }
+.more:hover { background: var(--soft); }
+:focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
 [hidden] { display: none !important; }
 @media (max-width: 760px) {
-  .panels { grid-template-columns: 1fr; }
-  /* on a phone every job becomes a card */
+  main { padding: 16px 16px 48px; }
+  h1 { font-size: 23px; }
+  .panels { grid-template-columns: minmax(0, 1fr); }
+  .filters input[type=search] { min-height: 44px; font-size: 16px; }
+  .filters .check, .more { min-height: 44px; }
+  /* on a phone every business becomes a block */
   .scroll table { min-width: 0; }
   .scroll table, .scroll tbody, .scroll tr, .scroll td { display: block; }
   .scroll thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .scroll tr { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .scroll tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
   .scroll td, .scroll td:nth-child(n) { width: auto; padding: 1px 0; border: 0; white-space: normal; }
   .scroll td:empty { display: none; }
   .scroll td[data-name]::before { content: attr(data-name) ": "; color: var(--muted); }
@@ -78,17 +77,17 @@ a { color: var(--link); }
   <p class="muted">Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Open Database License. Emails come from the map or from the websites of the businesses.</p>
   <dl class="tiles" id="tiles"></dl>
   <div class="panels">
-    <section class="panel">
+    <section>
       <h2>How complete the list is</h2>
       <p class="muted">Share of businesses that have each detail.</p>
       <ul class="bars" id="filled"></ul>
     </section>
-    <section class="panel" id="checks-panel">
+    <section id="checks-panel">
       <h2>How sure the details are</h2>
       <p class="muted">Compared with the business's own website, if it has one that opens.</p>
       <table class="plain"><thead><tr><th scope="col">Result</th><th scope="col" class="number">Address</th><th scope="col" class="number">Phone</th><th scope="col" class="number">Email</th></tr></thead><tbody id="checks"></tbody></table>
     </section>
-    <details class="panel" id="reasons-panel">
+    <details id="reasons-panel">
       <summary>Why some have no email</summary>
       <table class="plain"><thead><tr><th scope="col">Reason</th><th scope="col" class="number">Businesses</th></tr></thead><tbody id="reasons"></tbody></table>
     </details>

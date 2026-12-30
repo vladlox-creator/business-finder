@@ -1,0 +1,28 @@
+"use strict";
+// The list remembers what it showed, so you can go through it one by one
+const crumb = document.querySelector(".crumb");
+const address = id => `${document.body.dataset.root}/business/${id}`;
+let list;
+try { list = JSON.parse(sessionStorage.getItem("list")); } catch { /* the page works without it */ }
+const index = list ? list.ids.indexOf(crumb.dataset.id) : -1;
+if (index >= 0) {
+  const back = document.getElementById("back");
+  back.textContent = list.title;
+  back.href = list.back;
+  document.getElementById("where").textContent = `${(index + 1).toLocaleString("en-US")} of ${list.ids.length.toLocaleString("en-US")}`;
+  for (const [name, id] of [["previous", list.ids[index - 1]], ["next", list.ids[index + 1]]]) {
+    if (id) document.getElementById(name).href = address(id); // without an address it is only text
+  }
+  document.getElementById("pager").hidden = false;
+}
+
+const copy = document.getElementById("copy");
+copy?.addEventListener("click", async () => {
+  const facts = [...document.querySelectorAll(".proof li")].map(item => [...item.children].map(part => part.textContent).join(". "));
+  try {
+    await navigator.clipboard.writeText([document.querySelector("h1").textContent, ...facts].join("\n"));
+    copy.textContent = "Copied";
+  } catch {
+    copy.textContent = "Your browser did not allow it";
+  }
+});

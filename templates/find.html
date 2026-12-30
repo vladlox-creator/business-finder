@@ -1,51 +1,55 @@
 {% extends "base.html" %}
-{% from "parts.html" import icon, bar %}
 {% set page = "find" %}
 {% block head %}<script src="{{ url_for('static', filename='progress.js') }}" defer></script>{% endblock %}
 {% block main %}
-<section class="hero">
-  <h1>Which businesses need a better website?</h1>
-  <p>Choose a city and a kind of business. You get a list with what is wrong with each website, and how to contact the owner.</p>
-  <form class="search" action="{{ url_for('start_search') }}" method="post">
-    <label>{{ icon("pin") }}<span>City</span><input name="city" required maxlength="200" placeholder="Leeds, UK" autocomplete="off"></label>
-    <label>{{ icon("store") }}<span>Kind of business</span><select name="kind" required>
+<div class="narrow">
+<h1 class="big">Find businesses that need a better website</h1>
+<p class="lead">Choose a city and a kind of business. The app opens every website and tells you what is wrong with it.</p>
+<form action="{{ url_for('start_search') }}" method="post">
+  <div class="search">
+    <label>City <input name="city" required maxlength="200" placeholder="Leeds, UK" autocomplete="off"></label>
+    <label>Kind of business <select name="kind" required>
       {% for kind in kinds %}<option value="{{ kind }}">{{ kind | capitalize }}</option>{% endfor %}
     </select></label>
-    <button class="button go"{% if demo %} disabled{% endif %}>{{ icon("search") }}Search</button>
-    <label class="check"><input type="checkbox" name="overture"> Search a second source too: more businesses, but also more old ones</label>
-  </form>
-</section>
+    <button class="button main"{% if demo %} disabled{% endif %}>Search</button>
+  </div>
+  <label class="check"><input type="checkbox" name="overture"> Add a second source: more businesses, but more of them are closed</label>
+</form>
 <section id="progress" class="progress" {% if state.running %}data-running{% elif not state.error and not state.message %}hidden{% endif %}>
   <p id="message" role="status">{{ state.error or state.message }}</p>
   <progress id="bar" max="{{ state.total or 1 }}" value="{{ state.done }}" aria-label="Websites checked" {% if not state.running %}hidden{% endif %}></progress>
   <a id="list" href="{{ url_for('results_page', number=state.search or 0) }}"{% if not state.search %} hidden{% endif %}>Open the list</a>
   {% if state.running %}
-  <form action="{{ url_for('stop_search') }}" method="post"><button class="button second">Stop</button></form>
+  <form action="{{ url_for('stop_search') }}" method="post"><button class="button">Stop</button></form>
   {% endif %}
   {% for city in state.cities %}
   <form action="{{ url_for('start_search') }}" method="post">
     <input type="hidden" name="city" value="{{ city }}"><input type="hidden" name="kind" value="{{ state.kind }}">
-    <button class="button second">{{ city }}</button>
+    <button class="button">{{ city }}</button>
   </form>
   {% endfor %}
 </section>
 <section>
   <h2>Your searches</h2>
   {% if searches %}
-  <ul class="searches">
+  <table class="searches">
+    <thead><tr><th scope="col">Search</th><th scope="col" class="num">Worth a look</th><th scope="col" class="num">Businesses</th><th scope="col">Checked</th></tr></thead>
+    <tbody>
     {% for search in searches %}
     {% set found = counts.get(search.id, {}) %}
     {% set worth = namespace(count=0) %}{% for check in worth_a_look %}{% set worth.count = worth.count + found.get(check, 0) %}{% endfor %}
-    <li>
-      <a href="{{ url_for('results_page', number=search.id) }}">{{ search.title }}</a>
-      <p><strong>{{ worth.count }}</strong> worth a look <span class="muted">of {{ "{:,}".format(search.businesses) }}</span></p>
-      {{ bar(found) }}
-      <span class="muted">{{ search.saved_at[:10] }}{% if not search.finished %}, not finished{% endif %}</span>
-    </li>
+    <tr>
+      <td><a class="name" href="{{ url_for('results_page', number=search.id) }}">{{ search.title }}</a></td>
+      <td class="num" data-name="worth a look"><b>{{ "{:,}".format(worth.count) }}</b></td>
+      <td class="num" data-name="business{{ 'es' if search.businesses != 1 }}">{{ "{:,}".format(search.businesses) }}</td>
+      <td class="muted">{{ search.saved_at | day }}{% if not search.finished %}, not finished{% endif %}</td>
+    </tr>
     {% endfor %}
-  </ul>
+    </tbody>
+  </table>
   {% else %}
   <p class="muted">Nothing here yet. The first search of a big city can take several minutes.</p>
   {% endif %}
 </section>
+</div>
 {% endblock %}

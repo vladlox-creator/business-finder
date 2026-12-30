@@ -1,4 +1,3 @@
-{% from "parts.html" import icon %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,10 +10,10 @@
 </head>
 <body data-root="{{ request.script_root }}">
 <header class="top">
-  <a class="brand" href="{{ url_for('start_page') }}"><img src="{{ url_for('static', filename='icon.svg') }}" alt="" width="30" height="30">Business Finder</a>
+  <a class="brand" href="{{ url_for('start_page') }}"><img src="{{ url_for('static', filename='icon.svg') }}" alt="" width="26" height="26"><span>Business Finder</span></a>
   <nav aria-label="Main">
-    {% for name, address, text, picture in (("find", "start_page", "Find", "search"), ("list", "list_page", "My list", "list"), ("work", "work_page", "Work", "work")) %}
-    <a href="{{ url_for(address) }}"{% if page == name %} aria-current="page"{% endif %}>{{ icon(picture) }}{{ text }}</a>
+    {% for name, address, text in (("find", "start_page", "Find"), ("list", "list_page", "My list"), ("work", "work_page", "Work")) %}
+    <a href="{{ url_for(address) }}"{% if page == name %} aria-current="page"{% endif %}>{{ text }}</a>
     {% endfor %}
   </nav>
 </header>
