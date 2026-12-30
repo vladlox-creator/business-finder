@@ -38,8 +38,11 @@ def remember(db, question, ask, days):
 
 
 def check_name(place):
-    """The question for a website check. If the map changes one of these details, it is a new question."""
-    return "check " + json.dumps([place[key] for key in ("website", "name", "address", "phone", "map_email")])
+    """The question for a website check. If the map changes one of these details, it is a new question.
+
+    With better rules, change the number: then every website is checked again.
+    """
+    return "check 2 " + json.dumps([place[key] for key in ("website", "name", "address", "phone", "map_email")])
 
 
 def known_check(db, place):

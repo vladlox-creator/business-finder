@@ -12,7 +12,7 @@ from bs4 import BeautifulSoup
 from check import CONFIRMED, DIFFERENT, MAP_ONLY, TAKEN, check_address, check_phone, phone_key, structured
 from emails import EMAIL, choose_email, is_named_after, main_domain, map_email
 from places import meters
-from score import PROBLEMS, find_problems, has_form, shows_phone
+from score import PROBLEMS, find_problems, has_form, may_have_form, shows_phone
 from web import get_page
 from words import CONTACT_LINKS, is_directory
 
@@ -46,7 +46,7 @@ def read_page(page, address):
     """
     soup = BeautifulSoup(page, "html.parser")
     found, phones, addresses = structured(soup)
-    form = has_form(soup)
+    form, hidden_form = has_form(soup), may_have_form(soup)
     for tag in soup(["script", "style", "noscript", "template"]):
         tag.decompose()
     links = []
@@ -62,14 +62,15 @@ def read_page(page, address):
             links.append(contact)
     text = soup.get_text(" ")
     links.sort(key=lambda link: link[0])
-    return {"text": text, "form": form, "problems": find_problems(soup, text, address, date.today().year),
+    return {"text": text, "form": form, "hidden_form": hidden_form,
+            "problems": find_problems(soup, text, address, date.today().year),
             "emails": [email.lower() for part in [*found, text] for email in EMAIL.findall(part)],
             "phones": phones, "addresses": addresses, "links": list(dict.fromkeys(url for _, url in links))}
 
 
 def cannot_contact(site):
-    """No email, phone, form or booking link on the pages that were read."""
-    return not (site["emails"] or site["phones"] or site["form"] or shows_phone(site["text"]))
+    """No email, phone, form or booking link on the pages that were read, and nothing that could become a form."""
+    return not (site["emails"] or site["phones"] or site["form"] or site["hidden_form"] or shows_phone(site["text"]))
 
 
 def why_no_email(site, stranger):
@@ -130,6 +131,17 @@ def is_finished(result):
     return all(result[status] in (CONFIRMED, TAKEN) for status in ("email_status", "phone_status", "address_status"))
 
 
+def first_page(website):
+    """Return the page of the link, or the home page if the link is an old one. Then the website itself still exists."""
+    try:
+        return get_page(website)
+    except requests.HTTPError as problem:
+        home = urljoin(website, "/")
+        if problem.response.status_code not in (404, 410) or website in (home, home.rstrip("/")):
+            raise
+        return get_page(home)
+
+
 def visit(website, places, chain=False):
     """Read a website and compare it with its places. Return one result for each, or why it did not work."""
     def failed(note, *remarks):
@@ -137,7 +149,7 @@ def visit(website, places, chain=False):
     if is_directory(urlsplit(website).hostname):
         return failed("the link is a social network or a directory")
     try:
-        first = get_page(website)
+        first = first_page(website)
         domains = {main_domain(urlsplit(url).hostname) for url in (website, first.url)}
         site = read_page(first.content, first.url)
     except PermissionError as problem:
@@ -162,7 +174,8 @@ def visit(website, places, chain=False):
         except Exception:  # the other contact pages can still have it
             unread += 1
             continue
-        site["form"] = site["form"] or more["form"]
+        for form in "form", "hidden_form":
+            site[form] = site[form] or more[form]
         site["text"] += " " + more["text"]
         site["emails"] += more["emails"]
         site["phones"] += more["phones"]

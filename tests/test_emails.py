@@ -71,6 +71,13 @@ PAGE = """<html><head><script>var x = "info@tracker.com"</script></head><body>
 Mail: team@a.example. <b>hallo@a.example</b>Tel 123 and info [at] hidden.example</body></html>"""
 
 
+@pytest.mark.parametrize("text, website", [
+    ("INFO@Smile.example", "http://smile.example"), ("smile@gmail.com; anna@smile.example", "http://smile.example"),
+    ("smile@gmail.com", ""), ("", "")])
+def test_an_email_names_the_website(text, website):
+    assert emails.website_of(text) == website
+
+
 def test_reading_a_page():
     found = read_page(PAGE, "https://a.example/")
     assert found["emails"] == ["info@a.example", "team@a.example", "hallo@a.example"]
@@ -199,6 +206,19 @@ def test_the_problems_of_a_website(sites, ask):
     assert ask("http://e.example/")["problems"] == []  # it has a secure version
     assert ask("https://c.example/")["problems"] == []  # the form is on the contact page
     assert ask("https://d.example/")["problems"] == []  # the contact page did not open, so we don't know
+    pages["https://c.example/kontakt"] = '<div class="sqs-block-form"></div>'
+    assert ask("https://c.example/")["problems"] == []  # a script builds the form, so we don't know
+
+
+def test_an_old_link_leads_to_the_home_page(sites, ask):
+    pages, opened = sites
+    failed = requests.Response()
+    failed.status_code = 404
+    pages["https://a.example/old"] = pages["https://b.example"] = requests.HTTPError(response=failed)
+    pages["https://a.example/"] = "info@a.example"
+    assert ask("https://a.example/old")["email"] == "info@a.example"
+    assert ask("https://b.example")["note"] == "the website answered with error 404"
+    assert opened == ["https://a.example/old", "https://a.example/", "https://b.example"]
 
 
 def test_many_websites_and_one_visitor_per_chain(sites, place):
