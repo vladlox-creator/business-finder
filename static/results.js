@@ -45,7 +45,7 @@ function addPlace(place) {
   if (place.status) add(who, "span", `My list: ${place.status}`, refused(place) ? "sign gone" : "sign");
   const website = add(row, "div");
   add(website, "span", place.website_check, sign(place.website_check));
-  add(website, "span", place.website_problems || place.note, "muted");
+  add(website, "span", place.website_problems || place.note || place.remarks, "muted");
   const contact = add(row, "div");
   if (place.phone) add(contact, "span", place.phone);
   if (place.email) add(contact, "span", place.email);
@@ -63,7 +63,43 @@ function show() {
   $("places").replaceChildren();
   found.slice(0, limit).forEach(addPlace);
   $("more").hidden = found.length <= limit;
+  if (map) drawMap(found);
 }
+
+// The map is loaded only when somebody wants to see it
+const COLORS = { "gone": "#b3341f", "needs work": "#b3341f", "only social media": "#b97700", "small fixes": "#b97700", "fine": "#1c7a4e" };
+let map, points;
+
+function drawMap(found) {
+  points.clearLayers();
+  for (const place of found) {
+    const popup = document.createElement("div");
+    add(add(popup, "strong"), "a", place.name).href = `/business/${place.id}`;
+    add(popup, "div", place.website_check);
+    L.circleMarker([place.latitude, place.longitude], {
+      radius: 7, color: "#fff", weight: 1.5, fillOpacity: 0.95, fillColor: COLORS[place.website_check] || "#5f6b76",
+    }).bindPopup(popup).addTo(points);
+  }
+}
+
+$("show-map").addEventListener("click", event => {
+  const open = $("map").hidden;
+  $("map").hidden = !open;
+  $("split").classList.toggle("open", open);
+  event.target.textContent = open ? "Hide the map" : "Show the map";
+  event.target.setAttribute("aria-expanded", open);
+  if (!open) return;
+  if (!map) {
+    map = L.map("map", { preferCanvas: true });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).addTo(map);
+    points = L.featureGroup().addTo(map);
+    map.fitBounds(L.latLngBounds(places.map(place => [place.latitude, place.longitude])).pad(0.05));
+  }
+  map.invalidateSize();
+  drawMap(places.filter(matches));
+});
 
 addChoice("", "All", places.length);
 for (const check of CHECKS) {
