@@ -105,7 +105,7 @@ Or use it as an app in your browser:
 python app.py          # then open http://127.0.0.1:5000
 ```
 
-You see the progress, filter the list by how the websites are, look at it on a map and download it as Excel. Each business has a page for your status, notes and the date of the next contact. The app runs only on your computer. Your list is in `app.db`: copy that file to keep a backup.
+You see the progress, filter the list by how the websites are, look at it on a map and download it as Excel. Each business has a page for your status, notes and the date of the next contact. The app runs only on your computer. On the page Work you keep links to freelance projects. If [Job Scraper](https://github.com/vladlox-creator/job-scraper) is in the folder next to this one, you see its open jobs there too. Your lists are in `app.db`: copy that file to keep a backup.
 
 Tests need no internet: `pip install -r requirements-dev.txt`, then `python -m pytest`.
 
@@ -128,6 +128,7 @@ city name -> its border (Nominatim) -> businesses inside it (Overpass, Overture)
 | `score.py` | Finds problems of a website and gives them points |
 | `web.py` | Downloads pages politely and safely |
 | `app.py`, `templates`, `static` | The app in the browser |
+| `jobs.py` | Reads the open jobs of Job Scraper |
 | `demo.py` | Builds the public demo in `docs/demo`. Run it again after changing a page |
 | `background.py` | Runs a search for the app, one at a time |
 | `appdata.py` | Remembers the searches of the app in `app.db` |
