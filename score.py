@@ -6,6 +6,15 @@ from words import BOOKING_LINKS
 # Titles that a website program writes when nobody changed them
 EMPTY_TITLES = {"home", "home page", "homepage", "index", "my site", "new page", "startseite", "untitled",
                 "untitled document", "website", "welcome"}
+PROBLEMS = {  # what can be wrong -> points. Together 100, more points means that the website needs more work
+    "no version for phones": 30,
+    "no secure connection": 25,
+    "no way to write, call or book": 20,
+    "old copyright year": 10,
+    "no useful title": 8,
+    "no description for search engines": 7,
+}
+OLD = 4  # years
 YEAR = r"((?:19|20)\d\d)"
 # "© 2019", "© Smile Dental 2015-2019", "2019 ©". The dash is kept, see copyright_year
 COPYRIGHT = re.compile(rf"(?:©|\(c\)|copyright)\D{{0,60}}{YEAR}(?!\d)(\s*[-–—]\s*{YEAR}?)?|{YEAR}\s*©", re.I)
@@ -55,3 +64,20 @@ def has_form(soup):
         return True
     links = [link.get("href") or link.get("src") or "" for link in soup.find_all(["a", "iframe"])]
     return any(word in link.lower() for link in links if "facebook." not in link for word in BOOKING_LINKS)
+
+
+def find_problems(soup, text, address, this_year):
+    """Return what is wrong with a page, the most important first. If you can call or write needs more pages."""
+    year = copyright_year(text, this_year)
+    found = {
+        "no version for phones": no_phone_version(soup),
+        "no secure connection": not_secure(address),
+        "old copyright year": year is not None and this_year - year > OLD,
+        "no useful title": no_title(soup),
+        "no description for search engines": no_description(soup),
+    }
+    return [problem for problem in PROBLEMS if found.get(problem)]
+
+
+def points(problems):
+    return sum(PROBLEMS[problem] for problem in problems)

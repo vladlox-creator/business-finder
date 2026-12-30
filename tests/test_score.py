@@ -71,3 +71,22 @@ def test_copyright_year(text, year):
 ])
 def test_has_form(html, found):
     assert score.has_form(soup(html)) == found
+
+
+GOOD = """<title>Smile Dental</title><meta name="viewport" content="width=device-width">
+<meta name="description" content="Dentist in Berlin">"""
+
+
+def test_find_problems():
+    def find(html, address="https://smile.example"):
+        page = soup(html)
+        return score.find_problems(page, page.get_text(" "), address, this_year=2026)
+    assert find(GOOD) == []
+    assert find(GOOD + "© 2022") == []
+    assert find(GOOD + "© 2021", "http://smile.example") == ["no secure connection", "old copyright year"]
+    assert find("") == ["no version for phones", "no useful title", "no description for search engines"]
+
+
+def test_all_problems_together_are_100_points():
+    assert score.points(score.PROBLEMS) == 100
+    assert score.points([]) == 0
