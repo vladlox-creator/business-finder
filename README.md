@@ -16,6 +16,7 @@ Built by Vladislav with AI assistance.
 - **It checks each row.** It opens the website of the business and compares the phone, address and email. Next to each one you see "confirmed on the website", "different on the website" or "not checked"
 - **It finds missing emails and phones.** For dentists in Berlin, the list went from 141 emails to 356, and got 62 more phone numbers
 - **It saves businesses, not people.** `info@` is saved, `anna.schmidt@` never is
+- **It checks the websites too.** Is there a version for phones, a secure connection, a way to write or call? You see "needs work", "small fixes" or "fine", with the reasons
 - **It warns about old entries.** You see "possibly closed" if the website is gone. If there is no email, the list says why
 
 ## Example run
@@ -112,6 +113,7 @@ city name -> its border (Nominatim) -> businesses inside it (Overpass, Overture)
 | `emails.py` | Decides which email belongs to the business |
 | `words.py` | Lists of words, for example what a business email starts with. Add your language here |
 | `check.py` | Compares phones and addresses with the website |
+| `score.py` | Finds problems of a website and gives them points |
 | `web.py` | Downloads pages politely and safely |
 | `storage.py` | Remembers answers in `finder.db` |
 | `export.py`, `report_template.html` | Write the files |
