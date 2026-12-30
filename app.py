@@ -1,0 +1,75 @@
+"""The app: search, look at the results and keep your own list, in the browser.
+
+Run: python app.py
+"""
+import os
+from contextlib import closing
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from flask import Flask, abort, g, render_template, request
+
+from appdata import all_searches, open_app_db
+from background import Background
+from places import KINDS
+
+# The page may load only its own files and the map
+POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; "
+          "img-src 'self' data: https://tile.openstreetmap.org; base-uri 'none'; frame-ancestors 'none'")
+
+
+def protect():
+    """Other websites that are open in your browser must not use the app.
+
+    They can send forms to 127.0.0.1, so a form must come from our own page. And they can give their own name
+    the address 127.0.0.1, so only the names that we know are answered.
+    """
+    known = {"127.0.0.1", "localhost", *os.environ.get("APP_HOST", "").split()}
+    if urlsplit(f"//{request.host}").hostname not in known:
+        abort(403)
+    if request.method == "POST" and urlsplit(request.headers.get("Origin", "")).netloc != request.host:
+        abort(403)
+
+
+def add_headers(response):
+    response.headers["Content-Security-Policy"] = POLICY
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"  # the map wants to know who asks
+    return response
+
+
+def create_app(folder="."):
+    """Make the app. The folder is where finder.db and app.db are."""
+    app = Flask(__name__)
+    app.before_request(protect)
+    app.after_request(add_headers)
+    background = Background(folder)
+    app.extensions["background"] = background
+
+    def db():
+        if "db" not in g:
+            g.db = open_app_db(Path(folder) / "app.db")
+        return g.db
+
+    @app.teardown_appcontext
+    def close(_):
+        if "db" in g:
+            g.db.close()
+
+    @app.get("/")
+    def start_page():
+        return render_template("find.html", kinds=KINDS, searches=all_searches(db()), state=background.now())
+
+    return app
+
+
+def main():
+    with closing(open_app_db("app.db")):
+        pass  # a clear error now is better than one in the browser
+    port = int(os.environ.get("PORT") or 5000)
+    print(f"Open http://127.0.0.1:{port} in your browser. Press Ctrl+C here to close the app.")
+    create_app().run(host="127.0.0.1", port=port, threaded=True)
+
+
+if __name__ == "__main__":
+    main()

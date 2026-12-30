@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% set page = "find" %}
+{% block main %}
+<h1>Which businesses need a better website?</h1>
+<form class="search" action="/search" method="post">
+  <label>City <input name="city" required maxlength="200" placeholder="Leeds, UK" autocomplete="off"></label>
+  <label>Kind of business <select name="kind" required>
+    {% for kind in kinds %}<option>{{ kind }}</option>{% endfor %}
+  </select></label>
+  <button class="button">Search</button>
+  <label class="check"><input type="checkbox" name="overture"> Search a second source too: more businesses, but also more old ones</label>
+</form>
+<section>
+  <h2>Your searches</h2>
+  {% if searches %}
+  <ul class="searches">
+    {% for search in searches %}
+    <li>{{ search.title }}
+      <span class="muted">{{ "{:,}".format(search.businesses) }} businesses, {{ search.saved_at[:10] }}{% if not search.finished %}, not finished{% endif %}</span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Nothing here yet. Choose a city and a kind of business. The first search of a big city can take several minutes.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Business Finder{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+{% block head %}{% endblock %}
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="{{ url_for('start_page') }}">Business Finder</a>
+  <nav aria-label="Main">
+    <a href="{{ url_for('start_page') }}"{% if page == "find" %} aria-current="page"{% endif %}>Find</a>
+  </nav>
+</header>
+<main>{% block main %}{% endblock %}</main>
+<footer>Business data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></footer>
+</body>
+</html>
