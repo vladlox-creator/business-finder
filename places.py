@@ -54,6 +54,14 @@ KINDS = {
 NUMBER_FIRST = {"au", "ca", "fr", "gb", "gh", "ie", "in", "ke", "lk", "ng", "nz", "ph", "sg", "ug", "us", "za"}
 
 
+def title_of(kind, city):
+    """Cafes in Bristol, United Kingdom"""
+    if kind == "car repair":
+        kind = "car repair shop"
+    many = f"{kind[:-1]}ies" if re.search(r"[^aeiou]y$", kind) else f"{kind}s"
+    return f"{many.capitalize()} in {city['name']}, {city['country_name']}"
+
+
 def search(name):
     """Ask Nominatim for every place with this name, the best known first."""
     time.sleep(1)  # the rules of the service: at most one question a second
