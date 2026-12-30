@@ -18,7 +18,7 @@
 <div class="between">
   <p id="found" class="muted" role="status"></p>
   <button id="show-map" class="button second" type="button" aria-expanded="false" aria-controls="map">Show the map</button>
-  <a href="{{ url_for('excel', number=search.id) }}">Download all as Excel</a>
+  {% if not demo %}<a href="{{ url_for('excel', number=search.id) }}">Download all as Excel</a>{% endif %}
 </div>
 <div id="split" class="split">
   <div>

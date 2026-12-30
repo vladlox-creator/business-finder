@@ -102,3 +102,6 @@ summary { min-height: 44px; padding: 8px 0; font-weight: 600; cursor: pointer; }
   .split.open .place { grid-template-columns: 1fr 1fr; }
   .split .map { position: sticky; top: 16px; height: calc(100vh - 32px); }
 }
+.demo { margin: 0; padding: 10px 20px; background: var(--yellow-back); color: var(--yellow); }
+.demo a { color: inherit; }
+.button:disabled { opacity: .55; cursor: not-allowed; filter: none; }

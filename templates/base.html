@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 {% block head %}{% endblock %}
 </head>
-<body>
+<body data-root="{{ request.script_root }}">
 <header class="top">
   <a class="brand" href="{{ url_for('start_page') }}">Business Finder</a>
   <nav aria-label="Main">
@@ -16,6 +16,7 @@
     <a href="{{ url_for('list_page') }}"{% if page == "list" %} aria-current="page"{% endif %}>My list</a>
   </nav>
 </header>
+{% if demo %}<p class="demo">This is a demo. All businesses in it are invented, and you cannot search or save here. <a href="https://github.com/vladlox-creator/business-finder">Get the real app</a></p>{% endif %}
 <main>{% block main %}{% endblock %}</main>
 <footer>Business data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></footer>
 </body>

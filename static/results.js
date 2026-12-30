@@ -17,6 +17,7 @@ function add(parent, tag, text, className) {
   if (className) element.className = className;
   return element;
 }
+const page = place => `${document.body.dataset.root}/business/${place.id}`;
 const number = value => value.toLocaleString("en-US");
 const sign = check => `sign ${check.replaceAll(" ", "-")}`;
 
@@ -40,7 +41,7 @@ function addPlace(place) {
   const row = add($("places"), "li", undefined, "place");
   const who = add(row, "div");
   const name = add(add(who, "strong"), "a", place.name);
-  name.href = `/business/${place.id}`;
+  name.href = page(place);
   add(who, "span", [place.address, place.postcode].filter(Boolean).join(", "), "muted");
   if (place.status) add(who, "span", `My list: ${place.status}`, refused(place) ? "sign gone" : "sign");
   const website = add(row, "div");
@@ -74,7 +75,7 @@ function drawMap(found) {
   points.clearLayers();
   for (const place of found) {
     const popup = document.createElement("div");
-    add(add(popup, "strong"), "a", place.name).href = `/business/${place.id}`;
+    add(add(popup, "strong"), "a", place.name).href = page(place);
     add(popup, "div", place.website_check);
     L.circleMarker([place.latitude, place.longitude], {
       radius: 7, color: "#fff", weight: 1.5, fillOpacity: 0.95, fillColor: COLORS[place.website_check] || "#5f6b76",
