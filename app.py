@@ -19,7 +19,7 @@ from places import KINDS
 
 # What the list shows of every business
 SHOWN = ("id", "name", "address", "postcode", "city", "phone", "email", "website", "latitude", "longitude",
-         "website_check", "website_points", "website_problems")
+         "website_check", "website_points", "website_problems", "note")
 
 # The page may load only its own files and the map
 POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; "

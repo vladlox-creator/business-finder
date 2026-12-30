@@ -41,7 +41,7 @@ function addPlace(place) {
   add(who, "span", [place.address, place.postcode].filter(Boolean).join(", "), "muted");
   const website = add(row, "div");
   add(website, "span", place.website_check, sign(place.website_check));
-  add(website, "span", place.website_problems, "muted");
+  add(website, "span", place.website_problems || place.note, "muted");
   const contact = add(row, "div");
   if (place.phone) add(contact, "span", place.phone);
   if (place.email) add(contact, "span", place.email);

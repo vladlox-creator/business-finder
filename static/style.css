@@ -38,9 +38,11 @@ input:not([type=checkbox]), select, textarea { display: block; width: 100%; min-
 .progress progress { flex: 1; min-width: 160px; height: 12px; accent-color: var(--main); }
 .button.second { background: var(--surface); color: var(--main); }
 .notice { padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.filters input[type=search] { min-width: min(320px, 80vw); }
 .filters { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: end; }
 fieldset { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
 legend { padding: 0 0 4px; font-size: .95rem; }
+.choice { position: relative; }
 .choice input { position: absolute; opacity: 0; }
 .choice span { display: flex; align-items: center; min-height: 44px; padding: 4px 14px; border: 1px solid #7b8793; border-radius: 8px; background: var(--surface); cursor: pointer; }
 .choice :checked + span { border-color: var(--main); background: var(--main); color: var(--on-main); }
