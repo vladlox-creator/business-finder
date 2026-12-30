@@ -34,7 +34,7 @@ def test_a_search_in_the_background(runner, tmp_path):
     db = open_app_db(tmp_path / "app.db")
     search = get_search(db, state["search"])
     assert search["finished"]
-    assert [place["website_check"] for place in places_of(db, search)] == ["fine"] * 3
+    assert [place["website_check"] for place in places_of(db, search)] == ["no problem found"] * 3
     db.close()
 
 
