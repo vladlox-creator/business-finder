@@ -100,6 +100,19 @@ def test_a_website_from_the_email_needs_a_proof(place, monkeypatch):
     assert [row["website_check"] for row in places] == ["no problem found", "no website known", "no website known"]
 
 
+def test_the_email_can_know_more_than_a_social_link(place, monkeypatch):
+    def visit_all(websites):
+        for website in websites:
+            yield website, [result(email_status="confirmed on the website" if "smile" in website else "")]
+    monkeypatch.setattr(finder, "visit_all", visit_all)
+    facebook = "https://www.facebook.com/smile"
+    places = [place(website=facebook, map_email=email, other_names=[]) for email in
+              ("info@smile.example", "info@agency.example")]
+    check_websites(open_db(":memory:"), places)
+    assert [(row["website"], row["website_check"]) for row in places] == [
+        ("http://smile.example", "no problem found"), (facebook, "only social media")]
+
+
 def test_the_reason_stays_if_there_is_an_email(place, monkeypatch):
     failed = {"read": False, "note": "the website did not answer", "remarks": []}
     monkeypatch.setattr(finder, "visit_all", lambda websites: [(website, [failed]) for website in websites])

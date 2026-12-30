@@ -131,6 +131,9 @@ def is_finished(result):
     return all(result[status] in (CONFIRMED, TAKEN) for status in ("email_status", "phone_status", "address_status"))
 
 
+SOCIAL = "the link is a social network or a directory"
+
+
 def first_page(website):
     """Return the page of the link, or the home page if the link is an old one. Then the website itself still exists."""
     try:
@@ -147,7 +150,7 @@ def visit(website, places, chain=False):
     def failed(note, *remarks):
         return [{"note": note, "remarks": list(remarks), "read": False}] * len(places)
     if is_directory(urlsplit(website).hostname):
-        return failed("the link is a social network or a directory")
+        return failed(SOCIAL)
     try:
         first = first_page(website)
         domains = {main_domain(urlsplit(url).hostname) for url in (website, first.url)}

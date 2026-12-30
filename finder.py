@@ -9,6 +9,7 @@ import sys
 from collections import Counter
 from contextlib import closing
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import requests
 
@@ -19,8 +20,8 @@ from export import save_csv, save_excel, save_html
 from places import KINDS, border, fill_empty_cells, find_cities, find_places, is_clear, meters, parse_place
 from score import rate
 from storage import check_name, known_check, open_db, remember, save
-from websites import visit_all
-from words import BUSINESS_PARTS, BUSINESS_WORDS
+from websites import SOCIAL, visit_all
+from words import BUSINESS_PARTS, BUSINESS_WORDS, is_directory
 
 DETAILS = {"Address": "address", "Phone": "phone", "Website": "website", "Email": "email",
            "Opening hours": "opening_hours"}
@@ -86,11 +87,11 @@ def is_proved(check):
 
 def check_websites(db, places, visit_websites=True, progress=show_progress):
     """Compare every business with its website: find the email, and check the phone and the address."""
-    guessed = set()
+    old = {}  # the links of the places where we try the domain of the email
     for place in places:
-        if not place["website"] and website_of(place["map_email"]):
-            place["website"] = website_of(place["map_email"])
-            guessed.add(id(place))
+        guess = website_of(place["map_email"])
+        if guess and (not place["website"] or is_directory(urlsplit(place["website"]).hostname)):
+            old[id(place)], place["website"] = place["website"], guess
     known = {id(place): known_check(db, place) for place in places if place["website"]}
     new: dict[str, list[dict]] = {}
     for place in places:
@@ -104,9 +105,9 @@ def check_websites(db, places, visit_websites=True, progress=show_progress):
                 known[id(place)] = known_check(db, place)
             progress(number, len(new))
     for place in places:
-        if id(place) in guessed and not is_proved(known.get(id(place))):
-            place["website"] = ""
-            known.pop(id(place), None)
+        if id(place) in old and not is_proved(known.get(id(place))):
+            place["website"] = old[id(place)]
+            known[id(place)] = ({"note": SOCIAL, "remarks": [], "read": False}, "") if place["website"] else None
         nothing = "website not visited" if place["website"] else "no website known"
         result, when = known.get(id(place)) or ({"note": nothing, "remarks": [], "read": False}, "")
         place["email"] = map_email(place["map_email"])
