@@ -38,7 +38,7 @@
     <h2>My list</h2>
     {% if saved %}<p class="saved" role="status">Saved</p>{% endif %}
     <label>Status <select name="status">
-      <option value="">Not on my list</option>
+      <option value="">Not on my list{% if mine %} (deletes the notes){% endif %}</option>
       {% for status in statuses %}<option value="{{ status }}"{% if mine and mine.status == status %} selected{% endif %}>{{ status | capitalize }}</option>{% endfor %}
     </select></label>
     <label>Next contact <input type="date" name="next_contact" value="{{ mine.next_contact if mine }}"></label>

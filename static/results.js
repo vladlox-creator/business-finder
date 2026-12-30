@@ -7,7 +7,8 @@ let limit = PAGE;
 // The most useful ones first. The words come from score.py
 const CHECKS = ["gone", "needs work", "only social media", "small fixes", "no website known", "could not check", "not checked", "fine"];
 const rank = place => CHECKS.indexOf(place.website_check);
-places.sort((a, b) => rank(a) - rank(b) || b.website_points - a.website_points || a.name.localeCompare(b.name));
+const refused = place => place.status === "do not contact";
+places.sort((a, b) => refused(a) - refused(b) || rank(a) - rank(b) || b.website_points - a.website_points || a.name.localeCompare(b.name));
 
 // Text from the map is only ever added as text, never as HTML
 function add(parent, tag, text, className) {
@@ -31,6 +32,7 @@ function matches(place) {
   const words = $("words").value.toLowerCase().split(/\s+/).filter(Boolean);
   const text = `${place.name} ${place.address} ${place.postcode}`.toLowerCase();
   return (!check || place.website_check === check) && words.every(word => text.includes(word))
+    && !($("new").checked && place.status)
     && ["phone", "email"].every(detail => !$(detail).checked || place[detail]);
 }
 
@@ -40,6 +42,7 @@ function addPlace(place) {
   const name = add(add(who, "strong"), "a", place.name);
   name.href = `/business/${place.id}`;
   add(who, "span", [place.address, place.postcode].filter(Boolean).join(", "), "muted");
+  if (place.status) add(who, "span", `My list: ${place.status}`, refused(place) ? "sign gone" : "sign");
   const website = add(row, "div");
   add(website, "span", place.website_check, sign(place.website_check));
   add(website, "span", place.website_problems || place.note, "muted");

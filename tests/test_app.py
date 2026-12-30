@@ -92,5 +92,6 @@ def test_one_business(client, number):
     assert "Saved" in page and "Call Kim</textarea>" in page and 'value="contacted" selected' in page
     assert post(client, "/business/node/1", status="friend").status_code == 400
     assert post(client, "/business/node/1", status="new", next_contact="soon").status_code == 400
+    assert '"status": "contacted"' in client.get(f"/search/{number}").text
     post(client, "/business/node/1", status="")
     assert "Call Kim" not in client.get("/business/node/1").text

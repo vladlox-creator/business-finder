@@ -86,7 +86,9 @@ def create_app(folder="."):
     @app.get("/search/<int:number>")
     def results_page(number):
         search = find_search(number)
-        places = [{key: place[key] for key in SHOWN} for place in places_of(db(), search)]
+        find = list_finder(my_list(db()))
+        places = [{**{key: place[key] for key in SHOWN}, "status": (find(place) or {}).get("status", "")}
+                  for place in places_of(db(), search)]
         state = background.now()
         return render_template("results.html", search=search, places=places,
                                running=state["running"] and state["search"] == number)
