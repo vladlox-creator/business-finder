@@ -23,7 +23,7 @@ def test_an_empty_answer_is_not_remembered():
 
 def test_websites_are_checked_again_later(place):
     db, down = open_db(":memory:"), place(website="https://down.example")
-    save(db, check_name(place()), {"read": True})
+    save(db, check_name(place()), {"read": True, "problems": []})
     save(db, check_name(down), {"read": False})
     assert known_check(db, place()) and known_check(db, down)
     assert not known_check(db, place(phone="+49 30 9"))  # the map has changed, so the answer is too old
@@ -36,5 +36,11 @@ def test_websites_are_checked_again_later(place):
 def test_a_new_check_replaces_the_old_one(place):
     db = open_db(":memory:")
     save(db, check_name(place()), {"read": False})
+    save(db, check_name(place()), {"read": True, "problems": []})
+    assert known_check(db, place())[0] == {"read": True, "problems": []}
+
+
+def test_answers_of_an_older_version_are_asked_again(place):
+    db = open_db(":memory:")
     save(db, check_name(place()), {"read": True})
-    assert known_check(db, place())[0] == {"read": True}
+    assert not known_check(db, place())

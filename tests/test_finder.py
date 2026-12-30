@@ -36,7 +36,7 @@ def test_the_doctors_of_one_practice_become_one_row(place):
 
 def result(**changes):
     return {"email": "info@smile.example", "email_status": "from the website", "remarks": [], "note": "",
-            "read": True, **changes}
+            "read": True, "problems": [], **changes}
 
 
 def test_every_detail_gets_a_status(place, monkeypatch):
@@ -59,6 +59,7 @@ def test_every_detail_gets_a_status(place, monkeypatch):
     assert [row["note"] for row in places] == ["", "", "", "no website known"]
     assert [row["remarks"] for row in places] == ["", "", "possibly closed", "also called Dr. Schmidt"]
     assert [bool(row["checked_on"]) for row in places] == [True, True, False, False]
+    assert [row["website_check"] for row in places] == ["fine", "fine", "gone", "no website known"]
     assert visited == ["https://smile.example", "https://b.example"]  # each website once
     check_websites(db, places)
     assert len(visited) == 2  # and not again in the next run

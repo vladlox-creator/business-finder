@@ -17,6 +17,7 @@ from check import NOT_CHECKED, simple_street, simplify
 from emails import map_email
 from export import save_csv, save_excel, save_html
 from places import KINDS, border, fill_empty_cells, find_cities, find_places, is_clear, meters, parse_place
+from score import rate
 from storage import check_name, known_check, open_db, remember, save
 from websites import visit_all
 
@@ -75,6 +76,7 @@ def check_websites(db, places, visit_websites=True):
         for field in "email", "phone", "address":
             place[f"{field}_status"] = NOT_CHECKED if place[field] else ""
         place.update(result)
+        place.update(rate(result))
         place["checked_on"] = when[:10] if result["read"] else ""
         place["note"] = "" if place["email"] else result["note"]
         names = [f"also called {', '.join(place['other_names'])}"] if place["other_names"] else []
