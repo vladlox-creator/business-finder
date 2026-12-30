@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 import waitress
 from flask import Flask, abort, current_app, g, jsonify, redirect, render_template, request, send_file, url_for
-from werkzeug.exceptions import NotFound
+from werkzeug.exceptions import HTTPException, NotFound
 from werkzeug.middleware.dispatcher import DispatcherMiddleware
 
 from appdata import (
@@ -27,6 +27,7 @@ from appdata import (
     count_checks,
     get_place,
     get_search,
+    group_of,
     list_finder,
     my_list,
     open_app_db,
@@ -38,12 +39,17 @@ from check import simplify
 from export import save_excel
 from finder import summarize
 from jobs import find_jobs
+from links import call_links, write_link
 from places import KINDS
-from score import CHECKS, PROBLEMS, WORTH_A_LOOK
+from score import SENTENCES, WORTH_A_LOOK, explain, order
 
 # What the list shows of every business
-SHOWN = ("id", "name", "address", "postcode", "city", "phone", "email", "website", "latitude", "longitude",
-         "website_check", "website_points", "website_problems", "note", "remarks")
+SHOWN = ("id", "name", "address", "postcode", "phone", "email", "latitude", "longitude", "website_check")
+ERRORS = {
+    400: "The app does not understand this. Go back and check what you typed.",
+    403: "The app only answers its own pages. Open it again from the start.",
+    404: "This page does not exist. The business or the search is not saved here any more.",
+}
 
 # The page may load only its own files and the map
 POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; font-src 'self'; "
@@ -73,10 +79,26 @@ def add_headers(response):
     return response
 
 
-def create_app(folder=".", demo=False):
+def day(text, today):
+    """2027-01-08 becomes 8 January, with the year if it is another one."""
+    then = date.fromisoformat(text[:10])
+    return f"{then.day} {then:%B}" + (f" {then.year}" if then.year != today.year else "")
+
+
+def when(text, today):
+    """Say how far away a planned day is."""
+    days = (date.fromisoformat(text) - today).days
+    if days < 0:
+        return f"{-days} day{'s' if days < -1 else ''} late"
+    return ("Today", "Tomorrow")[days] if days < 2 else day(text, today)
+
+
+def create_app(folder=".", demo=False, today=date.today):
     """Make the app. The folder is where finder.db and app.db are. In the demo you can look, but not search or save."""
     app = Flask(__name__)
-    app.jinja_env.globals.update(demo=demo, checks=CHECKS, worth_a_look=WORTH_A_LOOK)
+    app.jinja_env.globals.update(demo=demo, worth_a_look=WORTH_A_LOOK, statuses=STATUSES)
+    app.jinja_env.filters.update(day=lambda text: day(text, today()), when=lambda text: when(text, today()),
+                                 calls=call_links, write=write_link)
     app.before_request(protect)
     app.after_request(add_headers)
     background = Background(folder)
@@ -92,6 +114,10 @@ def create_app(folder=".", demo=False):
         if "db" in g:
             g.db.close()
 
+    @app.errorhandler(HTTPException)
+    def error_page(error):
+        return render_template("error.html", text=ERRORS.get(error.code, "Something went wrong.")), error.code
+
     @app.get("/")
     def start_page():
         return render_template("find.html", kinds=KINDS, searches=all_searches(db()),
@@ -104,8 +130,15 @@ def create_app(folder=".", demo=False):
     def results_page(number):
         search = find_search(number)
         find = list_finder(my_list(db()))
-        places = [{**{key: place[key] for key in SHOWN}, "status": (find(place) or {}).get("status", "")}
-                  for place in places_of(db(), search)]
+        places = []
+        for place in sorted(places_of(db(), search), key=order):
+            tone, reason, detail = explain(place)
+            phone, call = next(iter(call_links(place["phone"])), ("", ""))
+            places.append({**{key: place[key] for key in SHOWN}, "phone": phone, "call": call,
+                           "write": write_link(place["email"]), "tone": tone, "reason": reason, "detail": detail,
+                           "worth": place["website_check"] in WORTH_A_LOOK,
+                           "status": (find(place) or {}).get("status", "")})
+        places.sort(key=lambda place: place["status"] == "do not contact")  # they come last
         state = background.now()
         return render_template("results.html", search=search, places=places,
                                running=state["running"] and state["search"] == number)
@@ -128,20 +161,22 @@ def create_app(folder=".", demo=False):
     @app.get("/business/<path:place_id>")
     def business_page(place_id):
         place, mine = find_business(place_id)
-        problems = [(problem, PROBLEMS[problem]) for problem in place["website_problems"].split("; ") if problem]
-        return render_template("business.html", place=place, mine=mine, problems=problems, statuses=STATUSES,
-                               saved="saved" in request.args)
+        problems = [(problem, SENTENCES[problem]) for problem in place["website_problems"].split("; ") if problem]
+        return render_template("business.html", place=place, mine=mine, problems=problems,
+                               reason=explain(place), saved="saved" in request.args)
 
     @app.post("/business/<path:place_id>")
     def save_business(place_id):
         place, mine = find_business(place_id)
-        status, next_contact = request.form.get("status", ""), request.form.get("next_contact", "")
+        # The list sends only the status. Then the notes and the date stay as they are
+        old = mine or {"next_contact": "", "note_of_mine": ""}
+        status, next_contact = request.form.get("status", ""), request.form.get("next_contact", old["next_contact"])
         try:
             if next_contact:
                 date.fromisoformat(next_contact)
             # A business from another source keeps its old row on the list, so there are never two
             save_to_list(db(), {**place, "id": mine["id"] if mine else place["id"]}, status,
-                         request.form.get("note", "").strip()[:5000], next_contact)
+                         request.form.get("note", old["note_of_mine"]).strip()[:5000], next_contact)
         except ValueError:
             abort(400)
         return redirect(url_for("business_page", place_id=place_id, saved=1))
@@ -149,15 +184,16 @@ def create_app(folder=".", demo=False):
     @app.get("/my-list")
     def list_page():
         rows = my_list(db())
-        groups = [(status, [row for row in rows if row["status"] == status]) for status in STATUSES]
-        return render_template("my_list.html", groups=groups, total=len(rows), today=date.today().isoformat())
+        groups = {name: [row for row in rows if group_of(row, today()) == name]
+                  for name in ("to do", "waiting", "won", "closed")}
+        return render_template("my_list.html", groups=groups, total=len(rows), today=today().isoformat())
 
     @app.get("/work")
     def work_page():
         words, remote = request.args.get("words", "")[:200], "remote" in request.args
         projects = all_projects(db())
-        return render_template("work.html", projects=projects, statuses=PROJECT_STATUSES,
-                               today=date.today().isoformat(), words=words, remote=remote,
+        return render_template("work.html", projects=projects, project_statuses=PROJECT_STATUSES,
+                               today=today().isoformat(), words=words, remote=remote,
                                found=None if demo else find_jobs(words, remote),
                                saved={project["link"] for project in projects})
 

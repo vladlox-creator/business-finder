@@ -1,32 +1,38 @@
 {% extends "base.html" %}
-{% from "parts.html" import icon, tile %}
+{% from "parts.html" import tabs, choose, contact %}
 {% set page = "list" %}
 {% block title %}My list{% endblock %}
-{% macro cards(rows) %}
-<ul class="cards">
-  {% for row in rows %}
-  <li>
-    <div class="who">{{ tile(row.name, row.website_check) }}
-      <div><a href="{{ url_for('business_page', place_id=row.id) }}">{{ row.name }}</a>
-      <span class="muted">{{ row.kind | capitalize }}, {{ row.city }}</span></div></div>
-    {% if row.note_of_mine %}<span class="note">{{ row.note_of_mine }}</span>{% endif %}
-    {% if row.next_contact %}<span class="date{{ ' due' if row.next_contact <= today }}">{{ icon("calendar") }}{{ "Contact now, planned for" if row.next_contact <= today else "Next contact on" }} {{ row.next_contact }}</span>{% endif %}
-  </li>
-  {% endfor %}
-</ul>
-{% endmacro %}
+{% block head %}<script src="{{ url_for('static', filename='status.js') }}" defer></script>{% endblock %}
 {% block main %}
-<h1 class="title">My list</h1>
+<h1>My list</h1>
 {% if not total %}
-<div class="panel empty">{{ icon("list") }}<p>Nobody is on your list yet. Open a business in your <a href="{{ url_for('start_page') }}">search results</a> and give it a status.</p></div>
+<p class="lead">Nobody is on your list yet. Choose a status for a business in your <a href="{{ url_for('start_page') }}">search results</a>.</p>
 {% else %}
-<div class="board">
-  {% for status, rows in groups[:4] %}
-  <section class="{{ status }}"><h2>{{ status | capitalize }} <span class="count">{{ rows | length }}</span></h2>{{ cards(rows) }}</section>
+{% set all = [] %}{% for name, rows in groups.items() %}{% set _ = all.append((name, name | capitalize, rows | length)) %}{% endfor %}
+{{ tabs("todo", all, "Which part of the list") }}
+{% for name, rows in groups.items() %}
+<section class="group" data-group="{{ name }}">
+<h2 class="hidden">{{ name | capitalize }}</h2>
+{% if rows %}
+<table class="list mine">
+  <thead><tr><th scope="col">Business</th><th scope="col">Next contact</th><th scope="col">Status</th><th scope="col">Notes</th><th scope="col">Contact</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+  <tr>
+    <td><a class="name" href="{{ url_for('business_page', place_id=row.id) }}">{{ row.name }}</a><span class="muted">{{ row.kind | capitalize }}, {{ row.city }}</span></td>
+    {% if name in ("won", "closed") %}<td></td>
+    {% elif row.next_contact %}<td class="{{ "bad" if row.next_contact < today else "warn" if row.next_contact == today }}"><b>{{ row.next_contact | when }}</b></td>
+    {% else %}<td class="muted">No date</td>{% endif %}
+    <td>{{ choose(row.id, row.name, row.status) }}</td>
+    <td><span class="note">{{ row.note_of_mine }}</span></td>
+    <td class="contact">{% if row.status != "do not contact" %}{{ contact(row) }}{% endif %}</td>
+  </tr>
   {% endfor %}
-</div>
-{% for status, rows in groups[4:] if rows %}
-<details><summary>{{ status | capitalize }} <span class="count">{{ rows | length }}</span></summary>{{ cards(rows) }}</details>
+  </tbody>
+</table>
+{% else %}<p class="muted">Nothing here.</p>{% endif %}
+</section>
 {% endfor %}
+<p id="said" role="status"></p>
 {% endif %}
 {% endblock %}

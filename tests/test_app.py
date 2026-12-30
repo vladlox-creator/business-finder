@@ -2,12 +2,13 @@ import io
 import json
 import re
 import sqlite3
+from datetime import date
 
 import pytest
 from openpyxl import load_workbook
 from werkzeug.test import Client
 
-from app import create_app, in_folder
+from app import ERRORS, create_app, day, in_folder, when
 from appdata import open_app_db, save_search
 
 
@@ -79,6 +80,42 @@ def test_the_results(client, number):
     assert client.get("/search/99").status_code == 404
 
 
+def test_the_list_says_why_and_how(tmp_path, client, place):
+    db = open_app_db(tmp_path / "app.db")
+    city = {"name": "Berlin", "country_name": "Germany", "full_name": "Berlin, Germany"}
+    number = save_search(db, city, "dentist", [
+        place(id="node/2", name="Fine"),
+        place(id="node/3", name="Small", website_check="small fixes", website_points=8,
+              website_problems="no useful title"),
+        place(id="node/4", name="Bad", website_check="needs work", website_points=55, phone="030 1234567, 0800 SMILE",
+              email="info@smile.example?bcc=x@evil.example",
+              website_problems="no version for phones; no secure connection"),
+    ], finished=True)
+    db.close()
+    page = client.get(f"/search/{number}").text
+    places = json.loads(re.search(r'id="data">(.*?)</script>', page, re.S)[1])
+    assert [place["name"] for place in places] == ["Bad", "Small", "Fine"]
+    assert [place["worth"] for place in places] == [True, True, False]
+    assert places[0]["reason"] == "No version for phones" and places[0]["detail"] == "No secure connection"
+    assert places[0]["phone"] == "030 1234567" and places[0]["call"] == "tel:0301234567" and places[0]["write"] == ""
+    page = client.get("/business/node/4").text
+    assert 'href="tel:0301234567"' in page and "mailto:" not in page and "points" not in page
+    assert "shows it tiny" in page
+
+
+def test_dates():
+    today = date(2026, 12, 30)
+    days = ("2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-08")
+    assert [when(text, today) for text in days] == ["2 days late", "1 day late", "Today", "Tomorrow", "8 January 2027"]
+    assert day("2026-12-05T10:00:00", today) == "5 December"
+
+
+def test_every_error_has_a_way_back(client):
+    for answer in client.get("/nothing"), post(client, "/search", city="", kind="vet"), client.post("/search"):
+        assert answer.status_code in ERRORS
+        assert ERRORS[answer.status_code] in answer.text and 'href="/"' in answer.text
+
+
 def test_the_excel_file(client, number):
     answer = client.get(f"/search/{number}/excel")
     assert "dentist-in-berlin-germany.xlsx" in answer.headers["Content-Disposition"]
@@ -93,9 +130,12 @@ def test_one_business(client, number):
     answer = post(client, "/business/node/1", status="contacted", note=" Call Kim ", next_contact="2027-01-07")
     page = client.get(answer.headers["Location"]).text
     assert "Saved" in page and "Call Kim</textarea>" in page and 'value="contacted" selected' in page
+    post(client, "/business/node/1", status="interested")  # the list sends only the status
+    page = client.get("/business/node/1").text
+    assert "Call Kim</textarea>" in page and 'value="2027-01-07"' in page and 'value="interested" selected' in page
     assert post(client, "/business/node/1", status="friend").status_code == 400
     assert post(client, "/business/node/1", status="new", next_contact="soon").status_code == 400
-    assert '"status": "contacted"' in client.get(f"/search/{number}").text
+    assert '"status": "interested"' in client.get(f"/search/{number}").text
     post(client, "/business/node/1", status="")
     assert "Call Kim" not in client.get("/business/node/1").text
 
@@ -104,10 +144,12 @@ def test_my_list(client, number):
     assert "Nobody is on your list yet" in client.get("/my-list").text
     post(client, "/business/node/1", status="contacted", note="<b>Kim</b>", next_contact="2020-01-07")
     page = client.get("/my-list").text
-    assert 'href="/business/node/1"' in page and "Contact now, planned for 2020-01-07" in page
-    assert "&lt;b&gt;Kim" in page and "<details>" not in page
+    assert 'href="/business/node/1"' in page and " days late</b>" in page
+    assert "&lt;b&gt;Kim" in page and 'href="tel:+4930123456"' in page
+    assert 'value="to do" checked' in page
     post(client, "/business/node/1", status="do not contact")
-    assert "<details>" in client.get("/my-list").text
+    page = client.get("/my-list").text
+    assert 'value="closed" checked' in page and "tel:" not in page
 
 
 def test_the_demo_saves_nothing(tmp_path, number):
@@ -127,7 +169,7 @@ def test_the_work_page(client):
 
     post(client, "/work/1", status="applied", note="Sent two examples", next_step="2020-01-04")
     page = client.get("/work").text
-    assert "Do it now, planned for 2020-01-04" in page and "Sent two examples</p>" in page
+    assert " days late</b>" in page and "Sent two examples</span>" in page
     assert post(client, "/work/1", status="friend").status_code == 400
     assert post(client, "/work/1", status="won", next_step="soon").status_code == 400
     post(client, "/work/1", status="")
@@ -146,7 +188,7 @@ def test_jobs_from_job_scraper(client, tmp_path):
     page = client.get("/work?words=rome&remote=on").text
     assert "Web &lt;designer&gt;" in page and ">1 job." in page
     post(client, "/work", title="Web designer, Acme", link="https://jobs.example/7")
-    assert "in my projects" in client.get("/work").text
+    assert "In my projects" in client.get("/work").text
     assert "0 jobs" in client.get("/work?words=paris").text
 
 

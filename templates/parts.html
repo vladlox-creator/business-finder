@@ -1,16 +1,21 @@
 {# Small pieces that several pages use #}
 {% macro icon(name) %}<svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#{{ name }}"/></svg>{% endmacro %}
 
-{% macro sign(check) %}<span class="sign {{ check | replace(" ", "-") }}">{{ icon(check | replace(" ", "-")) }}{% if check in ("gone", "fine") %}website {% endif %}{{ check }}</span>{% endmacro %}
-
-{# The first letters of a name on a tile, in the colour of the website check #}
-{% macro tile(name, check) %}<span class="tile {{ check | replace(" ", "-") }}" aria-hidden="true">{% for word in (name | replace("&", " ") | replace("The ", "")).split()[:2] %}{{ word[0] | upper }}{% endfor %}</span>{% endmacro %}
-
-{# One line that shows how many websites are gone, fine and so on. The numbers are next to it as text #}
-{% macro bar(counts) %}
-{% set total = [counts.values() | sum, 1] | max %}
-{% set ns = namespace(x=0) %}
-<svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
-  {% for check in checks if counts.get(check) %}{% set width = counts[check] * 100 / total %}<rect class="{{ check | replace(" ", "-") }}" x="{{ "%.2f" | format(ns.x) }}" width="{{ "%.2f" | format(width) }}" height="4"/>{% set ns.x = ns.x + width %}{% endfor %}
-</svg>
+{# One tab for every group. They are radio buttons, so the arrow keys work without a script #}
+{% macro tabs(name, groups, label) %}
+{% set first = (groups | selectattr(2) | list + groups | list)[0][0] %}
+<fieldset class="tabs" id="{{ name }}"><legend class="hidden">{{ label }}</legend>
+  {% for value, text, count in groups %}<label><input type="radio" name="{{ name }}" value="{{ value }}"{% if value == first %} checked{% endif %}><span>{{ text }} <b>{{ "{:,}".format(count) }}</b></span></label>
+  {% endfor %}
+</fieldset>
 {% endmacro %}
+
+{# status.js saves the choice at once #}
+{% macro choose(place_id="", name="", status="") %}<select class="status" data-place="{{ place_id }}" data-name="{{ name }}" data-saved="{{ status }}" aria-label="Status of {{ name }}"{% if demo %} disabled{% endif %}>
+  <option value="">Not on my list</option>
+  {% for one in statuses %}<option value="{{ one }}"{% if one == status %} selected{% endif %}>{{ one | capitalize }}</option>{% endfor %}
+</select>{% endmacro %}
+
+{# On a computer you see the number, on a phone a button #}
+{% macro contact(place) %}{% for number, link in (place.phone | calls)[:1] %}{% if link %}<a href="{{ link }}">{{ icon("phone") }}<span class="wide">{{ number }}</span><span class="short">Call</span></a>{% else %}<span>{{ number }}</span>{% endif %}{% endfor %}
+{% if place.email | write %}<a href="{{ place.email | write }}">{{ icon("mail") }}<span class="wide">{{ place.email }}</span><span class="short">Write</span></a>{% elif place.email %}<span>{{ place.email }}</span>{% endif %}{% endmacro %}
