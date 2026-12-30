@@ -43,7 +43,7 @@
     </select></label>
     <label>Next contact <input type="date" name="next_contact" value="{{ mine.next_contact if mine }}"></label>
     <label>Notes <textarea name="note" rows="6" maxlength="5000">{{ mine.note_of_mine if mine }}</textarea></label>
-    <button class="button">Save</button>
+    <button class="button"{% if demo %} disabled{% endif %}>Save</button>
   </form>
 </div>
 {% endblock %}

@@ -8,7 +8,7 @@
   <label>Kind of business <select name="kind" required>
     {% for kind in kinds %}<option>{{ kind }}</option>{% endfor %}
   </select></label>
-  <button class="button">Search</button>
+  <button class="button"{% if demo %} disabled{% endif %}>Search</button>
   <label class="check"><input type="checkbox" name="overture"> Search a second source too: more businesses, but also more old ones</label>
 </form>
 <section id="progress" class="progress" {% if state.running %}data-running{% elif not state.error and not state.message %}hidden{% endif %}>

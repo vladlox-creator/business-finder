@@ -105,3 +105,11 @@ def test_my_list(client, number):
     assert "&lt;b&gt;Kim" in page and "<details>" not in page
     post(client, "/business/node/1", status="do not contact")
     assert "<details>" in client.get("/my-list").text
+
+
+def test_the_demo_saves_nothing(tmp_path, number):
+    client = create_app(tmp_path, demo=True).test_client()
+    page = client.get("/business/node/1").text
+    assert "This is a demo" in page and "disabled>Save</button>" in page
+    assert post(client, "/business/node/1", status="new").status_code == 403
+    assert "Excel" not in client.get(f"/search/{number}").text

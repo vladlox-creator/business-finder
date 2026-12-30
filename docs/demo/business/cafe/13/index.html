@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copper Spoon Lane</title>
+<link rel="icon" href="/business-finder/demo/static/icon.svg">
+<link rel="stylesheet" href="/business-finder/demo/static/style.css">
+
+</head>
+<body data-root="/business-finder/demo">
+<header class="top">
+  <a class="brand" href="/business-finder/demo/">Business Finder</a>
+  <nav aria-label="Main">
+    <a href="/business-finder/demo/" aria-current="page">Find</a>
+    <a href="/business-finder/demo/my-list">My list</a>
+  </nav>
+</header>
+<p class="demo">This is a demo. All businesses in it are invented, and you cannot search or save here. <a href="https://github.com/vladlox-creator/business-finder">Get the real app</a></p>
+<main>
+<h1>Copper Spoon Lane</h1>
+<p class="muted">Cafe, 87 Example Street, Bristol</p>
+<div class="columns">
+  <div>
+    <section>
+      <h2>Website</h2>
+      <p><span class="sign only-social-media">only social media</span>
+        </p>
+      <p>The link is a social network or a directory</p>
+      <p></p>
+    </section>
+    <section>
+      <h2>Contact</h2>
+      <dl class="details">
+        
+        <dt>Phone</dt><dd>+44 117 496 0172</dd>
+        
+        <dt>Address</dt><dd>87 Example Street</dd>
+        
+        
+      </dl>
+      <p></p>
+    </section>
+  </div>
+  <form method="post" class="panel">
+    <h2>My list</h2>
+    
+    <label>Status <select name="status">
+      <option value="">Not on my list</option>
+      <option value="new">New</option><option value="contacted">Contacted</option><option value="interested">Interested</option><option value="won">Won</option><option value="not interested">Not interested</option><option value="do not contact">Do not contact</option>
+    </select></label>
+    <label>Next contact <input type="date" name="next_contact" value=""></label>
+    <label>Notes <textarea name="note" rows="6" maxlength="5000"></textarea></label>
+    <button class="button" disabled>Save</button>
+  </form>
+</div>
+</main>
+
+</body>
+</html>

@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from flask import Flask, abort, g, jsonify, redirect, render_template, request, send_file, url_for
+from flask import Flask, abort, current_app, g, jsonify, redirect, render_template, request, send_file, url_for
 
 from appdata import (
     STATUSES,
@@ -49,6 +49,8 @@ def protect():
         abort(403)
     if request.method == "POST" and urlsplit(request.headers.get("Origin", "")).netloc != request.host:
         abort(403)
+    if request.method == "POST" and current_app.jinja_env.globals["demo"]:
+        abort(403)
 
 
 def add_headers(response):
@@ -58,9 +60,10 @@ def add_headers(response):
     return response
 
 
-def create_app(folder="."):
-    """Make the app. The folder is where finder.db and app.db are."""
+def create_app(folder=".", demo=False):
+    """Make the app. The folder is where finder.db and app.db are. In the demo you can look, but not search or save."""
     app = Flask(__name__)
+    app.jinja_env.globals["demo"] = demo
     app.before_request(protect)
     app.after_request(add_headers)
     background = Background(folder)
