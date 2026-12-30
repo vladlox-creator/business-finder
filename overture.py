@@ -30,6 +30,7 @@ CATEGORIES = {
     "pharmacy": ["pharmacy"], "photographer": ["photography_service"], "physiotherapist": ["physical_therapy"],
     "plumber": ["plumbing"], "restaurant": ["restaurant"], "tattoo studio": ["tattoo_and_piercing"],
     "vet": ["veterinary_care"],
+    "toy shop": ["toy_store"],
 }
 
 

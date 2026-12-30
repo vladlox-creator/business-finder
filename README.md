@@ -12,7 +12,7 @@ Built by Vladislav with AI assistance.
 
 ## What it does
 
-- **It works for any city.** There are 28 kinds of business, from bakery to vet, and you can add others. The data comes from OpenStreetMap, the free map that anyone can edit. A second open source finds many more: 181 dentists in Nairobi instead of 25
+- **It works for any city.** There are 29 kinds of business, from bakery to vet, and you can add others. The data comes from OpenStreetMap, the free map that anyone can edit. A second open source finds many more: 181 dentists in Nairobi instead of 25
 - **It checks each row.** It opens the website of the business and compares the phone, address and email. Next to each one you see "confirmed on the website", "different on the website" or "not checked"
 - **It finds missing emails and phones.** For dentists in Berlin, the list went from 141 emails to 356, and got 62 more phone numbers
 - **It saves businesses, not people.** `info@` is saved, `anna.schmidt@` never is

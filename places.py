@@ -45,6 +45,7 @@ KINDS = {
     "plumber": ["craft=plumber"],
     "restaurant": ["amenity=restaurant"],
     "tattoo studio": ["shop=tattoo"],
+    "toy shop": ["shop=toys"],
     "vet": ["amenity=veterinary"],
 }
 # "12 High Street", not "High Street 12"
