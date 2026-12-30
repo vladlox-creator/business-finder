@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% set page = "list" %}
+{% block title %}My list{% endblock %}
+{% macro cards(rows) %}
+<ul class="cards">
+  {% for row in rows %}
+  <li>
+    <a href="{{ url_for('business_page', place_id=row.id) }}">{{ row.name }}</a>
+    <span class="muted">{{ row.kind | capitalize }}, {{ row.city }}</span>
+    {% if row.next_contact %}<span class="{{ 'due' if row.next_contact <= today }}">{{ "Contact now, planned for" if row.next_contact <= today else "Next contact on" }} {{ row.next_contact }}</span>{% endif %}
+    {% if row.note_of_mine %}<span class="note">{{ row.note_of_mine }}</span>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% block main %}
+<h1>My list</h1>
+{% if not total %}
+<p class="muted">Nobody is on your list yet. Open a business in your <a href="{{ url_for('start_page') }}">search results</a> and give it a status.</p>
+{% else %}
+<div class="board">
+  {% for status, rows in groups[:4] %}
+  <section><h2>{{ status | capitalize }} <span class="muted">{{ rows | length }}</span></h2>{{ cards(rows) }}</section>
+  {% endfor %}
+</div>
+{% for status, rows in groups[4:] if rows %}
+<details><summary>{{ status | capitalize }} <span class="muted">{{ rows | length }}</span></summary>{{ cards(rows) }}</details>
+{% endfor %}
+{% endif %}
+{% endblock %}

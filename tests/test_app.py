@@ -95,3 +95,13 @@ def test_one_business(client, number):
     assert '"status": "contacted"' in client.get(f"/search/{number}").text
     post(client, "/business/node/1", status="")
     assert "Call Kim" not in client.get("/business/node/1").text
+
+
+def test_my_list(client, number):
+    assert "Nobody is on your list yet" in client.get("/my-list").text
+    post(client, "/business/node/1", status="contacted", note="<b>Kim</b>", next_contact="2020-01-07")
+    page = client.get("/my-list").text
+    assert 'href="/business/node/1"' in page and "Contact now, planned for 2020-01-07" in page
+    assert "&lt;b&gt;Kim" in page and "<details>" not in page
+    post(client, "/business/node/1", status="do not contact")
+    assert "<details>" in client.get("/my-list").text

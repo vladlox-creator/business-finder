@@ -70,3 +70,15 @@ th, td { padding: 9px 0; border-bottom: 1px solid var(--line); text-align: left;
 .details dt { color: var(--muted); }
 .details dd { margin: 0; }
 @media (max-width: 760px) { .columns { grid-template-columns: minmax(0, 1fr); } }
+.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.board section { padding: 12px; border-radius: 10px; background: #e6eaed; }
+.board h2 { margin: 0; font-size: 1.05rem; }
+.cards { list-style: none; margin: 0; padding: 0; }
+.cards li { display: grid; gap: 4px; margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow-wrap: anywhere; }
+.cards a { font-weight: 600; }
+.note { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: pre-line; }
+.due { color: #9b2a17; font-weight: 600; }
+details { margin-top: 16px; }
+summary { min-height: 44px; padding: 8px 0; font-weight: 600; cursor: pointer; }
+@media (max-width: 900px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .board { grid-template-columns: minmax(0, 1fr); } }

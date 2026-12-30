@@ -129,6 +129,12 @@ def create_app(folder="."):
             abort(400)
         return redirect(url_for("business_page", place_id=place_id, saved=1))
 
+    @app.get("/my-list")
+    def list_page():
+        rows = my_list(db())
+        groups = [(status, [row for row in rows if row["status"] == status]) for status in STATUSES]
+        return render_template("my_list.html", groups=groups, total=len(rows), today=date.today().isoformat())
+
     @app.post("/search")
     def start_search():
         city, kind = " ".join(request.form.get("city", "").split())[:200], request.form.get("kind")
