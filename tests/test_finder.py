@@ -174,3 +174,14 @@ def test_a_problem_with_overture_does_not_stop_the_search(monkeypatch, tmp_path,
     assert "Going on without Overture" in capsys.readouterr().out
     with pytest.raises(SystemExit):
         run(monkeypatch, "Berlin", "--tag", "shop=toys", "--overture")
+
+
+def test_with_email(monkeypatch, tmp_path, capsys):
+    elements = [
+        {"type": "node", "id": 1, "lat": 52.5, "lon": 13.4, "tags": {"name": "A", "email": "info@a.example"}},
+        {"type": "node", "id": 2, "lat": 52.5, "lon": 13.4, "tags": {"name": "B"}}]
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(finder, "find_cities", lambda name: [BERLIN])
+    monkeypatch.setattr(finder, "find_places", lambda area, tags: elements)
+    run(monkeypatch, "Berlin", "dentist", "--no-websites", "--with-email")
+    assert "Saved 1 businesses" in capsys.readouterr().out

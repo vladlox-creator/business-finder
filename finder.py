@@ -114,6 +114,7 @@ def read_arguments():
     parser.add_argument("--overture", action="store_true",
                         help="also search Overture Maps: many more businesses, but less certain ones too")
     parser.add_argument("--no-websites", action="store_true", help="only use the map, visit no websites")
+    parser.add_argument("--with-email", action="store_true", help="only businesses that have an email")
     parser.add_argument("--limit", type=int, help="only the first LIMIT businesses, for a quick try")
     args = parser.parse_args()
     args.kind = " ".join(args.kind.lower().replace("_", " ").split())
@@ -211,6 +212,10 @@ def main():
             print("Stopped. Saving what is ready, run the same command to continue.")
             check_websites(db, places, visit_websites=False)
 
+    if args.with_email:
+        places = [business for business in places if business["email"]]
+        if not places:
+            sys.exit("None of these businesses has an email")
     summary = summarize(f"{args.kind.capitalize()} in {city['name']}, {city['country_name']}", places)
     save_files(places, summary, f"{simplify(city['name'])}-{args.kind}")
     print(report(summary))
