@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lantern Yard Coffee</title>
+<title>Marmalade Junction</title>
 <link rel="icon" href="/business-finder/demo/static/icon.svg">
 <link rel="stylesheet" href="/business-finder/demo/static/style.css">
 <script src="/business-finder/demo/static/business.js" defer></script>
@@ -14,10 +14,13 @@
   <nav aria-label="Main">
     
     <a href="/business-finder/demo/" aria-current="page">Find</a>
+
     
     <a href="/business-finder/demo/my-list">My list</a>
+
     
     <a href="/business-finder/demo/work">Work</a>
+
     
   </nav>
 </header>
@@ -25,27 +28,25 @@
 <main>
 <p class="crumb" data-id="cafe/4"><a id="back" href="/business-finder/demo/">Searches</a>
   <span id="pager" hidden><a id="previous">Previous</a> <span id="where"></span> <a id="next">Next</a></span></p>
-<h1>Lantern Yard Coffee</h1>
+<h1>Marmalade Junction</h1>
 <p class="muted">Cafe, 24 Example Street, Bristol</p>
 <div class="columns">
   <div>
     <section>
-      <h2>What is wrong with the website</h2>
+      <h2>Website</h2>
       <ul class="proof">
-        <li class="bad"><b>No secure connection</b><span>The address starts with http, so browsers show “Not secure” next to it.</span></li>
-        <li class="bad"><b>No description for search engines</b><span>The website gives Google no text to show under its title.</span></li>
-        
+        <li class="warn"><b>Only social media</b><span>The map has no website of its own</span></li>
       </ul>
-      <p class="muted">Checked on 30 December</p>
+      
       <p class="acts">
         
-        <button id="copy" class="button" type="button">Copy the facts</button>
+        
       </p>
     </section>
     <section>
       <h2>Contact</h2>
       <dl class="details">
-        <dt>Phone</dt><dd><a href="tel:+441174960163">+44 117 496 0163</a> <span class="muted">confirmed on the website</span></dd>
+        <dt>Phone</dt><dd><a href="tel:+441174960163">+44 117 496 0163</a> <span class="muted">from the map only</span></dd>
         
         
         <dt>Address</dt><dd>24 Example Street <span class="muted"></span></dd>
@@ -61,10 +62,10 @@
     
     <label>Status <select name="status">
       <option value="">Not on my list (deletes the notes)</option>
-      <option value="new">New</option><option value="contacted" selected>Contacted</option><option value="interested">Interested</option><option value="won">Won</option><option value="not interested">Not interested</option><option value="do not contact">Do not contact</option>
+      <option value="new" selected>New</option><option value="contacted">Contacted</option><option value="interested">Interested</option><option value="won">Won</option><option value="not interested">Not interested</option><option value="do not contact">Do not contact</option>
     </select></label>
-    <label>Next contact <input type="date" name="next_contact" value="2027-01-08"></label>
-    <label>Notes <textarea name="note" rows="5" maxlength="5000">Sent an email with two pictures.</textarea></label>
+    <label>Next contact <input type="date" name="next_contact" value=""></label>
+    <label>Notes <textarea name="note" rows="5" maxlength="5000"></textarea></label>
     <button class="button main" disabled>Save</button>
   </form>
 </div>

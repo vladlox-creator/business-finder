@@ -14,10 +14,13 @@
   <nav aria-label="Main">
     
     <a href="/business-finder/demo/" aria-current="page">Find</a>
+
     
     <a href="/business-finder/demo/my-list">My list</a>
+
     
     <a href="/business-finder/demo/work">Work</a>
+
     
   </nav>
 </header>
@@ -28,7 +31,7 @@
 <p class="lead">Choose a city and a kind of business. The app opens every website and tells you what is wrong with it.</p>
 <form action="/business-finder/demo/search" method="post">
   <div class="search">
-    <label>City <input name="city" required maxlength="200" placeholder="Leeds, UK" autocomplete="off"></label>
+    <label>City <input name="city" required maxlength="200" placeholder="Leeds, UK" autocomplete="off" value=""></label>
     <label>Kind of business <select name="kind" required>
       <option value="bakery">Bakery</option><option value="bar">Bar</option><option value="beauty salon">Beauty salon</option><option value="bicycle shop">Bicycle shop</option><option value="bookshop">Bookshop</option><option value="cafe">Cafe</option><option value="car dealer">Car dealer</option><option value="car repair">Car repair</option><option value="clothes shop">Clothes shop</option><option value="dentist">Dentist</option><option value="doctor">Doctor</option><option value="driving school">Driving school</option><option value="electrician">Electrician</option><option value="estate agent">Estate agent</option><option value="florist">Florist</option><option value="gym">Gym</option><option value="hairdresser">Hairdresser</option><option value="hotel">Hotel</option><option value="language school">Language school</option><option value="lawyer">Lawyer</option><option value="optician">Optician</option><option value="pharmacy">Pharmacy</option><option value="photographer">Photographer</option><option value="physiotherapist">Physiotherapist</option><option value="plumber">Plumber</option><option value="restaurant">Restaurant</option><option value="tattoo studio">Tattoo studio</option><option value="toy shop">Toy shop</option><option value="vet">Vet</option>
     </select></label>
@@ -37,6 +40,7 @@
   <label class="check"><input type="checkbox" name="overture"> Add a second source: more businesses, but more of them are closed</label>
 </form>
 <section id="progress" class="progress" hidden>
+  
   <p id="message" role="status"></p>
   <progress id="bar" max="1" value="0" aria-label="Websites checked" hidden></progress>
   <a id="list" href="/business-finder/demo/search/0" hidden>Open the list</a>
@@ -51,16 +55,16 @@
     <tbody>
     
     <tr>
-      <td><a class="name" href="/business-finder/demo/search/2">Hairdresser in Bristol, United Kingdom</a></td>
-      <td class="num" data-name="ready to contact"><b>6</b></td>
-      <td class="num" data-name="businesses">10</td>
+      <td><a class="name" href="/business-finder/demo/search/2">Hairdressers in Bristol, United Kingdom</a></td>
+      <td class="num" data-name="ready to contact"><b>2</b></td>
+      <td class="num" data-name="businesses">23</td>
       <td class="muted">30 December</td>
     </tr>
     
     <tr>
-      <td><a class="name" href="/business-finder/demo/search/1">Cafe in Bristol, United Kingdom</a></td>
-      <td class="num" data-name="ready to contact"><b>10</b></td>
-      <td class="num" data-name="businesses">18</td>
+      <td><a class="name" href="/business-finder/demo/search/1">Cafes in Bristol, United Kingdom</a></td>
+      <td class="num" data-name="ready to contact"><b>5</b></td>
+      <td class="num" data-name="businesses">47</td>
       <td class="muted">30 December</td>
     </tr>
     

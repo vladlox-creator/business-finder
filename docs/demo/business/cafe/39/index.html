@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lemon Ladder</title>
+<link rel="icon" href="/business-finder/demo/static/icon.svg">
+<link rel="stylesheet" href="/business-finder/demo/static/style.css">
+<script src="/business-finder/demo/static/business.js" defer></script>
+</head>
+<body data-root="/business-finder/demo">
+<header class="top">
+  <a class="brand" href="/business-finder/demo/"><img src="/business-finder/demo/static/icon.svg" alt="" width="26" height="26"><span>Business Finder</span></a>
+  <nav aria-label="Main">
+    
+    <a href="/business-finder/demo/" aria-current="page">Find</a>
+
+    
+    <a href="/business-finder/demo/my-list">My list</a>
+
+    
+    <a href="/business-finder/demo/work">Work</a>
+
+    
+  </nav>
+</header>
+<p class="demo">This is a demo. All businesses in it are invented, and you cannot search or save here. <a href="https://github.com/vladlox-creator/business-finder">Get the real app</a></p>
+<main>
+<p class="crumb" data-id="cafe/39"><a id="back" href="/business-finder/demo/">Searches</a>
+  <span id="pager" hidden><a id="previous">Previous</a> <span id="where"></span> <a id="next">Next</a></span></p>
+<h1>Lemon Ladder</h1>
+<p class="muted">Cafe, 269 Example Street, Bristol</p>
+<div class="columns">
+  <div>
+    <section>
+      <h2>Website</h2>
+      <ul class="proof">
+        <li class=""><b>No website on the map</b><span>The map has no link. The business can still have a website, so look for it first.</span></li>
+      </ul>
+      
+      <p class="acts">
+        
+        
+      </p>
+    </section>
+    <section>
+      <h2>Contact</h2>
+      <dl class="details">
+        
+        
+        
+        <dt>Address</dt><dd>269 Example Street <span class="muted"></span></dd>
+        
+      </dl>
+      <p class="acts"></p>
+    </section>
+  </div>
+  <form method="post" class="side">
+    <h2>My notes</h2>
+    
+    <label>Status <select name="status">
+      <option value="">Not on my list</option>
+      <option value="new">New</option><option value="contacted">Contacted</option><option value="interested">Interested</option><option value="won">Won</option><option value="not interested">Not interested</option><option value="do not contact">Do not contact</option>
+    </select></label>
+    <label>Next contact <input type="date" name="next_contact" value=""></label>
+    <label>Notes <textarea name="note" rows="5" maxlength="5000"></textarea></label>
+    <button class="button main" disabled>Save</button>
+  </form>
+</div>
+</main>
+
+</body>
+</html>
