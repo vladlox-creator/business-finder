@@ -7,7 +7,7 @@ from contextlib import closing
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from flask import Flask, abort, g, render_template, request
+from flask import Flask, abort, g, jsonify, redirect, render_template, request
 
 from appdata import all_searches, open_app_db
 from background import Background
@@ -59,6 +59,23 @@ def create_app(folder="."):
     @app.get("/")
     def start_page():
         return render_template("find.html", kinds=KINDS, searches=all_searches(db()), state=background.now())
+
+    @app.post("/search")
+    def start_search():
+        city, kind = " ".join(request.form.get("city", "").split())[:200], request.form.get("kind")
+        if not city or kind not in KINDS:
+            abort(400)
+        background.start(city, kind, "overture" in request.form)  # if one is running, the page shows that one
+        return redirect("/")
+
+    @app.post("/stop")
+    def stop_search():
+        background.stop()
+        return redirect("/")
+
+    @app.get("/progress")
+    def progress():
+        return jsonify(background.now())
 
     return app
 

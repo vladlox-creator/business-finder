@@ -22,7 +22,8 @@ class Background:
         self.lock = threading.Lock()
         self.stopping = threading.Event()
         self.thread = None
-        self.state = {"running": False, "message": "", "done": 0, "total": 0, "search": None, "error": "", "cities": []}
+        self.state = {"running": False, "message": "", "done": 0, "total": 0, "search": None, "error": "", "cities": [],
+                      "kind": ""}
 
     def show(self, **changes):
         with self.lock:
@@ -38,7 +39,7 @@ class Background:
             if self.state["running"]:
                 return False
             self.state = {"running": True, "message": f"Looking for {city} on the map", "done": 0, "total": 0,
-                          "search": None, "error": "", "cities": []}
+                          "search": None, "error": "", "cities": [], "kind": kind}
         self.stopping.clear()
         self.thread = threading.Thread(target=self.run, args=(city, kind, with_overture), daemon=True)
         self.thread.start()

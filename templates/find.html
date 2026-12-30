@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% set page = "find" %}
+{% block head %}<script src="{{ url_for('static', filename='progress.js') }}" defer></script>{% endblock %}
 {% block main %}
 <h1>Which businesses need a better website?</h1>
 <form class="search" action="/search" method="post">
@@ -10,6 +11,19 @@
   <button class="button">Search</button>
   <label class="check"><input type="checkbox" name="overture"> Search a second source too: more businesses, but also more old ones</label>
 </form>
+<section id="progress" class="progress" {% if state.running %}data-running{% elif not state.error and not state.message %}hidden{% endif %}>
+  <p id="message" role="status">{{ state.error or state.message }}</p>
+  <progress id="bar" max="{{ state.total or 1 }}" value="{{ state.done }}" aria-label="Websites checked" {% if not state.running %}hidden{% endif %}></progress>
+  {% if state.running %}
+  <form action="/stop" method="post"><button class="button second">Stop</button></form>
+  {% endif %}
+  {% for city in state.cities %}
+  <form action="/search" method="post">
+    <input type="hidden" name="city" value="{{ city }}"><input type="hidden" name="kind" value="{{ state.kind }}">
+    <button class="button second">{{ city }}</button>
+  </form>
+  {% endfor %}
+</section>
 <section>
   <h2>Your searches</h2>
   {% if searches %}
