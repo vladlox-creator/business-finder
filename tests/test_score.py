@@ -58,3 +58,16 @@ def test_no_description(html, missing):
 ])
 def test_copyright_year(text, year):
     assert score.copyright_year(text, this_year=2026) == year
+
+
+@pytest.mark.parametrize("html, found", [
+    ("<form><textarea></textarea></form>", True),
+    ('<input type="email">', True),
+    ('<a href="/book-now">Book</a>', True),
+    ('<a href="https://wa.me/4930123456">WhatsApp</a>', True),
+    ('<iframe src="https://www.opentable.com/widget"></iframe>', True),
+    ('<form><input type="search"></form><a href="/team">Team</a>', False),
+    ('<a href="https://www.facebook.com/smile">Follow us</a>', False),
+])
+def test_has_form(html, found):
+    assert score.has_form(soup(html)) == found

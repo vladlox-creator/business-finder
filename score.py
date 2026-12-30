@@ -1,6 +1,8 @@
 """Look at the first page of a website and find what is wrong with it."""
 import re
 
+from words import BOOKING_LINKS
+
 # Titles that a website program writes when nobody changed them
 EMPTY_TITLES = {"home", "home page", "homepage", "index", "my site", "new page", "startseite", "untitled",
                 "untitled document", "website", "welcome"}
@@ -45,3 +47,11 @@ def copyright_year(text, this_year):
             return None
         years.append(int(last or first or before))
     return max((year for year in years if year <= this_year), default=None)
+
+
+def has_form(soup):
+    """A form to write a message, or a link or a window to book something. A search box is not enough."""
+    if soup.find("textarea") or soup.find("input", type="email"):
+        return True
+    links = [link.get("href") or link.get("src") or "" for link in soup.find_all(["a", "iframe"])]
+    return any(word in link.lower() for link in links if "facebook." not in link for word in BOOKING_LINKS)

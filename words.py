@@ -74,6 +74,14 @@ CONTACT_LINKS = (
     "hubungi", "legal", "会社概要", "about",
 )
 
+# Links where customers can write or book. The first group is part of an address: smile.example/book-now
+BOOKING_LINKS = (
+    "afspraak", "appointment", "book", "buch", "cita", "prenot", "reserv", "rezerw", "rezerv", "termin", "wizyt",
+    "booksy.com", "calendly.com", "deliveroo.", "doctolib.", "forms.gle", "fresha.com", "jameda.de", "just-eat.",
+    "lieferando.", "opentable.", "quandoo.", "setmore.com", "simplybook.", "thefork.", "treatwell.", "ubereats.com",
+    "wa.me", "whatsapp.com",
+)
+
 
 def is_directory(host):
     """www.facebook.com is a directory, and so is maps.google.de. notfacebook.com is not."""
