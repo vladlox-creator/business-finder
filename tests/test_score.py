@@ -11,6 +11,7 @@ def soup(html):
 @pytest.mark.parametrize("html, missing", [
     ('<meta name="viewport" content="width=device-width, initial-scale=1">', False),
     ('<META NAME="Viewport" CONTENT="WIDTH=device-width">', False),
+    ('<meta name="viewport" content="initial-scale=1">', False),  # enough for a phone too
     ('<meta name="viewport">', True),
     ("<title>Smile Dental</title>", True),
 ])

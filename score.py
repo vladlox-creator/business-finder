@@ -23,7 +23,8 @@ COPYRIGHT = re.compile(rf"(?:©|\(c\)|copyright)\D{{0,60}}{YEAR}(?!\d)(\s*[-–�
 def no_phone_version(soup):
     """Without this setting, a phone shows the page tiny, as on a computer."""
     tag = soup.find("meta", attrs={"name": lambda name: name and name.lower() == "viewport"})
-    return not tag or "width" not in (tag.get("content") or "").lower()
+    content = (tag.get("content") or "").lower() if tag else ""
+    return "width" not in content and "initial-scale" not in content
 
 
 def not_secure(address):
