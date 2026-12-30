@@ -1,7 +1,7 @@
 {# Small pieces that several pages use #}
 {% macro icon(name) %}<svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#{{ name }}"/></svg>{% endmacro %}
 
-{% macro sign(check) %}<span class="sign {{ check | replace(" ", "-") }}">{{ icon(check | replace(" ", "-")) }}{{ check }}</span>{% endmacro %}
+{% macro sign(check) %}<span class="sign {{ check | replace(" ", "-") }}">{{ icon(check | replace(" ", "-")) }}{% if check in ("gone", "fine") %}website {% endif %}{{ check }}</span>{% endmacro %}
 
 {# The first letters of a name on a tile, in the colour of the website check #}
 {% macro tile(name, check) %}<span class="tile {{ check | replace(" ", "-") }}" aria-hidden="true">{% for word in (name | replace("&", " ") | replace("The ", "")).split()[:2] %}{{ word[0] | upper }}{% endfor %}</span>{% endmacro %}

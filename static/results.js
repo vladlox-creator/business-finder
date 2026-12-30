@@ -19,6 +19,8 @@ function add(parent, tag, text, className) {
 }
 const page = place => `${document.body.dataset.root}/business/${place.id}`;
 const number = value => value.toLocaleString("en-US");
+// "Gone" alone could also mean the business
+const label = check => ["gone", "fine"].includes(check) ? `website ${check}` : check;
 const css = check => check.replaceAll(" ", "-");
 
 function draw(parent, tag, attributes) {
@@ -60,8 +62,9 @@ function addPlace(place) {
   const website = add(row, "div");
   const sign = add(website, "span", undefined, `sign ${css(place.website_check)}`);
   addIcon(sign, css(place.website_check));
-  sign.append(place.website_check);
-  add(website, "span", place.website_problems || place.note || place.remarks, "muted");
+  sign.append(label(place.website_check));
+  const gone = place.website_check === "gone";
+  add(website, "span", gone ? "maybe the business is closed too" : place.website_problems || place.note || place.remarks, "muted");
   const contact = add(row, "div", undefined, "contact");
   for (const [icon, text] of [["phone", place.phone], ["mail", place.email]]) {
     if (!text) continue;
@@ -74,12 +77,14 @@ function addPlace(place) {
     addIcon(line, "list");
     add(line, "span", `My list: ${place.status}`);
   }
-  if (/^https?:\/\//i.test(place.website)) {
+  if (gone && place.website) {
+    add(contact, "span", `Old address: ${place.website.replace(/^https?:\/\/|\/.*$/gi, "")}`, "muted");
+  } else if (/^https?:\/\//i.test(place.website)) {
     const line = add(contact, "span");
     addIcon(line, "globe");
-    const link = add(line, "a", "Website");
+    const link = add(line, "a", "Open website");
     Object.assign(link, { href: place.website, target: "_blank", rel: "noopener noreferrer" });
-    link.setAttribute("aria-label", `Website of ${place.name}`);
+    link.setAttribute("aria-label", `Open website of ${place.name}`);
   }
 }
 
@@ -102,7 +107,7 @@ function drawMap(found) {
   for (const place of found) {
     const popup = document.createElement("div");
     add(add(popup, "strong"), "a", place.name).href = page(place);
-    add(popup, "div", place.website_check);
+    add(popup, "div", label(place.website_check));
     L.circleMarker([place.latitude, place.longitude], {
       radius: 7, color: "#fff", weight: 1.5, fillOpacity: 0.95, fillColor: COLORS[place.website_check] || "#5f6b76",
     }).bindPopup(popup).addTo(points);
@@ -127,7 +132,8 @@ let x = 0;
 for (const check of CHECKS) {
   const count = places.filter(place => place.website_check === check).length;
   if (!count) continue;
-  addChoice(check, check[0].toUpperCase() + check.slice(1), count);
+  const text = label(check);
+  addChoice(check, text[0].toUpperCase() + text.slice(1), count);
   const width = count * 100 / places.length;
   draw($("bar"), "rect", { class: css(check), x, width, height: 4 });
   x += width;

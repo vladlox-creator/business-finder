@@ -21,10 +21,10 @@
       <svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="{{ place.website_check | replace(" ", "-") }}" width="{{ place.website_points }}" height="4"/></svg>
       {% elif place.website_check == "fine" %}<p>The checks found no problem. They say nothing about how the website looks.</p>
       {% elif place.website_check == "no website known" %}<p>The map has no link. The business can still have a website, so look for it first.</p>
-      {% elif place.website_check == "gone" %}<p>The address does not exist any more. The business can be closed, so check that first.</p>
+      {% elif place.website_check == "gone" %}<p>The address of the website does not exist any more{% if place.website %}: {{ place.website }}{% endif %}. The business can be closed too, so check that first.</p>
       {% else %}<p>{{ place.note | capitalize }}</p>{% endif %}
       {% if place.checked_on %}<p class="muted">Checked on {{ place.checked_on }}</p>{% endif %}
-      {{ link(place.website, "Open the website", "open") }}
+      {% if place.website_check != "gone" %}{{ link(place.website, "Open the website", "open") }}{% endif %}
     </section>
     <section class="panel">
       <h2>Contact</h2>
