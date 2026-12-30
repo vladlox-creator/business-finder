@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comb &amp; Compass</title>
+<link rel="icon" href="/business-finder/demo/static/icon.svg">
+<link rel="stylesheet" href="/business-finder/demo/static/style.css">
+
+</head>
+<body data-root="/business-finder/demo">
+<header class="top">
+  <a class="brand" href="/business-finder/demo/">Business Finder</a>
+  <nav aria-label="Main">
+    <a href="/business-finder/demo/" aria-current="page">Find</a>
+    <a href="/business-finder/demo/my-list">My list</a>
+  </nav>
+</header>
+<p class="demo">This is a demo. All businesses in it are invented, and you cannot search or save here. <a href="https://github.com/vladlox-creator/business-finder">Get the real app</a></p>
+<main>
+<h1>Comb &amp; Compass</h1>
+<p class="muted">Hairdresser, 3 Example Street, Bristol</p>
+<div class="columns">
+  <div>
+    <section>
+      <h2>Website</h2>
+      <p><span class="sign needs-work">needs work</span>
+        <span class="muted">checked on 2026-12-30</span></p>
+      
+      <table>
+        <thead><tr><th scope="col">What is wrong</th><th scope="col" class="number">Points</th></tr></thead>
+        <tbody><tr><td>No version for phones</td><td class="number">30</td></tr><tr><td>No secure connection</td><td class="number">25</td></tr><tr><td>No way to write, call or book</td><td class="number">20</td></tr><tr><td>Old copyright year</td><td class="number">10</td></tr></tbody>
+        <tfoot><tr><th scope="row">Together, of 100</th><td class="number">85</td></tr></tfoot>
+      </table>
+      
+      <p></p>
+    </section>
+    <section>
+      <h2>Contact</h2>
+      <dl class="details">
+        
+        <dt>Phone</dt><dd>+44 117 496 0440 <span class="muted">confirmed on the website</span></dd>
+        
+        <dt>Address</dt><dd>3 Example Street</dd>
+        
+        
+      </dl>
+      <p></p>
+    </section>
+  </div>
+  <form method="post" class="panel">
+    <h2>My list</h2>
+    
+    <label>Status <select name="status">
+      <option value="">Not on my list (deletes the notes)</option>
+      <option value="new">New</option><option value="contacted">Contacted</option><option value="interested">Interested</option><option value="won" selected>Won</option><option value="not interested">Not interested</option><option value="do not contact">Do not contact</option>
+    </select></label>
+    <label>Next contact <input type="date" name="next_contact" value=""></label>
+    <label>Notes <textarea name="note" rows="6" maxlength="5000">Five pages, starts in February.</textarea></label>
+    <button class="button" disabled>Save</button>
+  </form>
+</div>
+</main>
+
+</body>
+</html>

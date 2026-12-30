@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cafe in Bristol, United Kingdom</title>
+<link rel="icon" href="/business-finder/demo/static/icon.svg">
+<link rel="stylesheet" href="/business-finder/demo/static/style.css">
+<link rel="stylesheet" href="/business-finder/demo/static/leaflet/leaflet.css">
+<script src="/business-finder/demo/static/leaflet/leaflet.js" defer></script>
+<script src="/business-finder/demo/static/results.js" defer></script>
+</head>
+<body data-root="/business-finder/demo">
+<header class="top">
+  <a class="brand" href="/business-finder/demo/">Business Finder</a>
+  <nav aria-label="Main">
+    <a href="/business-finder/demo/" aria-current="page">Find</a>
+    <a href="/business-finder/demo/my-list">My list</a>
+  </nav>
+</header>
+<p class="demo">This is a demo. All businesses in it are invented, and you cannot search or save here. <a href="https://github.com/vladlox-creator/business-finder">Get the real app</a></p>
+<main>
+<h1>Cafe in Bristol, United Kingdom</h1>
+
+<form id="filters" class="filters">
+  <fieldset id="checks"><legend>Website</legend></fieldset>
+  <label>Search <input type="search" id="words" placeholder="Name, street or postcode"></label>
+  <label class="check"><input type="checkbox" id="new"> Not on my list yet</label>
+  <label class="check"><input type="checkbox" id="phone"> Has a phone</label>
+  <label class="check"><input type="checkbox" id="email"> Has an email</label>
+</form>
+<div class="between">
+  <p id="found" class="muted" role="status"></p>
+  <button id="show-map" class="button second" type="button" aria-expanded="false" aria-controls="map">Show the map</button>
+  
+</div>
+<div id="split" class="split">
+  <div>
+    <ul id="places" class="places"></ul>
+    <button id="more" class="button second" type="button" hidden>Show more</button>
+  </div>
+  <div id="map" class="map" role="region" aria-label="Map of the businesses in the list" hidden></div>
+</div>
+<noscript><p>This list needs JavaScript.</p></noscript>
+<script type="application/json" id="data">[{"address": "3 Example Street", "city": "Bristol", "email": "", "id": "cafe/1", "latitude": 51.44227777777778, "longitude": -2.6112333333333333, "name": "The Paper Kettle", "note": "", "phone": "+44 117 496 0160", "postcode": "", "remarks": "", "status": "contacted", "website": "", "website_check": "needs work", "website_points": 65, "website_problems": "no version for phones; no secure connection; old copyright year"}, {"address": "10 Example Street", "city": "Bristol", "email": "hello@biscuitbolt.example", "id": "cafe/2", "latitude": 51.45783333333333, "longitude": -2.5712333333333333, "name": "Biscuit \u0026 Bolt", "note": "", "phone": "+44 117 496 0161", "postcode": "", "remarks": "", "status": "interested", "website": "", "website_check": "needs work", "website_points": 50, "website_problems": "no version for phones; no way to write, call or book"}, {"address": "17 Example Street", "city": "Bristol", "email": "", "id": "cafe/3", "latitude": 51.447833333333335, "longitude": -2.5795666666666666, "name": "Nine Teaspoons", "note": "the website no longer exists", "phone": "+44 117 496 0162", "postcode": "", "remarks": "", "status": "new", "website": "", "website_check": "gone", "website_points": "", "website_problems": ""}, {"address": "24 Example Street", "city": "Bristol", "email": "", "id": "cafe/4", "latitude": 51.46338888888889, "longitude": -2.5879, "name": "Lantern Yard Coffee", "note": "", "phone": "+44 117 496 0163", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "needs work", "website_points": 32, "website_problems": "no secure connection; no description for search engines"}, {"address": "31 Example Street", "city": "Bristol", "email": "", "id": "cafe/5", "latitude": 51.453388888888895, "longitude": -2.596233333333333, "name": "Marmalade Junction", "note": "the link is a social network or a directory", "phone": "", "postcode": "", "remarks": "", "status": "new", "website": "", "website_check": "only social media", "website_points": "", "website_problems": ""}, {"address": "38 Example Street", "city": "Bristol", "email": "hello@thequietwhisk.example", "id": "cafe/6", "latitude": 51.44338888888889, "longitude": -2.6045666666666665, "name": "The Quiet Whisk", "note": "", "phone": "+44 117 496 0165", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "fine", "website_points": 0, "website_problems": ""}, {"address": "45 Example Street", "city": "Bristol", "email": "", "id": "cafe/7", "latitude": 51.45894444444445, "longitude": -2.5645666666666664, "name": "Pigeon \u0026 Plum Cafe", "note": "", "phone": "+44 117 496 0166", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "needs work", "website_points": 28, "website_problems": "no way to write, call or book; no useful title"}, {"address": "52 Example Street", "city": "Bristol", "email": "hello@crumbsoncanvas.example", "id": "cafe/8", "latitude": 51.44894444444445, "longitude": -2.5728999999999997, "name": "Crumbs on Canvas", "note": "", "phone": "+44 117 496 0167", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "small fixes", "website_points": 7, "website_problems": "no description for search engines"}, {"address": "59 Example Street", "city": "Bristol", "email": "", "id": "cafe/9", "latitude": 51.4645, "longitude": -2.581233333333333, "name": "Oat Street Social", "note": "no website known", "phone": "+44 117 496 0168", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "no website known", "website_points": "", "website_problems": ""}, {"address": "66 Example Street", "city": "Bristol", "email": "", "id": "cafe/10", "latitude": 51.4545, "longitude": -2.5895666666666664, "name": "The Upside Down Mug", "note": "", "phone": "", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "fine", "website_points": 0, "website_problems": ""}, {"address": "73 Example Street", "city": "Bristol", "email": "hello@brambledeskcafe.example", "id": "cafe/11", "latitude": 51.444500000000005, "longitude": -2.5978999999999997, "name": "Bramble Desk Cafe", "note": "", "phone": "+44 117 496 0170", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "small fixes", "website_points": 10, "website_problems": "old copyright year"}, {"address": "80 Example Street", "city": "Bristol", "email": "", "id": "cafe/12", "latitude": 51.460055555555556, "longitude": -2.6062333333333334, "name": "Toast Harbour Rooms", "note": "no website known", "phone": "+44 117 496 0171", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "no website known", "website_points": "", "website_problems": ""}, {"address": "87 Example Street", "city": "Bristol", "email": "", "id": "cafe/13", "latitude": 51.45005555555556, "longitude": -2.5662333333333334, "name": "Copper Spoon Lane", "note": "the link is a social network or a directory", "phone": "+44 117 496 0172", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "only social media", "website_points": "", "website_problems": ""}, {"address": "94 Example Street", "city": "Bristol", "email": "hello@secondcuplibrary.example", "id": "cafe/14", "latitude": 51.465611111111116, "longitude": -2.5745666666666667, "name": "Second Cup Library", "note": "", "phone": "+44 117 496 0173", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "small fixes", "website_points": 15, "website_problems": "no useful title; no description for search engines"}, {"address": "101 Example Street", "city": "Bristol", "email": "", "id": "cafe/15", "latitude": 51.45561111111111, "longitude": -2.5829, "name": "Velvet Crumpet", "note": "the website did not answer", "phone": "", "postcode": "", "remarks": "", "status": "do not contact", "website": "", "website_check": "could not check", "website_points": "", "website_problems": ""}, {"address": "108 Example Street", "city": "Bristol", "email": "", "id": "cafe/16", "latitude": 51.44561111111111, "longitude": -2.5912333333333333, "name": "Fox Under Table", "note": "", "phone": "+44 117 496 0175", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "fine", "website_points": 0, "website_problems": ""}, {"address": "115 Example Street", "city": "Bristol", "email": "", "id": "cafe/17", "latitude": 51.46116666666667, "longitude": -2.5995666666666666, "name": "Sunday Saucer", "note": "the website no longer exists", "phone": "+44 117 496 0176", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "gone", "website_points": "", "website_problems": ""}, {"address": "122 Example Street", "city": "Bristol", "email": "", "id": "cafe/18", "latitude": 51.45116666666667, "longitude": -2.6079, "name": "The Folded Napkin", "note": "no website known", "phone": "+44 117 496 0177", "postcode": "", "remarks": "", "status": "", "website": "", "website_check": "no website known", "website_points": "", "website_problems": ""}]</script>
+</main>
+
+</body>
+</html>

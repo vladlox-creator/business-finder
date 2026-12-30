@@ -8,6 +8,10 @@ Type any city in the world and a kind of business. Get a clean Excel file with n
 
 [![The report: how many of the 142 hotels in Salzburg have a phone, a website and an email, and a searchable list](docs/report.jpg)](https://vladlox-creator.github.io/business-finder/)
 
+There is also an app for people who build websites: it shows which businesses need a better one, and keeps your list with notes. **[Try the demo](https://vladlox-creator.github.io/business-finder/demo/)**, all businesses in it are invented.
+
+[![The app: a list of cafes with what is wrong with their websites, next to a map](docs/app.jpg)](https://vladlox-creator.github.io/business-finder/demo/)
+
 Built by Vladislav with AI assistance.
 
 ## What it does
@@ -101,7 +105,7 @@ Or use it as an app in your browser:
 python app.py          # then open http://127.0.0.1:5000
 ```
 
-You see the progress, filter the list by how the websites are, and download it as Excel. The app runs only on your computer.
+You see the progress, filter the list by how the websites are, look at it on a map and download it as Excel. Each business has a page for your status, notes and the date of the next contact. The app runs only on your computer. Your list is in `app.db`: copy that file to keep a backup.
 
 Tests need no internet: `pip install -r requirements-dev.txt`, then `python -m pytest`.
 
@@ -124,6 +128,7 @@ city name -> its border (Nominatim) -> businesses inside it (Overpass, Overture)
 | `score.py` | Finds problems of a website and gives them points |
 | `web.py` | Downloads pages politely and safely |
 | `app.py`, `templates`, `static` | The app in the browser |
+| `demo.py` | Builds the public demo in `docs/demo`. Run it again after changing a page |
 | `background.py` | Runs a search for the app, one at a time |
 | `appdata.py` | Remembers the searches of the app in `app.db` |
 | `storage.py` | Remembers answers in `finder.db` |

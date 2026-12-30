@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Business Finder</title>
+<link rel="icon" href="/business-finder/demo/static/icon.svg">
+<link rel="stylesheet" href="/business-finder/demo/static/style.css">
+<script src="/business-finder/demo/static/progress.js" defer></script>
+</head>
+<body data-root="/business-finder/demo">
+<header class="top">
+  <a class="brand" href="/business-finder/demo/">Business Finder</a>
+  <nav aria-label="Main">
+    <a href="/business-finder/demo/" aria-current="page">Find</a>
+    <a href="/business-finder/demo/my-list">My list</a>
+  </nav>
+</header>
+<p class="demo">This is a demo. All businesses in it are invented, and you cannot search or save here. <a href="https://github.com/vladlox-creator/business-finder">Get the real app</a></p>
+<main>
+<h1>Which businesses need a better website?</h1>
+<form class="search" action="/search" method="post">
+  <label>City <input name="city" required maxlength="200" placeholder="Leeds, UK" autocomplete="off"></label>
+  <label>Kind of business <select name="kind" required>
+    <option>bakery</option><option>bar</option><option>beauty salon</option><option>bicycle shop</option><option>bookshop</option><option>cafe</option><option>car dealer</option><option>car repair</option><option>clothes shop</option><option>dentist</option><option>doctor</option><option>driving school</option><option>electrician</option><option>estate agent</option><option>florist</option><option>gym</option><option>hairdresser</option><option>hotel</option><option>language school</option><option>lawyer</option><option>optician</option><option>pharmacy</option><option>photographer</option><option>physiotherapist</option><option>plumber</option><option>restaurant</option><option>tattoo studio</option><option>toy shop</option><option>vet</option>
+  </select></label>
+  <button class="button" disabled>Search</button>
+  <label class="check"><input type="checkbox" name="overture"> Search a second source too: more businesses, but also more old ones</label>
+</form>
+<section id="progress" class="progress" hidden>
+  <p id="message" role="status"></p>
+  <progress id="bar" max="1" value="0" aria-label="Websites checked" hidden></progress>
+  
+  
+  
+</section>
+<section>
+  <h2>Your searches</h2>
+  
+  <ul class="searches">
+    
+    <li><a href="/business-finder/demo/search/2">Hairdresser in Bristol, United Kingdom</a>
+      <span class="muted">10 businesses, 2026-12-30</span></li>
+    
+    <li><a href="/business-finder/demo/search/1">Cafe in Bristol, United Kingdom</a>
+      <span class="muted">18 businesses, 2026-12-30</span></li>
+    
+  </ul>
+  
+</section>
+</main>
+
+</body>
+</html>
