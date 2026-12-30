@@ -43,3 +43,18 @@ def test_no_title(html, missing):
 ])
 def test_no_description(html, missing):
     assert score.no_description(soup(html)) == missing
+
+
+@pytest.mark.parametrize("text, year", [
+    ("© 2019 Smile Dental", 2019),
+    ("© Smile Dental 2015 – 2021. All rights reserved", 2021),
+    ("Copyright (c) 2008", 2008),
+    ("2017 © Smile Dental", 2017),
+    ("© 2012 Theme by Kim. © 2024 Smile Dental", 2024),
+    ("© 2010 - Smile Dental", None),  # a script can write the second year
+    ("© 2099", None),
+    ("Since 1998 in Berlin", None),
+    ("© Smile Dental, phone 030 20191234", None),
+])
+def test_copyright_year(text, year):
+    assert score.copyright_year(text, this_year=2026) == year

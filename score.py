@@ -1,8 +1,12 @@
 """Look at the first page of a website and find what is wrong with it."""
+import re
 
 # Titles that a website program writes when nobody changed them
 EMPTY_TITLES = {"home", "home page", "homepage", "index", "my site", "new page", "startseite", "untitled",
                 "untitled document", "website", "welcome"}
+YEAR = r"((?:19|20)\d\d)"
+# "© 2019", "© Smile Dental 2015-2019", "2019 ©". The dash is kept, see copyright_year
+COPYRIGHT = re.compile(rf"(?:©|\(c\)|copyright)\D{{0,60}}{YEAR}(?!\d)(\s*[-–—]\s*{YEAR}?)?|{YEAR}\s*©", re.I)
 
 
 def no_phone_version(soup):
@@ -28,3 +32,16 @@ def no_description(soup):
     names = {"description", "og:description"}
     return not any(names & {(tag.get("name") or "").lower(), (tag.get("property") or "").lower()}
                    and (tag.get("content") or "").strip() for tag in soup.find_all("meta"))
+
+
+def copyright_year(text, this_year):
+    """Return the newest year after a ©, or None if there is none or if it is not clear.
+
+    "© 2010 - " with nothing behind it can mean that a script writes the current year there.
+    """
+    years = []
+    for first, dash, last, before in COPYRIGHT.findall(text):
+        if dash and not last:
+            return None
+        years.append(int(last or first or before))
+    return max((year for year in years if year <= this_year), default=None)
