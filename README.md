@@ -1,18 +1,23 @@
-# Business finder
+# Business Finder
 
 [![Tests](https://github.com/vladlox-creator/business-finder/actions/workflows/tests.yml/badge.svg)](https://github.com/vladlox-creator/business-finder/actions/workflows/tests.yml)
 
-Type any city in the world and a kind of business. Get a clean Excel file with names, addresses, phones, websites and public emails, plus a CSV and a web page with search.
+Find the businesses in any city, see which ones need a better website, and why.
 
-**[Open the example report](https://vladlox-creator.github.io/business-finder/)** · [Excel sample](docs/example/salzburg-hotel.xlsx) · [CSV sample](docs/example/salzburg-hotel.csv)
-
-[![The report: how many of the 142 hotels in Salzburg have a phone, a website and an email, and a searchable list](docs/report.jpg)](https://vladlox-creator.github.io/business-finder/)
-
-There is also an app for people who build websites: it shows which businesses need a better one, and keeps your list with notes. **[Try the demo](https://vladlox-creator.github.io/business-finder/demo/)**, all businesses in it are invented.
+**[Try the demo](https://vladlox-creator.github.io/business-finder/demo/)** (all businesses in it are invented) · [See a real report](https://vladlox-creator.github.io/business-finder/)
 
 [![The app: a list of cafes with what is wrong with their websites, next to a map](docs/app.jpg)](https://vladlox-creator.github.io/business-finder/demo/)
 
 Built by Vladislav with AI assistance.
+
+## Two ways to use it
+
+It is one program, and both ways do the same search:
+
+| | Good for | Start |
+|---|---|---|
+| **App in the browser** | Looking at the businesses on a list and a map, and keeping notes about them | `python app.py` |
+| **Commands** | Getting an Excel file, a CSV and a report page. [All options and examples](docs/command-line.md) | `python finder.py Berlin dentist` |
 
 ## What it does
 
@@ -23,46 +28,28 @@ Built by Vladislav with AI assistance.
 - **It checks the websites too.** Is there a version for phones, a secure connection, a way to write or call? You see "needs work", "small fixes" or "fine", with the reasons
 - **It warns about old entries.** You see "possibly closed" if the website is gone. If there is no email, the list says why
 
-## Example run
+## Run it
 
-29 December 2026, about 8 minutes the first time and a second or two after that:
+You need Python 3.11 or newer.
 
 ```
-> python finder.py Berlin dentist
-City: Berlin, Germany
-On the map: 858. Skipped: 11 without a name, 6 repeated
-Saved 841 businesses to results\berlin-dentist.xlsx, .csv and .html
-  Address: 634 (75%)
-  Phone: 564 (67%)
-  Website: 481 (57%)
-  Email: 356 (42%)
-  Opening hours: 668 (79%)
-How sure the details are:
-  Address confirmed on the website: 327
-  Address not checked: 278
-  ...
-Why there is no email:
-  no website known: 352
-  only addresses of people or other companies: 45
-  ...
+git clone https://github.com/vladlox-creator/business-finder.git
+cd business-finder
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+source .venv/bin/activate       # macOS and Linux
+pip install -r requirements.txt
+
+python app.py                   # then open http://127.0.0.1:5000
 ```
 
-## Different cities, different results
+- **Find:** follow the progress, filter the list by how the websites are, see it on a map and download it as Excel
+- **My list:** each business has a page for your status, notes and the date of the next contact
+- **Work:** links to your freelance projects. If [Job Scraper](https://github.com/vladlox-creator/job-scraper) is in the folder next to this one, you see its open jobs there too
 
-Dentists, 29 December 2026, only what is on the maps. "Both" means with `--overture`:
+The app runs only on your computer. Your lists are in `app.db`: copy that file to keep a backup. To use it on a web server, read the first lines of `app.py`: it needs a password in front of it.
 
-| City | Businesses: map / both | With a phone: map / both | With a website: map / both |
-|---|---|---|---|
-| Berlin | 841 / 2,553 | 60% / 89% | 57% / 70% |
-| New York | 602 / 4,122 | 64% / 93% | 38% / 73% |
-| São Paulo | 137 / 6,614 | 28% / 95% | 8% / 45% |
-| Tokyo | 2,641 / 8,329 | 14% / 79% | 6% / 54% |
-| Belgrade | 128 / 559 | 52% / 87% | 26% / 54% |
-| Nairobi | 25 / 181 | 8% / 86% | 12% / 53% |
-
-In a small test with 40 businesses per city, both sources and the websites together gave an email for 65% in Nairobi, 42% in Belgrade and New York, 32% in Berlin, 28% in São Paulo and only 10% in Tokyo.
-
-More is not always better: Overture has more old entries. For a short, clean list, use the map alone.
+Tests need no internet: `pip install -r requirements-dev.txt`, then `python -m pytest`.
 
 ## How accurate is it?
 
@@ -77,37 +64,6 @@ More is not always better: Overture has more old entries. For a short, clean lis
 | Websites that no longer exist | 10% from OpenStreetMap, 23% from Overture |
 
 It prefers a missing email to a wrong one. After this test I added more business words and better rules for addresses, so it now finds more. The marks were not checked in a browser again.
-
-## Run it
-
-You need Python 3.11 or newer.
-
-```
-git clone https://github.com/vladlox-creator/business-finder.git
-cd business-finder
-python -m venv .venv
-.venv\Scripts\activate          # Windows
-source .venv/bin/activate       # macOS and Linux
-pip install -r requirements.txt
-
-python finder.py Berlin dentist
-python finder.py "Bristol, UK" cafe          # add the country if there are several
-python finder.py Nairobi hotel --overture    # search the second source too
-python finder.py Berlin dentist --with-email     # only businesses with an email
-python finder.py Leeds "car repair" --limit 20   # a quick try
-python finder.py Vienna --tag shop=pet       # any other kind from the map
-python finder.py Berlin dentist --no-websites    # only what is on the map
-```
-
-Or use it as an app in your browser:
-
-```
-python app.py          # then open http://127.0.0.1:5000
-```
-
-You see the progress, filter the list by how the websites are, look at it on a map and download it as Excel. Each business has a page for your status, notes and the date of the next contact. The app runs only on your computer. On the page Work you keep links to freelance projects. If [Job Scraper](https://github.com/vladlox-creator/job-scraper) is in the folder next to this one, you see its open jobs there too. Your lists are in `app.db`: copy that file to keep a backup. To use it on a web server, read the first lines of `app.py`: it needs a password in front of it.
-
-Tests need no internet: `pip install -r requirements-dev.txt`, then `python -m pytest`.
 
 ## How it works
 
@@ -150,13 +106,6 @@ city name -> its border (Nominatim) -> businesses inside it (Overpass, Overture)
 
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](https://opendatacommons.org/licenses/odbl/). If you publish a list made with this program, keep this credit and share the list under the same license. With `--overture`, the list also has data from [Overture Maps](https://docs.overturemaps.org/attribution/) (Meta, Microsoft, Foursquare and others, under CDLA-Permissive-2.0, Apache-2.0 or CC0). Each row names its source and license.
 
-The searches use the public [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) and [Overpass](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) services, which are for moderate use. To use other servers, set their addresses before you start the program:
-
-```
-$env:NOMINATIM_URL = "https://nominatim.example.com"                  # Windows PowerShell
-$env:OVERPASS_URL = "https://overpass.example.com/api/interpreter"
-export NOMINATIM_URL=https://nominatim.example.com                    # macOS and Linux
-export OVERPASS_URL=https://overpass.example.com/api/interpreter
-```
+The searches use the public [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) and [Overpass](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) services, which are for moderate use. You can also [use other servers](docs/command-line.md#other-servers).
 
 [MIT license](LICENSE) for the code. The map in the app is made with [Leaflet](https://leafletjs.com) (BSD-2-Clause, in `static/leaflet`).
