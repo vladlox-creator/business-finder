@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% set page = "work" %}
+{% block title %}Work{% endblock %}
+{% block main %}
+<h1>Work</h1>
+<h2 class="first">Add a project</h2>
+<p class="muted">Copy the link from any website with projects or jobs. The app only keeps the link and never opens it.</p>
+<form class="add" method="post" action="/work">
+  <label>Link <input type="url" name="link" required maxlength="500" pattern="https?://.+" placeholder="https://"></label>
+  <label>Title <input name="title" required maxlength="500"></label>
+  <label>Price <input name="price" maxlength="100" placeholder="Not needed"></label>
+  <button class="button"{% if demo %} disabled{% endif %}>Add</button>
+</form>
+<h2>My projects</h2>
+{% if projects %}
+<ul class="projects">
+  {% for project in projects %}
+  <li id="project-{{ project.id }}">
+    <div class="between">
+      {% if demo %}<strong>{{ project.title }}</strong>{% else %}<a href="{{ project.link }}" target="_blank" rel="noopener noreferrer"><strong>{{ project.title }}</strong></a>{% endif %}
+
+      <span class="sign {{ {'won': 'fine', 'lost': 'grey'}.get(project.status, 'small-fixes') }}">{{ project.status }}</span>
+    </div>
+    <p>{{ project.price }}
+      {% if project.next_step and project.status not in ("won", "lost") %}<span class="{{ 'due' if project.next_step <= today }}">{{ "Do it now, planned for" if project.next_step <= today else "Next step on" }} {{ project.next_step }}</span>{% endif %}</p>
+    {% if project.note %}<p class="note">{{ project.note }}</p>{% endif %}
+    <details>
+      <summary>Change<span class="hidden"> {{ project.title }}</span></summary>
+      <form class="add" method="post" action="/work/{{ project.id }}">
+        <label>Status <select name="status">
+          {% for status in statuses %}<option value="{{ status }}"{% if status == project.status %} selected{% endif %}>{{ status | capitalize }}</option>{% endfor %}
+          <option value="">Delete this project</option>
+        </select></label>
+        <label>Next step <input type="date" name="next_step" value="{{ project.next_step }}"></label>
+        <label class="wide">Notes <textarea name="note" rows="3" maxlength="5000">{{ project.note }}</textarea></label>
+        <button class="button"{% if demo %} disabled{% endif %}>Save</button>
+      </form>
+    </details>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">No projects yet.</p>
+{% endif %}
+{% endblock %}

@@ -5,7 +5,7 @@ from demo import CAFES, HAIRDRESSERS, ROOT, build
 
 
 def test_every_link_in_the_demo_works(tmp_path):
-    assert build(tmp_path / "demo") == len(CAFES) + len(HAIRDRESSERS) + 4
+    assert build(tmp_path / "demo") == len(CAFES) + len(HAIRDRESSERS) + 5
     pages = list((tmp_path / "demo").rglob("*.html"))
     for page in pages:
         text = page.read_text(encoding="utf-8")

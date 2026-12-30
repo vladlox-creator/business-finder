@@ -113,3 +113,19 @@ def test_the_demo_saves_nothing(tmp_path, number):
     assert "This is a demo" in page and "disabled>Save</button>" in page
     assert post(client, "/business/node/1", status="new").status_code == 403
     assert "Excel" not in client.get(f"/search/{number}").text
+
+
+def test_the_work_page(client):
+    assert "No projects yet" in client.get("/work").text
+    answer = post(client, "/work", title=" Fix  my <shop>", link="https://jobs.example/1", price="200 EUR")
+    assert answer.headers["Location"] == "/work#project-1"
+    assert "Fix my &lt;shop&gt;" in client.get("/work").text
+    assert post(client, "/work", title="Bad", link="javascript:alert(1)").status_code == 400
+
+    post(client, "/work/1", status="applied", note="Sent two examples", next_step="2020-01-04")
+    page = client.get("/work").text
+    assert "Do it now, planned for 2020-01-04" in page and "Sent two examples</p>" in page
+    assert post(client, "/work/1", status="friend").status_code == 400
+    assert post(client, "/work/1", status="won", next_step="soon").status_code == 400
+    post(client, "/work/1", status="")
+    assert "No projects yet" in client.get("/work").text
