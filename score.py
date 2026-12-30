@@ -86,3 +86,23 @@ def points(problems):
 def shows_phone(text):
     """A number like (030) 123 45 67. Dates can look the same, but it is better to miss a problem than to invent one."""
     return any(len(re.sub(r"\D", "", number)) >= 7 for number in re.findall(r"\+?[\d(][\d ()/.-]{5,}\d", text))
+
+
+NOT_READ = {  # why a website was not read -> what the list says
+    "no website known": "no website known",
+    "the website no longer exists": "gone",
+    "the link is a social network or a directory": "only social media",
+    "website not visited": "not checked",
+}
+NEEDS_WORK = 30  # points
+
+
+def rate(result):
+    """Return one word for the website of a business, with its points and problems."""
+    problems = result.get("problems")
+    if problems is None or "the website may belong to another business" in result["remarks"]:
+        return {"website_check": NOT_READ.get(result["note"], "could not check"), "website_points": "",
+                "website_problems": ""}
+    total = points(problems)
+    return {"website_check": "needs work" if total >= NEEDS_WORK else "fine", "website_points": total,
+            "website_problems": "; ".join(problems)}

@@ -99,3 +99,19 @@ def test_all_problems_together_are_100_points():
 ])
 def test_shows_phone(text, found):
     assert score.shows_phone(text) == found
+
+
+def rate(note="", problems=None, remarks=()):
+    result = score.rate({"note": note, "remarks": list(remarks)} | ({} if problems is None else {"problems": problems}))
+    return result["website_check"], result["website_points"]
+
+
+def test_rate():
+    assert rate("no email on the website", ["no version for phones"]) == ("needs work", 30)
+    assert rate("", ["no useful title"]) == ("fine", 8)
+    assert rate("", []) == ("fine", 0)
+    assert rate("the website no longer exists") == ("gone", "")
+    assert rate("no website known") == ("no website known", "")
+    assert rate("the website answered with error 403") == ("could not check", "")
+    stranger = ["the website may belong to another business"]
+    assert rate("", ["no version for phones"], stranger) == ("could not check", "")
