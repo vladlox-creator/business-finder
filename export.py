@@ -10,9 +10,10 @@ from openpyxl.styles import Font
 
 FIELDS = ["name", "address", "postcode", "city", "phone", "email", "website", "opening_hours",
           "address_status", "phone_status", "email_status", "checked_on", "remarks", "note",
-          "latitude", "longitude", "map_link", "source"]
+          "website_check", "website_points", "website_problems", "latitude", "longitude", "map_link", "source"]
 WIDTHS = {"name": 40, "address": 32, "phone": 24, "email": 34, "website": 40, "opening_hours": 30, "note": 34,
           "address_status": 24, "phone_status": 24, "email_status": 24, "remarks": 44,
+          "website_check": 20, "website_problems": 60,
           "map_link": 46, "source": 34}
 TEMPLATE = Path(__file__).with_name("report_template.html")
 
@@ -69,6 +70,7 @@ def save_excel(places, summary, path):
               [["Search", summary["title"], summary["businesses"]]]
               + [["With", name, count] for name, count in summary["filled"]]
               + [[f"{name}: how sure", status, count] for name, counts in summary["checks"] for status, count in counts]
+              + [["Website", check, count] for check, count in summary["websites"]]
               + [["No email because", reason, count] for reason, count in summary["reasons"]]
               + [["Data from", "OpenStreetMap contributors, https://www.openstreetmap.org/copyright", None],
                  ["License", "Open Database License (ODbL)", None]])

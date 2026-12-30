@@ -83,9 +83,10 @@ def test_stopping_early_keeps_what_is_ready(place, monkeypatch):
 def test_the_report_counts(place):
     summary = summarize("Dentist: Berlin", [
         place(email="info@a.example", email_status="confirmed on the website"),
-        place(phone="", note="no email on the website")])
+        place(phone="", note="no email on the website", website_check="gone")])
     assert dict(summary["filled"])["Phone"] == 1
     assert summary["reasons"] == [("no email on the website", 1)]
+    assert "  fine: 1\n  gone: 1" in report(summary)
     assert "Email: 1 (50%)" in report(summary)
     assert "Email confirmed on the website: 1" in report(summary)
 
@@ -106,6 +107,7 @@ def test_the_files(place, tmp_path):
     cell = book["Businesses"]["A2"]
     assert (cell.value, cell.data_type) == (evil["name"], "s")
     assert "OpenStreetMap" in str(list(book["Summary"].values))
+    assert ("Website", "fine", 1) in list(book["Summary"].values)
     save_csv([evil], tmp_path / "a.csv")
     with open(tmp_path / "a.csv", encoding="utf-8-sig", newline="") as file:
         [row] = csv.DictReader(file)

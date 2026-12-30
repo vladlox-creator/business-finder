@@ -91,6 +91,7 @@ def summarize(title, places):
         "filled": [(name, sum(bool(place[field]) for place in places)) for name, field in DETAILS.items()],
         "checks": [(name, Counter(place[f"{name.lower()}_status"] for place in places if place[name.lower()])
                     .most_common()) for name in ("Address", "Phone", "Email")],
+        "websites": Counter(place["website_check"] for place in places).most_common(),
         "reasons": Counter(place["note"] for place in places if place["note"]).most_common(),
     }
 
@@ -100,6 +101,8 @@ def report(summary):
     lines = [f"  {name}: {count} ({count / summary['businesses']:.0%})" for name, count in summary["filled"]]
     lines.append("How sure the details are:")
     lines += [f"  {name} {status}: {count}" for name, counts in summary["checks"] for status, count in counts]
+    lines.append("How the websites are:")
+    lines += [f"  {check}: {count}" for check, count in summary["websites"]]
     if summary["reasons"]:
         lines.append("Why there is no email:")
         lines += [f"  {reason}: {count}" for reason, count in summary["reasons"]]
