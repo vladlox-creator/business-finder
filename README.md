@@ -153,4 +153,4 @@ export NOMINATIM_URL=https://nominatim.example.com                    # macOS an
 export OVERPASS_URL=https://overpass.example.com/api/interpreter
 ```
 
-[MIT license](LICENSE) for the code.
+[MIT license](LICENSE) for the code. The map in the app is made with [Leaflet](https://leafletjs.com) (BSD-2-Clause, in `static/leaflet`).

@@ -82,3 +82,11 @@ details { margin-top: 16px; }
 summary { min-height: 44px; padding: 8px 0; font-weight: 600; cursor: pointer; }
 @media (max-width: 900px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.map { height: 60vh; border: 1px solid var(--line); border-radius: 10px; }
+.map[hidden] { display: none; }
+.split.open { display: flex; flex-direction: column-reverse; gap: 16px; }
+@media (min-width: 1000px) {
+  .split.open { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .split.open .place { grid-template-columns: 1fr 1fr; }
+  .split .map { position: sticky; top: 16px; height: calc(100vh - 32px); }
+}

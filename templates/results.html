@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% set page = "find" %}
 {% block title %}{{ search.title }}{% endblock %}
-{% block head %}<script src="{{ url_for('static', filename='results.js') }}" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='leaflet/leaflet.css') }}">
+<script src="{{ url_for('static', filename='leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', filename='results.js') }}" defer></script>{% endblock %}
 {% block main %}
 <h1>{{ search.title }}</h1>
 {% if running %}<p class="notice">The websites are still being checked. Load this page again to see the newest results.</p>
@@ -15,10 +17,16 @@
 </form>
 <div class="between">
   <p id="found" class="muted" role="status"></p>
+  <button id="show-map" class="button second" type="button" aria-expanded="false" aria-controls="map">Show the map</button>
   <a href="{{ url_for('excel', number=search.id) }}">Download all as Excel</a>
 </div>
-<ul id="places" class="places"></ul>
-<button id="more" class="button second" type="button" hidden>Show more</button>
+<div id="split" class="split">
+  <div>
+    <ul id="places" class="places"></ul>
+    <button id="more" class="button second" type="button" hidden>Show more</button>
+  </div>
+  <div id="map" class="map" role="region" aria-label="Map of the businesses in the list" hidden></div>
+</div>
 <noscript><p>This list needs JavaScript.</p></noscript>
 <script type="application/json" id="data">{{ places | tojson }}</script>
 {% endblock %}
