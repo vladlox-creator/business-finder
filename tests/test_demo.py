@@ -22,5 +22,5 @@ def test_the_demo_has_every_kind_of_result(tmp_path):
     places = json.loads(re.search(r'id="data">(.*?)</script>', page, re.S)[1])
     assert {place["website_check"] for place in places} == {
         "gone", "needs work", "only social media", "small fixes", "fine", "no website known", "could not check"}
-    assert all(".example" in place["website"] for place in places if place["website"])
+    assert all(place["email"].endswith(".example") for place in places if place["email"])
     assert {place["name"]: place["status"] for place in places}["Velvet Crumpet"] == "do not contact"

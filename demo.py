@@ -44,16 +44,18 @@ MY_LIST = {
 
 
 def invent(kind, number, name, website):
-    """Return one business. The phone numbers are reserved for films, and .example is never a real website."""
+    """Return one business. The phone numbers are reserved for films, and .example is never a real address.
+
+    There is no link to the website, because there is nothing to open.
+    """
     address = "".join(letter for letter in name.lower() if letter.isalpha()) + ".example"
     read = isinstance(website, list)
-    known = website != NO_WEBSITE
     result = {"note": "" if read else website, "remarks": [], **({"problems": website} if read else {})}
     phone = f"+44 117 496 {len(kind) * 40 + number:04}" if number % 5 != 4 else ""
     return {
         "id": f"{kind}/{number + 1}", "name": name, "kind": kind, "address": f"{number * 7 + 3} Example Street",
         "postcode": "", "city": "Bristol", "phone": phone, "email": f"hello@{address}" if read and number % 3 else "",
-        "website": f"https://{address}" if known else "", "opening_hours": "Mo-Sa 09:00-17:00" if number % 2 else "",
+        "website": "", "opening_hours": "Mo-Sa 09:00-17:00" if number % 2 else "",
         "address_status": "", "email_status": "from the website" if read and number % 3 else "",
         "phone_status": "confirmed on the website" if read and phone else "", "map_link": "",
         "checked_on": "2026-12-30" if read else "", "note": result["note"], "remarks": "",

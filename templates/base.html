@@ -18,6 +18,6 @@
 </header>
 {% if demo %}<p class="demo">This is a demo. All businesses in it are invented, and you cannot search or save here. <a href="https://github.com/vladlox-creator/business-finder">Get the real app</a></p>{% endif %}
 <main>{% block main %}{% endblock %}</main>
-<footer>Business data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></footer>
+{% if not demo %}<footer>Business data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></footer>{% endif %}
 </body>
 </html>
