@@ -45,7 +45,7 @@ function addPlace(place) {
   if (place.status) add(who, "span", `My list: ${place.status}`, refused(place) ? "sign gone" : "sign");
   const website = add(row, "div");
   add(website, "span", place.website_check, sign(place.website_check));
-  add(website, "span", place.website_problems || place.note, "muted");
+  add(website, "span", place.website_problems || place.note || place.remarks, "muted");
   const contact = add(row, "div");
   if (place.phone) add(contact, "span", place.phone);
   if (place.email) add(contact, "span", place.email);
