@@ -187,6 +187,24 @@ def add_overture(db, city, kind, places, say=print):
     return together
 
 
+def find_businesses(db, city_name, kind, tags, with_overture=False, say=print):
+    """Return the city and its businesses of one kind, sorted by name. The websites are not checked yet."""
+    try:
+        city = choose_city(db, city_name, say)
+        places = search_map(db, city, tags, say)
+    except requests.RequestException as problem:
+        raise SearchError(f"OpenStreetMap is busy or not reachable, try again in a few minutes: {problem}") from problem
+    except ValueError as problem:
+        raise SearchError(f"The search did not work: {problem}") from problem
+    if with_overture:
+        places = add_overture(db, city, kind, places, say)
+    if not places:
+        raise SearchError(f"There is no {kind} in {city['full_name']} on the map")
+    for place in places:
+        place["kind"] = kind
+    return city, sorted(places, key=lambda place: simplify(place["name"]))
+
+
 def save_files(places, summary, name):
     folder = Path("results")
     folder.mkdir(exist_ok=True)
@@ -207,21 +225,10 @@ def main():
 
     with closing(open_db("finder.db")) as db:
         try:
-            city = choose_city(db, args.city)
-            places = search_map(db, city, args.tags)
+            city, places = find_businesses(db, args.city, args.kind, args.tags, args.overture)
         except SearchError as problem:
             sys.exit(str(problem))
-        except requests.RequestException as problem:
-            sys.exit(f"OpenStreetMap is busy or not reachable, try again in a few minutes: {problem}")
-        except ValueError as problem:
-            sys.exit(f"The search did not work: {problem}")
-        if args.overture:
-            places = add_overture(db, city, args.kind, places)
-        places = sorted(places, key=lambda place: simplify(place["name"]))[:args.limit]
-        if not places:
-            sys.exit("Nothing to save")
-        for place in places:
-            place["kind"] = args.kind
+        places = places[:args.limit]
         try:
             check_websites(db, places, not args.no_websites)
         except KeyboardInterrupt:

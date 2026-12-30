@@ -168,6 +168,14 @@ def test_wrong_input_gets_a_clear_answer(monkeypatch, tmp_path, capsys):
         run(monkeypatch, "Berlin", "dentist")
 
 
+def test_a_city_without_such_a_business(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(finder, "find_cities", lambda name: [BERLIN])
+    monkeypatch.setattr(finder, "find_places", lambda area, tags: [])
+    with pytest.raises(SystemExit, match="There is no toy shop in Berlin, Germany on the map"):
+        run(monkeypatch, "Berlin", "toy shop")
+
+
 def test_a_problem_with_overture_does_not_stop_the_search(monkeypatch, tmp_path, capsys):
     def broken(*args):
         raise ValueError("Overture did not answer")
