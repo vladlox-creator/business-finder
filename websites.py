@@ -1,6 +1,7 @@
 """Read the websites of the businesses and compare them with the map."""
 import logging
 import queue
+import re
 import socket
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
@@ -38,6 +39,26 @@ def contact_link(link, address):
     return ranks[0], url
 
 
+def page_name(url):
+    """The same page can have many addresses: http://www.a.example/shop/ and https://a.example/shop#top."""
+    return re.sub(r"^https?://(www\.)?", "", url.split("#")[0]).rstrip("/")
+
+
+def other_page(link, address):
+    """Return the name of another page of this site, "contact" for a contact link to another site, or None."""
+    href = str(link["href"]).strip()
+    try:
+        url = urljoin(address, href)
+        same_site = main_domain(urlsplit(url).hostname) == main_domain(urlsplit(address).hostname)
+    except ValueError:  # not a real address
+        return None
+    if not url.startswith("http") or page_name(url) == page_name(address):
+        return None
+    if same_site:
+        return None if re.search(r"\.(avif|gif|jpe?g|png|svg|webp)$", urlsplit(url).path, re.I) else page_name(url)
+    return "contact" if re.search(r"contact|kontakt", link.get_text(" "), re.I) else None
+
+
 def read_page(page, address):
     """Return what a page shows: the text, emails, phones, addresses and the links to contact pages.
 
@@ -49,8 +70,9 @@ def read_page(page, address):
     form, hidden_form = has_form(soup), may_have_form(soup)
     for tag in soup(["script", "style", "noscript", "template"]):
         tag.decompose()
-    links = []
+    links, others = [], set()
     for link in soup.find_all("a", href=True):
+        others.add(other_page(link, address))
         href = str(link["href"]).strip()
         if href.lower().startswith("mailto:"):
             found.append(unquote(href[7:].split("?")[0]))
@@ -65,7 +87,8 @@ def read_page(page, address):
     return {"text": text, "form": form, "hidden_form": hidden_form,
             "problems": find_problems(soup, text, address, date.today().year),
             "emails": [email.lower() for part in [*found, text] for email in EMAIL.findall(part)],
-            "phones": phones, "addresses": addresses, "links": list(dict.fromkeys(url for _, url in links))}
+            "phones": phones, "addresses": addresses, "others": others - {None},
+            "links": list(dict.fromkeys(url for _, url in links))}
 
 
 def cannot_contact(site):
@@ -167,7 +190,7 @@ def visit(website, places, chain=False):
         return failed(f"the page cannot be read: {problem}"[:120])
 
     results = [compare(place, site, domains, chain) for place in places]
-    unread = len(site["links"][CONTACT_PAGES:])
+    read = {page_name(first.url)}
     for link in site["links"][:CONTACT_PAGES]:
         if all(map(is_finished, results)):
             break
@@ -175,8 +198,9 @@ def visit(website, places, chain=False):
             page = get_page(link)
             more = read_page(page.content, page.url)
         except Exception:  # the other contact pages can still have it
-            unread += 1
             continue
+        read |= {page_name(link), page_name(page.url)}
+        site["others"] |= more["others"]
         for form in "form", "hidden_form":
             site[form] = site[form] or more[form]
         site["text"] += " " + more["text"]
@@ -188,7 +212,7 @@ def visit(website, places, chain=False):
         return failed("the website is empty without a browser")
     if "no secure connection" in site["problems"] and has_secure_version(first.url):
         site["problems"].remove("no secure connection")
-    if cannot_contact(site) and not unread:  # a page that was not read can still have a phone number
+    if cannot_contact(site) and site["others"] <= read:  # a page that was not read can still have a phone number
         site["problems"].append("no way to write, call or book")
     problems = sorted(site["problems"], key=list(PROBLEMS).index)
     return [{**result, "problems": problems} for result in results]

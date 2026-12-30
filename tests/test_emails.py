@@ -210,6 +210,17 @@ def test_the_problems_of_a_website(sites, ask):
     assert ask("https://c.example/")["problems"] == []  # a script builds the form, so we don't know
 
 
+@pytest.mark.parametrize("link, known", [
+    ('<a href="#menu">Menu</a> <a href="https://www.a.example">Home</a> <a href="/cake.jpg">Cake</a>', True),
+    ('<a href="https://other.example/">Our partner</a> <a href="https://[broken">Shop</a>', True),
+    ('<a href="/order">Order a cake</a>', False),  # this page was not read, so we don't know
+    ('<a href="https://other.example/">Contact us</a>', False)])
+def test_no_contact_is_said_only_if_every_page_was_read(sites, ask, link, known):
+    pages, _ = sites
+    pages["https://a.example/"] = "word " * 30 + link
+    assert ("no way to write, call or book" in ask("https://a.example/")["problems"]) is known
+
+
 def test_an_old_link_leads_to_the_home_page(sites, ask):
     pages, opened = sites
     failed = requests.Response()

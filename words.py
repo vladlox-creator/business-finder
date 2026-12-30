@@ -63,7 +63,8 @@ FREE_MAIL = re.compile(
 DIRECTORIES = (
     "booking.com", "booksy.com", "deliveroo.", "doctolib.", "facebook.com", "fb.com", "fb.me", "fresha.com", "g.page",
     "goo.gl", "google.", "hotelplanner.com", "instagram.com", "jameda.de", "just-eat.", "lieferando.de", "linkedin.com",
-    "linktr.ee", "myspace.com", "opentable.", "petitfute.com", "thefork.", "tiktok.com", "treatwell.", "tripadvisor.",
+    "linktr.ee", "myspace.com", "opentable.", "petitfute.com",
+    "restaurantsnapshot.com", "thefork.", "tiktok.com", "treatwell.", "tripadvisor.",
     "twitter.com", "ubereats.com", "wa.me", "whatsapp.com", "x.com", "yell.com", "yelp.", "youtube.com",
 )
 
