@@ -21,3 +21,15 @@ def test_no_phone_version(html, missing):
 def test_not_secure():
     assert score.not_secure("http://smile.example/")
     assert not score.not_secure("https://smile.example/")
+
+
+@pytest.mark.parametrize("html, missing", [
+    ("<title>Smile Dental, Berlin</title>", False),
+    ("<title>Kim</title>", False),
+    ("<title> Home </title>", True),
+    ("<title></title>", True),
+    ("<p>Welcome</p>", True),
+    ("<svg><title>Logo</title></svg>", True),
+])
+def test_no_title(html, missing):
+    assert score.no_title(soup(html)) == missing
