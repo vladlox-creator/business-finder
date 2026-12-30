@@ -21,3 +21,10 @@ def no_title(soup):
     tag = next((tag for tag in soup.find_all("title") if not tag.find_parent("svg")), None)  # drawings have titles too
     title = " ".join(tag.get_text().split()).lower() if tag else ""
     return len(title) < 3 or title in EMPTY_TITLES
+
+
+def no_description(soup):
+    """Google often shows this text under the title."""
+    names = {"description", "og:description"}
+    return not any(names & {(tag.get("name") or "").lower(), (tag.get("property") or "").lower()}
+                   and (tag.get("content") or "").strip() for tag in soup.find_all("meta"))

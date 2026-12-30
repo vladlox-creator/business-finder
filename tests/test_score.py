@@ -33,3 +33,13 @@ def test_not_secure():
 ])
 def test_no_title(html, missing):
     assert score.no_title(soup(html)) == missing
+
+
+@pytest.mark.parametrize("html, missing", [
+    ('<meta name="description" content="Dentist in Berlin">', False),
+    ('<meta property="og:description" content="Dentist in Berlin">', False),
+    ('<meta name="description" content=" ">', True),
+    ('<meta name="author" content="Kim">', True),
+])
+def test_no_description(html, missing):
+    assert score.no_description(soup(html)) == missing
