@@ -1,0 +1,93 @@
+"""Build the public demo: the pages of the app as plain files, with invented businesses.
+
+Run: python demo.py            It writes docs/demo, which GitHub Pages shows.
+"""
+import shutil
+import tempfile
+from contextlib import closing
+from pathlib import Path
+
+from app import create_app
+from appdata import open_app_db, save_search, save_to_list
+from score import rate
+
+ROOT = "/business-finder/demo"  # where the demo is on the web
+CITY = {"name": "Bristol", "country_name": "United Kingdom", "full_name": "Bristol, England, United Kingdom"}
+PHONES, SECURE, CONTACT = "no version for phones", "no secure connection", "no way to write, call or book"
+YEAR, TITLE, DESCRIPTION = "old copyright year", "no useful title", "no description for search engines"
+GONE, SOCIAL = "the website no longer exists", "the link is a social network or a directory"
+NO_WEBSITE, NO_ANSWER = "no website known", "the website did not answer"
+
+# Invented names, with the problems of the website, or with the reason why there is nothing to check
+CAFES = [
+    ("The Paper Kettle", [PHONES, SECURE, YEAR]), ("Biscuit & Bolt", [PHONES, CONTACT]), ("Nine Teaspoons", GONE),
+    ("Lantern Yard Coffee", [SECURE, DESCRIPTION]), ("Marmalade Junction", SOCIAL), ("The Quiet Whisk", []),
+    ("Pigeon & Plum Cafe", [CONTACT, TITLE]), ("Crumbs on Canvas", [DESCRIPTION]), ("Oat Street Social", NO_WEBSITE),
+    ("The Upside Down Mug", []), ("Bramble Desk Cafe", [YEAR]), ("Toast Harbour Rooms", NO_WEBSITE),
+    ("Copper Spoon Lane", SOCIAL), ("Second Cup Library", [TITLE, DESCRIPTION]), ("Velvet Crumpet", NO_ANSWER),
+    ("Fox Under Table", []), ("Sunday Saucer", GONE), ("The Folded Napkin", NO_WEBSITE),
+]
+HAIRDRESSERS = [
+    ("Comb & Compass", [PHONES, SECURE, CONTACT, YEAR]), ("The Tidy Fringe", []), ("Snip Lantern", NO_WEBSITE),
+    ("Curl Observatory", SOCIAL), ("Parting Words Hair", [SECURE, YEAR]), ("Ribbon & Razor Room", [DESCRIPTION]),
+    ("Loose Ends Studio", GONE), ("Halo Street Hair", []), ("The Patient Scissors", [CONTACT]),
+    ("Bob & Weave Parlour", NO_WEBSITE),
+]
+MY_LIST = {
+    "The Paper Kettle": ("contacted", "Showed them a first sketch. They want to think about it.", "2027-01-11"),
+    "Biscuit & Bolt": ("interested", "Needs a menu and a booking form.", "2027-01-08"),
+    "Nine Teaspoons": ("new", "Is it still open? Walk past and look.", ""),
+    "Marmalade Junction": ("new", "", ""),
+    "Comb & Compass": ("won", "Five pages, starts in February.", ""),
+    "Velvet Crumpet": ("do not contact", "Asked me not to write again.", ""),
+}
+
+
+def invent(kind, number, name, website):
+    """Return one business. The phone numbers are reserved for films, and .example is never a real website."""
+    address = "".join(letter for letter in name.lower() if letter.isalpha()) + ".example"
+    read = isinstance(website, list)
+    known = website != NO_WEBSITE
+    result = {"note": "" if read else website, "remarks": [], **({"problems": website} if read else {})}
+    phone = f"+44 117 496 {len(kind) * 40 + number:04}" if number % 5 != 4 else ""
+    return {
+        "id": f"{kind}/{number + 1}", "name": name, "kind": kind, "address": f"{number * 7 + 3} Example Street",
+        "postcode": "", "city": "Bristol", "phone": phone, "email": f"hello@{address}" if read and number % 3 else "",
+        "website": f"https://{address}" if known else "", "opening_hours": "Mo-Sa 09:00-17:00" if number % 2 else "",
+        "address_status": "", "email_status": "from the website" if read and number % 3 else "",
+        "phone_status": "confirmed on the website" if read and phone else "", "map_link": "",
+        "checked_on": "2026-12-30" if read else "", "note": result["note"], "remarks": "",
+        "latitude": 51.4545 + (number * 37 % 23 - 11) / 900, "longitude": -2.5879 + (number * 53 % 29 - 14) / 600,
+        **rate(result)}
+
+
+def build(target):
+    """Write every page of the demo to the target folder."""
+    target = Path(target)
+    with tempfile.TemporaryDirectory() as folder:
+        addresses = ["/", "/my-list"]
+        with closing(open_app_db(Path(folder) / "app.db")) as db:
+            for kind, names in (("cafe", CAFES), ("hairdresser", HAIRDRESSERS)):
+                places = [invent(kind, number, *row) for number, row in enumerate(names)]
+                addresses.append(f"/search/{save_search(db, CITY, kind, places, finished=True)}")
+                addresses += [f"/business/{place['id']}" for place in places]
+                for place in places:
+                    if place["name"] in MY_LIST:
+                        save_to_list(db, place, *MY_LIST[place["name"]])
+        client = create_app(folder, demo=True).test_client()
+        shutil.rmtree(target, ignore_errors=True)
+        for address in addresses:
+            page = client.get(address, base_url=f"http://localhost{ROOT}")
+            if page.status_code != 200:
+                raise RuntimeError(f"{address} answered {page.status_code}")
+            file = target / address.strip("/") / "index.html"
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(page.text, encoding="utf-8", newline="\n")
+        shutil.copytree(Path(__file__).parent / "static", target / "static")
+    return len(addresses)
+
+
+if __name__ == "__main__":
+    # Always the same folder, because everything in it is deleted first
+    folder = Path(__file__).parent / "docs" / "demo"
+    print(f"Wrote {build(folder)} pages to {folder}")
