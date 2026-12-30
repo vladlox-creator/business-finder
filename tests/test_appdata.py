@@ -1,6 +1,16 @@
 import pytest
 
-from appdata import all_searches, get_search, open_app_db, places_of, save_search
+from appdata import (
+    all_searches,
+    get_place,
+    get_search,
+    list_finder,
+    my_list,
+    open_app_db,
+    places_of,
+    save_search,
+    save_to_list,
+)
 
 BERLIN = {"name": "Berlin", "country_name": "Germany", "full_name": "Berlin, Germany"}
 
@@ -28,3 +38,31 @@ def test_the_same_search_again_replaces_the_old_one(db, place):
     assert [found["name"] for found in places_of(db, get_search(db, first))] == ["New", "Smile Dental"]
     assert sorted((search["title"], search["businesses"]) for search in all_searches(db)) == [
         ("Dentist in Berlin, Germany", 2), ("Vet in Berlin, Germany", 1)]
+
+
+def test_my_list(db, place):
+    save_to_list(db, place(id="a", name="A"), "new")
+    save_to_list(db, place(id="b", name="B"), "contacted", "Call again", "2027-01-07")
+    save_to_list(db, place(id="c", name="C"), "contacted", "", "2027-01-02")
+    assert [row["name"] for row in my_list(db)] == ["C", "B", "A"]
+    save_to_list(db, place(id="b", name="B"), "won", "Yes!")
+    save_to_list(db, place(id="c"), "")
+    assert {row["name"]: row["note_of_mine"] for row in my_list(db)} == {"A": "", "B": "Yes!"}
+    with pytest.raises(ValueError):
+        save_to_list(db, place(), "friend")
+
+
+def test_get_place(db, place):
+    save_search(db, BERLIN, "dentist", [place(id="node/5")], finished=True)
+    assert get_place(db, "node/5")["name"] == "Smile Dental"
+    assert get_place(db, "node/6") is None
+
+
+def test_a_business_is_found_again_with_another_id(db, place):
+    save_to_list(db, place(id="node/1"), "do not contact")
+    find = list_finder(my_list(db))
+    assert find(place(id="node/1", name="New name"))["status"] == "do not contact"
+    assert find(place(id="overture/9", website=""))["status"] == "do not contact"  # the same name and phone
+    assert find(place(id="node/2", phone="", website="")) is None  # only the same name
+    assert find(place(id="node/3", name="Dr. Kim")) is None  # another business with the same phone
+    assert find(place(id="node/4", latitude=52.6)) is None  # another branch

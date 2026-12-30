@@ -80,3 +80,28 @@ def test_the_excel_file(client, number):
     answer = client.get(f"/search/{number}/excel")
     assert "dentist-in-berlin-germany.xlsx" in answer.headers["Content-Disposition"]
     assert load_workbook(io.BytesIO(answer.data))["Businesses"]["A2"].value.startswith("</script>")
+
+
+def test_one_business(client, number):
+    page = client.get("/business/node/1").text
+    assert "Main Street 1" in page and "<script>alert" not in page
+    assert client.get("/business/node/2").status_code == 404
+
+    answer = post(client, "/business/node/1", status="contacted", note=" Call Kim ", next_contact="2027-01-07")
+    page = client.get(answer.headers["Location"]).text
+    assert "Saved" in page and "Call Kim</textarea>" in page and 'value="contacted" selected' in page
+    assert post(client, "/business/node/1", status="friend").status_code == 400
+    assert post(client, "/business/node/1", status="new", next_contact="soon").status_code == 400
+    assert '"status": "contacted"' in client.get(f"/search/{number}").text
+    post(client, "/business/node/1", status="")
+    assert "Call Kim" not in client.get("/business/node/1").text
+
+
+def test_my_list(client, number):
+    assert "Nobody is on your list yet" in client.get("/my-list").text
+    post(client, "/business/node/1", status="contacted", note="<b>Kim</b>", next_contact="2020-01-07")
+    page = client.get("/my-list").text
+    assert 'href="/business/node/1"' in page and "Contact now, planned for 2020-01-07" in page
+    assert "&lt;b&gt;Kim" in page and "<details>" not in page
+    post(client, "/business/node/1", status="do not contact")
+    assert "<details>" in client.get("/my-list").text

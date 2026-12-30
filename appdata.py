@@ -5,7 +5,12 @@ It is another file than finder.db, so you can delete finder.db at any time and k
 import json
 import sqlite3
 
+from check import simplify
+from overture import keys
+from places import meters
 from storage import days_ago
+
+STATUSES = ("new", "contacted", "interested", "won", "not interested", "do not contact")
 
 
 def open_app_db(path):
@@ -16,6 +21,7 @@ def open_app_db(path):
         CREATE TABLE IF NOT EXISTS places (id PRIMARY KEY, data);
         CREATE TABLE IF NOT EXISTS searches (
             id INTEGER PRIMARY KEY, kind, city, title, place_ids, finished, saved_at, UNIQUE (kind, city));
+        CREATE TABLE IF NOT EXISTS my_list (id PRIMARY KEY, data, status, note, next_contact, changed_at);
     """)
     return db
 
@@ -50,3 +56,47 @@ def places_of(db, search):
     rows = db.execute("SELECT data FROM json_each(?) JOIN places ON places.id = json_each.value ORDER BY json_each.key",
                       (search["place_ids"],))
     return [json.loads(row["data"]) for row in rows]
+
+
+def get_place(db, place_id):
+    row = db.execute("SELECT data FROM places WHERE id = ?", (place_id,)).fetchone()
+    return row and json.loads(row["data"])
+
+
+def save_to_list(db, place, status, note="", next_contact=""):
+    """Put a business on your list, or change it there. Without a status it leaves the list."""
+    if status and status not in STATUSES:
+        raise ValueError(f"unknown status {status}")
+    with db:
+        if status:
+            db.execute("INSERT OR REPLACE INTO my_list VALUES (?, ?, ?, ?, ?, ?)",
+                       (place["id"], json.dumps(place), status, note, next_contact, days_ago(0)))
+        else:
+            db.execute("DELETE FROM my_list WHERE id = ?", (place["id"],))
+
+
+def my_list(db):
+    """Return the businesses on your list. The ones with the earliest next contact come first."""
+    rows = db.execute("SELECT * FROM my_list ORDER BY next_contact = '', next_contact, changed_at DESC")
+    return [{**json.loads(row["data"]), "status": row["status"], "note_of_mine": row["note"],
+             "next_contact": row["next_contact"]} for row in rows]
+
+
+def list_finder(rows):
+    """Return a function that finds a business on your list, also if it comes from another source now.
+
+    Then it has another id, but the same name, the same phone or website, and nearly the same place. This matters
+    most for "do not contact". Another branch of a chain is another business.
+    """
+    def signs(place):
+        return [(simplify(place["name"]), key) for key in keys(place)]
+    by_id = {row["id"]: row for row in rows}
+    by_sign: dict[tuple, list[dict]] = {}
+    for row in rows:
+        for sign in signs(row):
+            by_sign.setdefault(sign, []).append(row)
+
+    def find(place):
+        return by_id.get(place["id"]) or next(
+            (row for sign in signs(place) for row in by_sign.get(sign, []) if meters(place, row) < 200), None)
+    return find
