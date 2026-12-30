@@ -16,3 +16,8 @@ def soup(html):
 ])
 def test_no_phone_version(html, missing):
     assert score.no_phone_version(soup(html)) == missing
+
+
+def test_not_secure():
+    assert score.not_secure("http://smile.example/")
+    assert not score.not_secure("https://smile.example/")
