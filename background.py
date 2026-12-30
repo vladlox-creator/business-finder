@@ -54,7 +54,8 @@ class Background:
                   closing(open_app_db(self.folder / "app.db")) as app_db):
                 self.search(db, app_db, city, kind, with_overture)
         except SearchError as problem:
-            self.show(error=str(problem).split("\n")[0], cities=list(problem.cities))
+            text = "There are several places with this name. Which one?" if problem.cities else str(problem)
+            self.show(error=text, cities=list(problem.cities))
         except Exception:
             logging.exception("The search failed")
             self.show(error="Something went wrong. The window where you started the app says more.")

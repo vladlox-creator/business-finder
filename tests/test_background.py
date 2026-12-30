@@ -65,7 +65,7 @@ def test_problems_are_shown(runner, monkeypatch):
     monkeypatch.setattr(finder, "find_cities", lambda name: [BERLIN, {**BERLIN, "full_name": "Berlin, USA"}])
     runner.start("Berlin", "dentist")
     state = finish(runner)
-    assert state["error"].startswith("Which one?")
+    assert state["error"].endswith("Which one?")
     assert state["cities"] == ["Berlin, Germany", "Berlin, USA"]
 
     monkeypatch.setattr(finder, "find_cities", lambda name: 1 / 0)
