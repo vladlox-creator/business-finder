@@ -135,7 +135,7 @@ def explain(place):
         return "bad" if check == "needs work" else "", first.capitalize(), ", ".join(others).capitalize()
     failed = place.get("website_note") or place["note"] or place["remarks"]
     return {
-        "gone": ("warn", "Website is gone", "The address does not exist. Check if the business is still open"),
+        "gone": ("warn", "Website is gone", "The address does not exist. Check if it is open, or has a new one"),
         "only social media": ("warn", "Only social media", "The map has no website of its own"),
         "no website known": ("", "No website on the map", "It can still have one. Look first"),
         "not checked": ("", "Not checked yet", ""),
