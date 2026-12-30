@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% set page = "work" %}
+{% block title %}Work{% endblock %}
+{% block main %}
+<h1>Work</h1>
+<h2 class="first">Add a project</h2>
+<p class="muted">Copy the link from any website with projects or jobs. The app only keeps the link and never opens it.</p>
+<form class="add" method="post" action="/work">
+  <label>Link <input type="url" name="link" required maxlength="500" pattern="https?://.+" placeholder="https://"></label>
+  <label>Title <input name="title" required maxlength="500"></label>
+  <label>Price <input name="price" maxlength="100" placeholder="Not needed"></label>
+  <button class="button"{% if demo %} disabled{% endif %}>Add</button>
+</form>
+<h2>My projects</h2>
+{% if projects %}
+<ul class="projects">
+  {% for project in projects %}
+  <li id="project-{{ project.id }}">
+    <div class="between">
+      {% if demo %}<strong>{{ project.title }}</strong>{% else %}<a href="{{ project.link }}" target="_blank" rel="noopener noreferrer"><strong>{{ project.title }}</strong></a>{% endif %}
+
+      <span class="sign {{ {'won': 'fine', 'lost': 'grey'}.get(project.status, 'small-fixes') }}">{{ project.status }}</span>
+    </div>
+    <p>{{ project.price }}
+      {% if project.next_step and project.status not in ("won", "lost") %}<span class="{{ 'due' if project.next_step <= today }}">{{ "Do it now, planned for" if project.next_step <= today else "Next step on" }} {{ project.next_step }}</span>{% endif %}</p>
+    {% if project.note %}<p class="note">{{ project.note }}</p>{% endif %}
+    <details>
+      <summary>Change<span class="hidden"> {{ project.title }}</span></summary>
+      <form class="add" method="post" action="/work/{{ project.id }}">
+        <label>Status <select name="status">
+          {% for status in statuses %}<option value="{{ status }}"{% if status == project.status %} selected{% endif %}>{{ status | capitalize }}</option>{% endfor %}
+          <option value="">Delete this project</option>
+        </select></label>
+        <label>Next step <input type="date" name="next_step" value="{{ project.next_step }}"></label>
+        <label class="wide">Notes <textarea name="note" rows="3" maxlength="5000">{{ project.note }}</textarea></label>
+        <button class="button"{% if demo %} disabled{% endif %}>Save</button>
+      </form>
+    </details>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">No projects yet.</p>
+{% endif %}
+{% if found %}
+<h2 id="jobs">Open jobs from <a href="https://github.com/vladlox-creator/job-scraper">Job Scraper</a></h2>
+<form class="filters" action="/work#jobs">
+  <label>Search <input type="search" name="words" value="{{ words }}" placeholder="Title, company, place or skill"></label>
+  <label class="check"><input type="checkbox" name="remote"{% if remote %} checked{% endif %}> Remote only</label>
+  <button class="button second">Search</button>
+</form>
+<p class="muted">{{ "{:,}".format(found[0]) }} job{{ "s" if found[0] != 1 }}{% if found[0] > found[1] | length %}, here are the newest {{ found[1] | length }}{% endif %}. Run Job Scraper again to get new ones.</p>
+<ul class="places">
+  {% for job in found[1] %}
+  {% set real = (job.url or "").startswith(("https://", "http://")) %}
+  <li class="place">
+    <div>{% if real %}<a href="{{ job.url }}" target="_blank" rel="noopener noreferrer"><strong>{{ job.title }}</strong></a>{% else %}<strong>{{ job.title }}</strong>{% endif %}
+      <span class="muted">{{ job.company or "" }}</span></div>
+    <div><span>{{ job.location or "" }}</span><span class="muted">{{ job.skills or "" }}</span></div>
+    <div><span class="muted">{{ job.source }}, {{ (job.posted_at or "")[:10] }}</span>
+      {% if job.url in saved %}<span class="sign fine">in my projects</span>
+      {% elif real %}<form method="post" action="/work">
+        <input type="hidden" name="title" value="{{ job.title }}, {{ job.company or job.source }}"><input type="hidden" name="link" value="{{ job.url }}">
+        <button class="button second">Keep<span class="hidden"> {{ job.title }}</span></button>
+      </form>{% endif %}</div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

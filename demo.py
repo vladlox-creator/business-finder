@@ -8,7 +8,7 @@ from contextlib import closing
 from pathlib import Path
 
 from app import create_app
-from appdata import open_app_db, save_search, save_to_list
+from appdata import add_project, change_project, open_app_db, save_search, save_to_list
 from score import rate
 
 ROOT = "/business-finder/demo"  # where the demo is on the web
@@ -41,6 +41,12 @@ MY_LIST = {
     "Comb & Compass": ("won", "Five pages, starts in February.", ""),
     "Velvet Crumpet": ("do not contact", "Asked me not to write again.", ""),
 }
+PROJECTS = [
+    ("Three pages for a dog school", "350 EUR", "applied", "Sent two examples of my work.", "2027-01-06"),
+    ("Make an online shop faster", "", "talking", "Call at 15:00. Ask who can change the hosting.", "2027-01-05"),
+    ("Move a blog to a new address", "120 EUR", "won", "", ""),
+    ("A booking form for a boat trip", "200 EUR", "found", "", ""),
+]
 
 
 def invent(kind, number, name, website):
@@ -67,7 +73,7 @@ def build(target):
     """Write every page of the demo to the target folder."""
     target = Path(target)
     with tempfile.TemporaryDirectory() as folder:
-        addresses = ["/", "/my-list"]
+        addresses = ["/", "/my-list", "/work"]
         with closing(open_app_db(Path(folder) / "app.db")) as db:
             for kind, names in (("cafe", CAFES), ("hairdresser", HAIRDRESSERS)):
                 places = [invent(kind, number, *row) for number, row in enumerate(names)]
@@ -76,6 +82,8 @@ def build(target):
                 for place in places:
                     if place["name"] in MY_LIST:
                         save_to_list(db, place, *MY_LIST[place["name"]])
+            for number, (title, price, *rest) in enumerate(PROJECTS):
+                change_project(db, add_project(db, title, f"https://projects.example/{number}", price), *rest)
         client = create_app(folder, demo=True).test_client()
         shutil.rmtree(target, ignore_errors=True)
         for address in addresses:

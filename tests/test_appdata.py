@@ -1,7 +1,10 @@
 import pytest
 
 from appdata import (
+    add_project,
+    all_projects,
     all_searches,
+    change_project,
     get_place,
     get_search,
     list_finder,
@@ -66,3 +69,23 @@ def test_a_business_is_found_again_with_another_id(db, place):
     assert find(place(id="node/2", phone="", website="")) is None  # only the same name
     assert find(place(id="node/3", name="Dr. Kim")) is None  # another business with the same phone
     assert find(place(id="node/4", latitude=52.6)) is None  # another branch
+
+
+def test_projects(db):
+    first = add_project(db, "Fix my shop", "https://jobs.example/1", "200 EUR")
+    second = add_project(db, "New website", "https://jobs.example/2")
+    assert add_project(db, "Fix my shop again", "https://jobs.example/1") == first
+    change_project(db, second, "applied", "Sent two examples", "2027-01-04")
+    assert [(row["title"], row["status"], row["note"]) for row in all_projects(db)] == [
+        ("New website", "applied", "Sent two examples"), ("Fix my shop", "found", "")]
+    change_project(db, second, "")
+    assert len(all_projects(db)) == 1
+    with pytest.raises(ValueError):
+        change_project(db, first, "friend")
+
+
+@pytest.mark.parametrize("title, link", [
+    ("Bad link", "javascript:alert(1)"), ("No link", ""), ("No host", "https://"), ("", "https://jobs.example/1")])
+def test_a_project_needs_a_title_and_a_real_link(db, title, link):
+    with pytest.raises(ValueError):
+        add_project(db, title, link)

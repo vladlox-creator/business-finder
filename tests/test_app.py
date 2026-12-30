@@ -1,6 +1,7 @@
 import io
 import json
 import re
+import sqlite3
 
 import pytest
 from openpyxl import load_workbook
@@ -10,7 +11,8 @@ from appdata import open_app_db, save_search
 
 
 @pytest.fixture
-def client(tmp_path):
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("JOBS_DB", str(tmp_path / "jobs.db"))
     return create_app(tmp_path).test_client()
 
 
@@ -113,3 +115,35 @@ def test_the_demo_saves_nothing(tmp_path, number):
     assert "This is a demo" in page and "disabled>Save</button>" in page
     assert post(client, "/business/node/1", status="new").status_code == 403
     assert "Excel" not in client.get(f"/search/{number}").text
+
+
+def test_the_work_page(client):
+    assert "No projects yet" in client.get("/work").text
+    answer = post(client, "/work", title=" Fix  my <shop>", link="https://jobs.example/1", price="200 EUR")
+    assert answer.headers["Location"] == "/work#project-1"
+    assert "Fix my &lt;shop&gt;" in client.get("/work").text
+    assert post(client, "/work", title="Bad", link="javascript:alert(1)").status_code == 400
+
+    post(client, "/work/1", status="applied", note="Sent two examples", next_step="2020-01-04")
+    page = client.get("/work").text
+    assert "Do it now, planned for 2020-01-04" in page and "Sent two examples</p>" in page
+    assert post(client, "/work/1", status="friend").status_code == 400
+    assert post(client, "/work/1", status="won", next_step="soon").status_code == 400
+    post(client, "/work/1", status="")
+    assert "No projects yet" in client.get("/work").text
+
+
+def test_jobs_from_job_scraper(client, tmp_path):
+    assert "Job Scraper" not in client.get("/work").text
+    db = sqlite3.connect(tmp_path / "jobs.db")
+    with db:
+        db.execute("CREATE TABLE jobs (source, title, company, location, remote, skills, tags, posted_at, url, "
+                   "still_listed)")
+        db.execute("INSERT INTO jobs VALUES ('Site', 'Web <designer>', 'Acme', 'Rome', 1, NULL, NULL, '2026-12-01', "
+                   "'https://jobs.example/7', 1)")
+    db.close()
+    page = client.get("/work?words=rome&remote=on").text
+    assert "Web &lt;designer&gt;" in page and ">1 job." in page
+    post(client, "/work", title="Web designer, Acme", link="https://jobs.example/7")
+    assert "in my projects" in client.get("/work").text
+    assert "0 jobs" in client.get("/work?words=paris").text

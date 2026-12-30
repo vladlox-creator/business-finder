@@ -4,6 +4,7 @@ It is another file than finder.db, so you can delete finder.db at any time and k
 """
 import json
 import sqlite3
+from urllib.parse import urlsplit
 
 from check import simplify
 from overture import keys
@@ -11,6 +12,8 @@ from places import meters
 from storage import days_ago
 
 STATUSES = ("new", "contacted", "interested", "won", "not interested", "do not contact")
+
+PROJECT_STATUSES = ("found", "applied", "talking", "won", "lost")
 
 
 def open_app_db(path):
@@ -22,6 +25,8 @@ def open_app_db(path):
         CREATE TABLE IF NOT EXISTS searches (
             id INTEGER PRIMARY KEY, kind, city, title, place_ids, finished, saved_at, UNIQUE (kind, city));
         CREATE TABLE IF NOT EXISTS my_list (id PRIMARY KEY, data, status, note, next_contact, changed_at);
+        CREATE TABLE IF NOT EXISTS projects (
+            id INTEGER PRIMARY KEY, title, link UNIQUE, price, status, note, next_step, changed_at);
     """)
     return db
 
@@ -100,3 +105,32 @@ def list_finder(rows):
         return by_id.get(place["id"]) or next(
             (row for sign in signs(place) for row in by_sign.get(sign, []) if meters(place, row) < 200), None)
     return find
+
+
+def add_project(db, title, link, price=""):
+    """Remember a freelance project or a job. The same link is not added twice. Return its number."""
+    if urlsplit(link).scheme not in ("http", "https") or not urlsplit(link).hostname:
+        raise ValueError("a link starts with https://")
+    if not title:
+        raise ValueError("a project needs a title")
+    with db:
+        db.execute("INSERT OR IGNORE INTO projects (title, link, price, status, note, next_step, changed_at) "
+                   "VALUES (?, ?, ?, 'found', '', '', ?)", (title, link, price, days_ago(0)))
+    return db.execute("SELECT id FROM projects WHERE link = ?", (link,)).fetchone()["id"]
+
+
+def change_project(db, number, status, note="", next_step=""):
+    """Change a project. Without a status it is deleted."""
+    if status and status not in PROJECT_STATUSES:
+        raise ValueError(f"unknown status {status}")
+    with db:
+        if status:
+            db.execute("UPDATE projects SET status = ?, note = ?, next_step = ?, changed_at = ? WHERE id = ?",
+                       (status, note, next_step, days_ago(0), number))
+        else:
+            db.execute("DELETE FROM projects WHERE id = ?", (number,))
+
+
+def all_projects(db):
+    """The ones with the earliest next step come first."""
+    return db.execute("SELECT * FROM projects ORDER BY next_step = '', next_step, id DESC").fetchall()

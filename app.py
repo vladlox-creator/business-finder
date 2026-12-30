@@ -12,8 +12,12 @@ from urllib.parse import urlsplit
 from flask import Flask, abort, current_app, g, jsonify, redirect, render_template, request, send_file, url_for
 
 from appdata import (
+    PROJECT_STATUSES,
     STATUSES,
+    add_project,
+    all_projects,
     all_searches,
+    change_project,
     get_place,
     get_search,
     list_finder,
@@ -26,6 +30,7 @@ from background import Background
 from check import simplify
 from export import save_excel
 from finder import summarize
+from jobs import find_jobs
 from places import KINDS
 from score import PROBLEMS
 
@@ -137,6 +142,36 @@ def create_app(folder=".", demo=False):
         rows = my_list(db())
         groups = [(status, [row for row in rows if row["status"] == status]) for status in STATUSES]
         return render_template("my_list.html", groups=groups, total=len(rows), today=date.today().isoformat())
+
+    @app.get("/work")
+    def work_page():
+        words, remote = request.args.get("words", "")[:200], "remote" in request.args
+        projects = all_projects(db())
+        return render_template("work.html", projects=projects, statuses=PROJECT_STATUSES,
+                               today=date.today().isoformat(), words=words, remote=remote,
+                               found=None if demo else find_jobs(words, remote),
+                               saved={project["link"] for project in projects})
+
+    @app.post("/work")
+    def new_project():
+        title, link, price = (" ".join(request.form.get(name, "").split())[:500] for name in ("title", "link", "price"))
+        try:
+            number = add_project(db(), title, link, price)
+        except ValueError:
+            abort(400)
+        return redirect(url_for("work_page", _anchor=f"project-{number}"))
+
+    @app.post("/work/<int:number>")
+    def save_project(number):
+        next_step = request.form.get("next_step", "")
+        try:
+            if next_step:
+                date.fromisoformat(next_step)
+            change_project(db(), number, request.form.get("status", ""), request.form.get("note", "").strip()[:5000],
+                           next_step)
+        except ValueError:
+            abort(400)
+        return redirect(url_for("work_page", _anchor=f"project-{number}"))
 
     @app.post("/search")
     def start_search():

@@ -8,6 +8,9 @@ async function update() {
     if (!state.running) return location.reload();
     const count = state.total ? `: ${state.done} of ${state.total}` : "";
     document.getElementById("message").textContent = state.message + count;
+    const list = document.getElementById("list");
+    list.hidden = !state.search;
+    list.href = `/search/${state.search}`;
     const bar = document.getElementById("bar");
     if (state.total) { bar.max = state.total; bar.value = state.done; } else bar.removeAttribute("value");
   } catch {

@@ -14,7 +14,7 @@
 <section id="progress" class="progress" {% if state.running %}data-running{% elif not state.error and not state.message %}hidden{% endif %}>
   <p id="message" role="status">{{ state.error or state.message }}</p>
   <progress id="bar" max="{{ state.total or 1 }}" value="{{ state.done }}" aria-label="Websites checked" {% if not state.running %}hidden{% endif %}></progress>
-  {% if state.search %}<a href="{{ url_for('results_page', number=state.search) }}">Open the list</a>{% endif %}
+  <a id="list" href="{{ url_for('results_page', number=state.search or 0) }}"{% if not state.search %} hidden{% endif %}>Open the list</a>
   {% if state.running %}
   <form action="/stop" method="post"><button class="button second">Stop</button></form>
   {% endif %}
