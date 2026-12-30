@@ -1,7 +1,9 @@
 """Build the public demo: the pages of the app as plain files, with invented businesses.
 
-Run: python demo.py            It writes docs/demo, which GitHub Pages shows.
+Run: python demo.py                              It writes docs/demo, which GitHub Pages shows
+     python demo.py ../projects/finder /finder   Another folder, and where that is on the web
 """
+import argparse
 import shutil
 import tempfile
 from contextlib import closing
@@ -11,6 +13,7 @@ from app import create_app
 from appdata import add_project, change_project, open_app_db, save_search, save_to_list
 from score import rate
 
+HERE = Path(__file__).parent
 ROOT = "/business-finder/demo"  # where the demo is on the web
 CITY = {"name": "Bristol", "country_name": "United Kingdom", "full_name": "Bristol, England, United Kingdom"}
 PHONES, SECURE, CONTACT = "no version for phones", "no secure connection", "no way to write, call or book"
@@ -69,9 +72,11 @@ def invent(kind, number, name, website):
         **rate(result)}
 
 
-def build(target):
-    """Write every page of the demo to the target folder."""
+def build(target, root=ROOT):
+    """Write every page of the demo to the target folder. An old demo there is deleted first."""
     target = Path(target)
+    if target.exists() and any(target.iterdir()) and not (target / "static" / "progress.js").is_file():
+        raise FileExistsError(f"{target} has other files, so nothing was written")
     with tempfile.TemporaryDirectory() as folder:
         addresses = ["/", "/my-list", "/work"]
         with closing(open_app_db(Path(folder) / "app.db")) as db:
@@ -87,17 +92,19 @@ def build(target):
         client = create_app(folder, demo=True).test_client()
         shutil.rmtree(target, ignore_errors=True)
         for address in addresses:
-            page = client.get(address, base_url=f"http://localhost{ROOT}")
+            page = client.get(address, base_url=f"http://localhost{root}")
             if page.status_code != 200:
                 raise RuntimeError(f"{address} answered {page.status_code}")
             file = target / address.strip("/") / "index.html"
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text(page.text, encoding="utf-8", newline="\n")
-        shutil.copytree(Path(__file__).parent / "static", target / "static")
+        shutil.copytree(HERE / "static", target / "static")
     return len(addresses)
 
 
 if __name__ == "__main__":
-    # Always the same folder, because everything in it is deleted first
-    folder = Path(__file__).parent / "docs" / "demo"
-    print(f"Wrote {build(folder)} pages to {folder}")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("folder", nargs="?", default=HERE / "docs" / "demo")
+    parser.add_argument("root", nargs="?", default=ROOT)
+    args = parser.parse_args()
+    print(f"Wrote {build(args.folder, args.root)} pages to {args.folder}")

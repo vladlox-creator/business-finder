@@ -5,8 +5,9 @@ import sqlite3
 
 import pytest
 from openpyxl import load_workbook
+from werkzeug.test import Client
 
-from app import create_app
+from app import create_app, in_folder
 from appdata import open_app_db, save_search
 
 
@@ -147,3 +148,24 @@ def test_jobs_from_job_scraper(client, tmp_path):
     post(client, "/work", title="Web designer, Acme", link="https://jobs.example/7")
     assert "in my projects" in client.get("/work").text
     assert "0 jobs" in client.get("/work?words=paris").text
+
+
+def test_the_app_can_live_in_a_folder_of_a_website(client, number):
+    client.application.extensions["background"].show(running=True, cities=["Berlin, Germany"])
+    post(client, "/work", title="Shop", link="https://jobs.example/1")
+    for address in "/", "/my-list", "/work", f"/search/{number}", "/business/node/1":
+        page = client.get(address, base_url="http://localhost/finder").text
+        own = re.findall(r'(?:href|src|action)="(/[^"]*)"', page)
+        assert len(own) > 5 and all(link.startswith("/finder/") for link in own), address
+        assert 'data-root="/finder"' in page
+    answer = client.post("/stop", base_url="http://localhost/finder", headers={"Origin": "http://localhost"})
+    assert answer.headers["Location"] == "/finder/"
+
+
+def test_in_folder(client):
+    app = client.application
+    assert in_folder(app, "") is app
+    website = Client(in_folder(app, "/finder"))
+    assert website.get("/finder/").status_code == 200
+    assert website.get("/").status_code == 404
+    assert website.get("/finders/").status_code == 404

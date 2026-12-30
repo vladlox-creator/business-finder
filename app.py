@@ -1,6 +1,9 @@
 """The app: search, look at the results and keep your own list, in the browser.
 
 Run: python app.py
+
+It has no login. On a web server, put it behind one that asks for a password, and set APP_HOST to the name of the
+website and APP_FOLDER to the folder where the app lives, for example /finder.
 """
 import io
 import os
@@ -9,7 +12,10 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import waitress
 from flask import Flask, abort, current_app, g, jsonify, redirect, render_template, request, send_file, url_for
+from werkzeug.exceptions import NotFound
+from werkzeug.middleware.dispatcher import DispatcherMiddleware
 
 from appdata import (
     PROJECT_STATUSES,
@@ -179,12 +185,12 @@ def create_app(folder=".", demo=False):
         if not city or kind not in KINDS:
             abort(400)
         background.start(city, kind, "overture" in request.form)  # if one is running, the page shows that one
-        return redirect("/")
+        return redirect(url_for("start_page"))
 
     @app.post("/stop")
     def stop_search():
         background.stop()
-        return redirect("/")
+        return redirect(url_for("start_page"))
 
     @app.get("/progress")
     def progress():
@@ -193,12 +199,19 @@ def create_app(folder=".", demo=False):
     return app
 
 
+def in_folder(app, name):
+    """Let the app live at example.com/name. Every other address does not exist."""
+    name = name.strip("/")
+    return DispatcherMiddleware(NotFound(), {f"/{name}": app}) if name else app
+
+
 def main():
     with closing(open_app_db("app.db")):
         pass  # a clear error now is better than one in the browser
     port = int(os.environ.get("PORT") or 5000)
-    print(f"Open http://127.0.0.1:{port} in your browser. Press Ctrl+C here to close the app.")
-    create_app().run(host="127.0.0.1", port=port, threaded=True)
+    name = os.environ.get("APP_FOLDER", "")
+    print(f"Open http://127.0.0.1:{port}{name} in your browser. Press Ctrl+C here to close the app.")
+    waitress.serve(in_folder(create_app(), name), host="127.0.0.1", port=port)
 
 
 if __name__ == "__main__":

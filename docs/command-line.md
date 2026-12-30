@@ -1,0 +1,71 @@
+# Business Finder: the commands
+
+[Back to the README](../README.md), which also says how to install it.
+
+`finder.py` saves a list as an Excel file, a CSV and a web page with search: [example report](https://vladlox-creator.github.io/business-finder/) · [Excel sample](example/salzburg-hotel.xlsx) · [CSV sample](example/salzburg-hotel.csv)
+
+[![The report: how many of the 142 hotels in Salzburg have a phone, a website and an email, and a searchable list](report.jpg)](https://vladlox-creator.github.io/business-finder/)
+
+## Options
+
+```
+python finder.py Berlin dentist
+python finder.py "Bristol, UK" cafe          # add the country if there are several
+python finder.py Nairobi hotel --overture    # search the second source too
+python finder.py Berlin dentist --with-email     # only businesses with an email
+python finder.py Leeds "car repair" --limit 20   # a quick try
+python finder.py Vienna --tag shop=pet       # any other kind from the map
+python finder.py Berlin dentist --no-websites    # only what is on the map
+```
+
+## Example run
+
+29 December 2026, about 8 minutes the first time and a second or two after that:
+
+```
+> python finder.py Berlin dentist
+City: Berlin, Germany
+On the map: 858. Skipped: 11 without a name, 6 repeated
+Saved 841 businesses to results\berlin-dentist.xlsx, .csv and .html
+  Address: 634 (75%)
+  Phone: 564 (67%)
+  Website: 481 (57%)
+  Email: 356 (42%)
+  Opening hours: 668 (79%)
+How sure the details are:
+  Address confirmed on the website: 327
+  Address not checked: 278
+  ...
+Why there is no email:
+  no website known: 352
+  only addresses of people or other companies: 45
+  ...
+```
+
+## Different cities, different results
+
+Dentists, 29 December 2026, only what is on the maps. "Both" means with `--overture`:
+
+| City | Businesses: map / both | With a phone: map / both | With a website: map / both |
+|---|---|---|---|
+| Berlin | 841 / 2,553 | 60% / 89% | 57% / 70% |
+| New York | 602 / 4,122 | 64% / 93% | 38% / 73% |
+| São Paulo | 137 / 6,614 | 28% / 95% | 8% / 45% |
+| Tokyo | 2,641 / 8,329 | 14% / 79% | 6% / 54% |
+| Belgrade | 128 / 559 | 52% / 87% | 26% / 54% |
+| Nairobi | 25 / 181 | 8% / 86% | 12% / 53% |
+
+In a small test with 40 businesses per city, both sources and the websites together gave an email for 65% in Nairobi, 42% in Belgrade and New York, 32% in Berlin, 28% in São Paulo and only 10% in Tokyo.
+
+More is not always better: Overture has more old entries. For a short, clean list, use the map alone.
+
+## Other servers
+
+The searches use the public [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) and [Overpass](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) services, which are for moderate use. To use other servers, set their addresses before you start the program:
+
+```
+$env:NOMINATIM_URL = "https://nominatim.example.com"                  # Windows PowerShell
+$env:OVERPASS_URL = "https://overpass.example.com/api/interpreter"
+export NOMINATIM_URL=https://nominatim.example.com                    # macOS and Linux
+export OVERPASS_URL=https://overpass.example.com/api/interpreter
+```
