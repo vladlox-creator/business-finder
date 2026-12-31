@@ -33,22 +33,23 @@ from appdata import (
     open_app_db,
     places_of,
     save_to_list,
+    save_website,
 )
 from background import Background
 from check import simplify
 from export import save_excel
 from finder import summarize
 from jobs import find_jobs, jobs_file
-from links import call_links, write_link
-from places import KINDS
-from score import LEADS, SENTENCES, explain, lead, order
+from links import call_links, search_link, write_link
+from places import KINDS, clean_website
+from score import LEADS, LOOK_FIRST, SENTENCES, explain, lead, order
 
 # What the list shows of every business
 SHOWN = ("id", "name", "address", "postcode", "phone", "email", "latitude", "longitude", "website_check")
 ERRORS = {
     400: "The app does not understand this. Go back and check what you typed.",
     403: "The app only answers its own pages. Open it again from the start.",
-    409: "This search is still running. Stop it first.",
+    409: "A search is still running. Stop it or wait, then try again.",
     404: "This page does not exist. The business or the search is not saved here any more.",
 }
 
@@ -105,7 +106,7 @@ def create_app(folder=".", demo=False, today=date.today):
     app = Flask(__name__)
     app.jinja_env.globals.update(demo=demo, statuses=STATUSES)
     app.jinja_env.filters.update(day=lambda text: day(text, today()), when=lambda text: when(text, today()),
-                                 calls=call_links, write=write_link)
+                                 calls=call_links, write=write_link, look=search_link)
     app.before_request(protect)
 
     @app.context_processor
@@ -153,7 +154,9 @@ def create_app(folder=".", demo=False, today=date.today):
             mine = find(place)
             phone, call = next(iter(call_links(place["phone"])), ("", ""))
             places.append({**{key: place[key] for key in SHOWN}, "phone": phone, "call": call,
-                           "write": write_link(place["email"]), "tone": tone, "reason": reason, "detail": detail,
+                           "write": write_link(place["email"]),
+                           "look": search_link(place) if place["website_check"] in LOOK_FIRST and not demo else "",
+                           "tone": tone, "reason": reason, "detail": detail,
                            "group": "skipped" if is_refused(mine) else lead(place),
                            "status": mine["status"] if mine else ""})
         places.sort(key=lambda place: LEADS.index(place["group"]))
@@ -198,7 +201,8 @@ def create_app(folder=".", demo=False, today=date.today):
         place, mine = find_business(place_id)
         problems = [(problem, SENTENCES[problem]) for problem in place["website_problems"].split("; ") if problem]
         return render_template("business.html", place=place, mine=mine, problems=problems,
-                               reason=explain(place), saved="saved" in request.args)
+                               reason=explain(place), saved="saved" in request.args,
+                               look_first=place["website_check"] in LOOK_FIRST)
 
     @app.post("/business/<path:place_id>")
     def save_business(place_id):
@@ -215,6 +219,22 @@ def create_app(folder=".", demo=False, today=date.today):
         except ValueError:
             abort(400)
         return redirect(url_for("business_page", place_id=place_id, saved=1))
+
+    @app.post("/business/<path:place_id>/website")
+    def change_website(place_id):
+        """Check the website that you found yourself."""
+        place, mine = find_business(place_id)
+        typed = request.form.get("website", "").strip()[:2000]
+        website = clean_website(typed)
+        if typed and not website:
+            abort(400)
+        if background.now()["running"]:  # at its end, the search would write the old details again
+            abort(409)
+        place = background.check_one(place, website)
+        save_website(db(), place)
+        if mine:
+            save_to_list(db(), {**place, "id": mine["id"]}, mine["status"], mine["note_of_mine"], mine["next_contact"])
+        return redirect(url_for("business_page", place_id=place_id))
 
     @app.get("/my-list")
     def list_page():

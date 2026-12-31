@@ -65,7 +65,11 @@ function addPlace(place) {
   add(who, "span", [place.address, place.postcode].filter(Boolean).join(", "), "muted");
   const why = add(row, "td", undefined, place.tone);
   add(why, "b", place.reason);
-  add(why, "span", place.detail, "muted");
+  add(why, "span", place.detail, "muted").after(" ");
+  if (place.look && place.group !== "skipped") {
+    Object.assign(add(why, "a", "Search the web"), { href: place.look, target: "_blank", rel: "noopener noreferrer" })
+      .setAttribute("aria-label", `Search the web for ${place.name}`);
+  }
   const contact = add(row, "td", undefined, "contact");
   if (place.status !== "do not contact") {
     addContact(contact, "phone", place.phone, "Call", place.call);
@@ -85,10 +89,23 @@ function showRows() {
   $("more").hidden = found.length <= limit;
 }
 
+// What the reasons are, in the order of the list
+const REASONS = {
+  broken: "with a broken website", "needs work": "with a website problem", gone: "with a website that is gone",
+  "only on another platform": "only on another platform", "no website known": "without a website on the map",
+};
+
+function countReasons() {
+  return Object.entries(REASONS).map(([check, text]) => [found.filter(place => place.website_check === check).length, text])
+    .filter(([count]) => count).map(([count, text]) => `${number(count)} ${text}`).join(", ");
+}
+
 function show() {
   limit = PAGE;
   found = places.filter(matches);
-  $("found").textContent = found.length ? `${number(found.length)} business${found.length > 1 ? "es" : ""}` : "No business matches. Try fewer filters";
+  const reasons = group() === "ready" || group() === "no contact" ? countReasons() : "";
+  $("found").textContent = !found.length ? "No business matches. Try fewer filters"
+    : reasons || `${number(found.length)} business${found.length > 1 ? "es" : ""}`;
   showRows();
   if ($("export")) {
     $("ids").value = found.map(place => place.id).join(" ");

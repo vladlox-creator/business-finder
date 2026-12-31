@@ -1,6 +1,6 @@
 import pytest
 
-from links import call_links, write_link
+from links import call_links, search_link, write_link
 
 
 @pytest.mark.parametrize("phone, links", [
@@ -28,3 +28,8 @@ def test_call_links(phone, links):
 ])
 def test_write_link(email, link):
     assert write_link(email) == link
+
+
+def test_search_link(place):
+    link = search_link(place(name="Tom & Kim's Café", address=""))
+    assert link == "https://www.google.com/search?q=Tom+%26+Kim%27s+Caf%C3%A9+Berlin"

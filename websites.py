@@ -3,6 +3,7 @@ import logging
 import queue
 import re
 import socket
+import ssl
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from urllib.parse import unquote, urljoin, urlsplit
@@ -13,7 +14,7 @@ from bs4 import BeautifulSoup
 from check import CONFIRMED, DIFFERENT, MAP_ONLY, TAKEN, check_address, check_phone, phone_key, structured
 from emails import EMAIL, choose_email, is_named_after, main_domain, map_email
 from places import meters
-from score import PROBLEMS, find_problems, has_form, may_have_form, shows_phone
+from score import NOT_FOUND, PROBLEMS, WARNING, find_problems, has_form, may_have_form, shows_phone
 from web import get_page
 from words import CONTACT_LINKS, is_directory
 
@@ -157,15 +158,49 @@ def is_finished(result):
 SOCIAL = "the link is a social network or a directory"
 
 
+BAD_CERTIFICATE = (10, 18, 62)  # OpenSSL's numbers for: too old, made by the website itself, for another name
+
+
+def what_is_broken(problem):
+    """Return what every visitor sees, or "" if maybe only this program has a problem.
+
+    A slow answer, error 403 or an incomplete certificate is no proof: browsers can still open such a website.
+    """
+    if isinstance(problem, requests.HTTPError):
+        return NOT_FOUND if problem.response.status_code in (404, 410) else ""
+    cause = problem
+    while cause and not isinstance(cause, ssl.SSLError):  # requests puts its own errors around it
+        cause = cause.__context__
+    bad = getattr(cause, "verify_code", 0) in BAD_CERTIFICATE
+    return WARNING if bad or getattr(cause, "reason", "") == "TLSV1_UNRECOGNIZED_NAME" else ""
+
+
+def home_pages(website):
+    """Return the ways to the home page: as in the link, and secure with and without www.
+
+    Not http:// for a link with https://. Browsers warn there too, and it often shows only a page of the host.
+    """
+    host = urlsplit(website).hostname or ""
+    other = host.removeprefix("www.") if host.startswith("www.") else f"www.{host}"
+    return [urljoin(website, "/"), f"https://{host}/", f"https://{other}/"]
+
+
 def first_page(website):
-    """Return the page of the link, or the home page if the link is an old one. Then the website itself still exists."""
-    try:
-        return get_page(website)
-    except requests.HTTPError as problem:
-        home = urljoin(website, "/")
-        if problem.response.status_code not in (404, 410) or website in (home, home.rstrip("/")):
-            raise
-        return get_page(home)
+    """Return the page of the link. If it is an old link or a broken one, try every way to the home page.
+
+    So a website is only called broken or gone if no way leads to it.
+    """
+    broken = None
+    for address in dict.fromkeys([website, *home_pages(website)]):
+        try:
+            return get_page(address)
+        except socket.gaierror as problem:  # many websites exist only with or only without www
+            broken = broken or problem
+        except requests.RequestException as problem:
+            if not what_is_broken(problem):
+                raise
+            broken = problem if not broken or isinstance(broken, socket.gaierror) else broken
+    raise broken
 
 
 def visit(website, places, chain=False):
@@ -182,10 +217,10 @@ def visit(website, places, chain=False):
         return failed(str(problem))
     except socket.gaierror:
         return failed("the website no longer exists", "possibly closed: the website no longer exists")
-    except requests.HTTPError as problem:
-        return failed(f"the website answered with error {problem.response.status_code}")
-    except (OSError, requests.RequestException):
-        return failed("the website did not answer")
+    except (OSError, requests.RequestException) as problem:
+        if isinstance(problem, requests.HTTPError) and not what_is_broken(problem):
+            return failed(f"the website answered with error {problem.response.status_code}")
+        return failed(what_is_broken(problem) or "the website did not answer")
     except Exception as problem:  # strange websites must not stop the others
         return failed(f"the page cannot be read: {problem}"[:120])
 

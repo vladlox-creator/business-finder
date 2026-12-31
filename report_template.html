@@ -38,6 +38,7 @@ summary { width: max-content; font-size: 17px; font-weight: 700; cursor: pointer
 .plain .number { text-align: right; font-variant-numeric: tabular-nums; }
 .filters { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin: 40px 0 12px; }
 .filters label { font-size: 14px; font-weight: 650; }
+.filters select { display: block; min-height: 40px; margin-top: 5px; padding: 0 11px; border: 1px solid var(--field); border-radius: 6px; background: var(--page); color: inherit; font: inherit; font-weight: 400; }
 .filters input[type=search] { display: block; width: min(320px, 80vw); min-height: 40px; margin-top: 5px; padding: 0 11px; border: 1px solid var(--field); border-radius: 6px; background: var(--page); color: inherit; font: inherit; font-weight: 400; }
 .filters .check { display: flex; gap: 9px; align-items: center; min-height: 40px; color: var(--muted); font-size: 15px; font-weight: 400; }
 .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--main); }
@@ -47,8 +48,10 @@ summary { width: max-content; font-size: 17px; font-weight: 700; cursor: pointer
 .scroll th { color: var(--muted); font-size: 13px; font-weight: 650; white-space: nowrap; }
 .scroll td { overflow-wrap: anywhere; }
 .scroll tbody tr:hover { background: var(--soft); }
-.scroll td:nth-child(1) { width: 26%; }
-.scroll td:nth-child(5) { white-space: nowrap; }
+.scroll td:nth-child(1), .scroll td:nth-child(2) { width: 22%; }
+.bad strong { color: #a5280f; }
+.warn strong { color: #855300; }
+.scroll td:nth-child(6) { white-space: nowrap; }
 a { color: var(--main); text-underline-offset: 3px; }
 .more { min-height: 40px; margin-top: 16px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 6px; background: var(--page); color: inherit; font: inherit; font-weight: 650; cursor: pointer; }
 .more:hover { background: var(--soft); }
@@ -58,7 +61,7 @@ a { color: var(--main); text-underline-offset: 3px; }
   main { padding: 16px 16px 48px; }
   h1 { font-size: 23px; }
   .panels { grid-template-columns: minmax(0, 1fr); }
-  .filters input[type=search] { min-height: 44px; font-size: 16px; }
+  .filters input[type=search], .filters select { min-height: 44px; font-size: 16px; }
   .filters .check, .more { min-height: 44px; }
   /* on a phone every business becomes a block */
   .scroll table { min-width: 0; }
@@ -93,6 +96,7 @@ a { color: var(--main); text-underline-offset: 3px; }
     </details>
   </div>
   <form class="filters" id="filters">
+    <label>Which businesses <select id="group"></select></label>
     <label>Search <input type="search" id="search" placeholder="Name, street or postcode"></label>
     <label class="check"><input type="checkbox" id="email"> Has an email</label>
     <label class="check"><input type="checkbox" id="phone"> Has a phone</label>
@@ -101,7 +105,7 @@ a { color: var(--main); text-underline-offset: 3px; }
   <p class="muted" id="found" role="status"></p>
   <div class="scroll" tabindex="0" role="region" aria-label="Businesses">
     <table>
-      <thead><tr><th scope="col">Business</th><th scope="col">Address</th><th scope="col">Phone</th><th scope="col">Email</th><th scope="col">Links</th></tr></thead>
+      <thead><tr><th scope="col">Business</th><th scope="col">Why contact them</th><th scope="col">Address</th><th scope="col">Phone</th><th scope="col">Email</th><th scope="col">Links</th></tr></thead>
       <tbody id="places"></tbody>
     </table>
   </div>
@@ -137,7 +141,7 @@ function addStatus(cell, text) {
 function matches(place) {
   const words = $("search").value.toLowerCase().split(/\s+/).filter(Boolean);
   const text = `${place.name} ${place.address} ${place.postcode} ${place.city} ${place.email}`.toLowerCase();
-  return words.every(word => text.includes(word))
+  return (!$("group").value || place.group === $("group").value) && words.every(word => text.includes(word))
     && ["email", "phone", "website"].every(detail => !$(detail).checked || place[detail]);
 }
 
@@ -152,6 +156,9 @@ function show() {
     const name = add(row, "td");
     add(name, "strong", place.name);
     addStatus(name, place.remarks);
+    const [tone, reason, detail] = place.reason, why = add(row, "td", undefined, tone);
+    add(why, "strong", reason);
+    addStatus(why, detail);
     const address = add(row, "td", [place.address, `${place.postcode} ${place.city}`.trim()].filter(Boolean).join(", "));
     address.dataset.name = "Address";
     addStatus(address, place.address_status);
@@ -170,6 +177,9 @@ function show() {
 }
 function update() { limit = PAGE; show(); }
 
+for (const [group, text] of [["", "All"], ["ready", "Ready to contact"], ["no contact", "No contact yet"], ["skipped", "Skipped"]]) {
+  $("group").add(new Option(`${text} (${number(places.filter(place => !group || place.group === group).length)})`, group));
+}
 document.title = summary.title;
 $("title").textContent = summary.title;
 for (const [name, value] of [["Businesses", summary.businesses], ...summary.filled.filter(([name]) => ["Phone", "Website", "Email"].includes(name))]) {

@@ -108,12 +108,13 @@ def test_a_project_needs_a_title_and_a_real_link(db, title, link):
 def test_an_older_file_gets_the_new_words(tmp_path, place):
     with closing(open_app_db(tmp_path / "old.db")) as db:
         save_search(db, BERLIN, "dentist", [
-            place(id="a", website_check="fine"), place(id="b", website_check="gone")], finished=True)
+            place(id="a", website_check="fine"), place(id="b", website_check="only social media")], finished=True)
         db.execute("UPDATE searches SET title = 'Dentist in Berlin, Germany'")
         save_to_list(db, place(id="a", website_check="fine"), "new")
         db.execute("PRAGMA user_version = 0")
     with closing(open_app_db(tmp_path / "old.db")) as db:
-        assert [get_place(db, name)["website_check"] for name in "ab"] == ["no problem found", "gone"]
+        assert [get_place(db, name)["website_check"] for name in "ab"] == [
+            "no problem found", "only on another platform"]
         assert my_list(db)[0]["website_check"] == "no problem found"
         assert all_searches(db)[0]["title"] == "Dentists in Berlin, Germany"
 

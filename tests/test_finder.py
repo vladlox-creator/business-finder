@@ -1,4 +1,6 @@
 import csv
+import json
+import re
 
 import pytest
 from openpyxl import load_workbook
@@ -7,6 +9,7 @@ import finder
 from export import csv_safe, save_csv, save_excel, save_html
 from finder import check_websites, drop_repeats, report, summarize
 from places import parse_place
+from score import by_group
 from storage import known_check, open_db
 
 
@@ -110,7 +113,7 @@ def test_the_email_can_know_more_than_a_social_link(place, monkeypatch):
               ("info@smile.example", "info@agency.example")]
     check_websites(open_db(":memory:"), places)
     assert [(row["website"], row["website_check"]) for row in places] == [
-        ("http://smile.example", "no problem found"), (facebook, "only social media")]
+        ("http://smile.example", "no problem found"), (facebook, "only on another platform")]
 
 
 def test_the_reason_stays_if_there_is_an_email(place, monkeypatch):
@@ -188,6 +191,15 @@ BERLIN = {"name": "Berlin", "full_name": "Berlin, Germany", "inside": "area:1", 
 def run(monkeypatch, *words):
     monkeypatch.setattr("sys.argv", ["finder.py", *words])
     finder.main()
+
+
+def test_the_report_says_why_to_contact_a_business(place, tmp_path):
+    rows = [place(name="Fine"), place(name="Gone", website_check="gone")]
+    save_html(rows, summarize("Dentists in Berlin", rows), tmp_path / "a.html")
+    text = re.search(r'id="data">(.*?)</script>', (tmp_path / "a.html").read_text(encoding="utf-8"), re.S)[1]
+    assert [(row["group"], row["reason"][1]) for row in json.loads(text)["places"]] == [
+        ("skipped", "No problem found"), ("ready", "Website is gone")]
+    assert [row["name"] for row in sorted(rows, key=by_group)] == ["Gone", "Fine"]
 
 
 def test_the_whole_program(monkeypatch, tmp_path, capsys):
