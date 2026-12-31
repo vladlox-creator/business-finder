@@ -17,6 +17,7 @@
         {% for problem, sentence in problems %}<li class="{{ reason[0] }}"><b>{{ problem | capitalize }}</b><span>{{ sentence }}</span></li>
         {% else %}<li class="{{ reason[0] }}"><b>{{ reason[1] }}</b><span>
           {%- if place.website_check == "no problem found" %}The app looked for a version for phones, a secure connection, a way to write or call, the copyright year, a title and a description. It did not look at the speed, the design or the pictures.
+          {%- elif place.namesake %}{{ reason[2] }}
           {%- elif place.website_check == "no website known" %}The map has no link. The business can still have a website, so look for it first.
           {%- elif place.website_check == "gone" %}The address{% if place.website %} {{ place.website }}{% endif %} does not exist any more. The business can be closed too, so check that first.
           {%- else %}{{ reason[2] }}{% endif %}</span></li>{% endfor %}
@@ -24,6 +25,7 @@
       {% if place.checked_on %}<p class="muted">Checked on {{ place.checked_on | day }}</p>{% endif %}
       <p class="acts">
         {% if place.website_check != "gone" %}{{ link(place.website, "Open the website", "open") }}{% endif %}
+        {% if place.namesake %}{{ link(place.namesake, "Open that website", "open") }}{% endif %}
         {% if look_first and not demo %}{{ link(place | look, "Search the web", "search") }}{% endif %}
         {% if problems %}<button id="copy" class="button" type="button">Copy the facts</button>{% endif %}
       </p>
@@ -45,7 +47,10 @@
         <dt>{{ name }}</dt><dd>{{ value }} <span class="muted">{{ status }}</span></dd>
         {% endfor %}
       </dl>
-      <p class="acts">{{ link(place.map_link, "Show on the map", "map") }}</p>
+      {% if place.chain %}<p class="muted chain">Part of a chain, so the list shows it under Others.</p>{% endif %}
+      <div class="acts">{{ link(place.map_link, "Show on the map", "map") }}
+        {% if not demo %}<form action="{{ url_for('change_chain', place_id=place.id) }}" method="post">{% if not place.chain %}<input type="hidden" name="chain" value="on">{% endif %}<button class="button">{{ "This is not a chain" if place.chain else "This is a chain" }}</button></form>{% endif %}
+      </div>
     </section>
   </div>
   <form method="post" class="side">

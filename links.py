@@ -2,6 +2,9 @@
 import re
 from urllib.parse import urlencode
 
+# +441179515489 is hard to read. The countries with 1 or 2 digits, all others have 3
+COUNTRY = re.compile(r"\+(1|7|2[07]|3[0-469]|4[013-9]|5[1-8]|6[0-6]|8[1246]|9[0-58]|\d{3})(?=\d{5,}$)")
+
 
 def call_links(phone):
     """Return every number with its link. A number that is not clear, like 0800 FLOWERS, has an empty link."""
@@ -10,7 +13,8 @@ def call_links(phone):
         plain = re.sub(r"(?<=\d)\s*\(0\)", "", number)  # +44 (0)117: the 0 is only for calls inside the country
         digits = re.sub(r"\D", "", plain)
         clear = re.fullmatch(r"\+?[\d\s()./-]+", plain) and 5 <= len(digits) <= 15
-        links.append((number, f"tel:{'+' if plain.startswith('+') else ''}{digits}" if clear else ""))
+        shown = COUNTRY.sub(r"+\1 ", number)
+        links.append((shown, f"tel:{'+' if plain.startswith('+') else ''}{digits}" if clear else ""))
     return links
 
 

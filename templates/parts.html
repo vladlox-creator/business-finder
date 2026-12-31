@@ -11,8 +11,8 @@
 {% endmacro %}
 
 {# status.js saves the choice at once #}
-{% macro choose(place_id="", name="", status="") %}<select class="status" data-place="{{ place_id }}" data-name="{{ name }}" data-saved="{{ status }}" aria-label="Status of {{ name }}"{% if demo %} disabled{% endif %}>
-  <option value="">Not on my list</option>
+{% macro choose(place_id="", name="", status="") %}<select class="status" name="status" data-place="{{ place_id }}" data-name="{{ name }}" data-saved="{{ status }}" aria-label="Status of {{ name }}"{% if demo %} disabled{% endif %}>
+  <option value="">No status</option>
   {% for one in statuses %}<option value="{{ one }}"{% if one == status %} selected{% endif %}>{{ one | capitalize }}</option>{% endfor %}
 </select>{% endmacro %}
 

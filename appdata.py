@@ -27,6 +27,7 @@ def open_app_db(path):
             id INTEGER PRIMARY KEY, kind, city, title, place_ids, finished, saved_at, UNIQUE (kind, city));
         CREATE TABLE IF NOT EXISTS my_list (id PRIMARY KEY, data, status, note, next_contact, changed_at);
         CREATE TABLE IF NOT EXISTS own_websites (id PRIMARY KEY, website);
+        CREATE TABLE IF NOT EXISTS own_chains (name PRIMARY KEY, chain);
         CREATE TABLE IF NOT EXISTS projects (
             id INTEGER PRIMARY KEY, title, link UNIQUE, price, status, note, next_step, changed_at);
     """)
@@ -82,16 +83,27 @@ def delete_search(db, number):
         db.execute("DELETE FROM places WHERE id NOT IN (SELECT one.value FROM searches, json_each(place_ids) AS one)")
 
 
+def save_chain(db, place, chain):
+    """You know better than the app if a name belongs to a chain. This counts for every place with this name."""
+    with db:
+        db.execute("INSERT OR REPLACE INTO own_chains VALUES (?, ?)", (simplify(place["name"]), chain))
+
+
+def with_own_chains(db, places):
+    own = dict(map(tuple, db.execute("SELECT name, chain FROM own_chains")))
+    return [{**place, "chain": bool(own.get(simplify(place["name"]), place.get("chain")))} for place in places]
+
+
 def places_of(db, search):
     """Return the businesses of a search in the saved order."""
     rows = db.execute("SELECT data FROM json_each(?) JOIN places ON places.id = json_each.value ORDER BY json_each.key",
                       (search["place_ids"],))
-    return [json.loads(row["data"]) for row in rows]
+    return with_own_chains(db, [json.loads(row["data"]) for row in rows])
 
 
 def get_place(db, place_id):
     row = db.execute("SELECT data FROM places WHERE id = ?", (place_id,)).fetchone()
-    return row and json.loads(row["data"])
+    return row and with_own_chains(db, [json.loads(row["data"])])[0]
 
 
 def save_website(db, place):

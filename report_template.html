@@ -177,7 +177,7 @@ function show() {
 }
 function update() { limit = PAGE; show(); }
 
-for (const [group, text] of [["", "All"], ["ready", "Ready to contact"], ["no contact", "No contact yet"], ["skipped", "Skipped"]]) {
+for (const [group, text] of [["", "All"], ["ready", "Ready to contact"], ["no contact", "No contact yet"], ["skipped", "Others"]]) {
   $("group").add(new Option(`${text} (${number(places.filter(place => !group || place.group === group).length)})`, group));
 }
 document.title = summary.title;
