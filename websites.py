@@ -11,7 +11,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 import requests
 from bs4 import BeautifulSoup
 
-from check import CONFIRMED, DIFFERENT, MAP_ONLY, TAKEN, check_address, check_phone, phone_key, structured
+from check import CONFIRMED, DIFFERENT, MAP_ONLY, TAKEN, check_address, check_phone, phone_key, simplify, structured
 from emails import EMAIL, choose_email, is_named_after, main_domain, map_email
 from places import meters
 from score import (
@@ -102,6 +102,13 @@ def read_page(page, address):
             "links": list(dict.fromkeys(url for _, url in links))}
 
 
+def is_about(place, site, result, domains):
+    """The page shows the name or a detail of the business, or its address has the name: smile.example."""
+    return (CONFIRMED in (result["email_status"], result["phone_status"], result["address_status"])
+            or simplify(place["name"]) in simplify(site["text"])
+            or any(is_named_after(domain.split(".")[0] + "@", place) for domain in domains))
+
+
 def cannot_contact(site):
     """No email, phone, form or booking link on the pages that were read, and nothing that could become a form."""
     return not (site["emails"] or site["phones"] or site["form"] or site["hidden_form"] or shows_phone(site["text"]))
@@ -166,7 +173,7 @@ def is_finished(result):
 
 
 SOCIAL = "the link is a social network or a directory"
-
+OLD_LINK = "the link is old, and the home page does not show this business"
 
 BAD_CERTIFICATE = (10, 18, 62)  # OpenSSL's numbers for: too old, made by the website itself, for another name
 
@@ -196,7 +203,7 @@ def home_pages(website):
 
 
 def first_page(website):
-    """Return the page of the link. If it is an old link or a broken one, try every way to the home page.
+    """Return the page of the link and its address. For an old or broken link, try every way to the home page.
 
     So a website is only called broken or gone if no way leads to it. The name in the link counts most: if it
     has a proof, it does not matter that the name with or without www has no secure connection at all.
@@ -204,7 +211,7 @@ def first_page(website):
     unclear = proof = unclear_too = gone = None
     for address in dict.fromkeys([website, *home_pages(website)]):
         try:
-            return get_page(address)
+            return get_page(address), address
         except socket.gaierror as problem:  # many websites exist only with or only without www
             gone = gone or problem
         except requests.RequestException as problem:
@@ -226,7 +233,7 @@ def visit(website, places, chain=False):
     if is_directory(urlsplit(website).hostname):
         return failed(SOCIAL)
     try:
-        first = first_page(website)
+        first, address = first_page(website)
         domains = {main_domain(urlsplit(url).hostname) for url in (website, first.url)}
         site = read_page(first.content, first.url)
     except PermissionError as problem:
@@ -268,7 +275,10 @@ def visit(website, places, chain=False):
     if cannot_contact(site) and site["others"] <= read:  # a page that was not read can still have a phone number
         site["problems"].append("no way to write, call or book")
     problems = sorted(site["problems"], key=list(PROBLEMS).index)
-    return [{**result, "problems": problems} for result in results]
+    # An old link can lead to the home page of a menu service. Its problems say nothing about the business
+    old_link = page_name(address) != page_name(website)
+    return [failed(OLD_LINK)[0] if old_link and not is_about(place, site, result, domains)
+            else {**result, "problems": problems} for place, result in zip(places, results, strict=True)]
 
 
 def visit_all(websites):

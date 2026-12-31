@@ -61,12 +61,13 @@ FREE_MAIL = re.compile(
 # Social networks and directories: not the business's own website, and most of them ban programs.
 # A name that ends with a dot has many endings: tripadvisor.com, tripadvisor.co.uk
 DIRECTORIES = (
-    "booking.com", "booksy.com", "deliveroo.", "doctolib.", "facebook.com", "fb.com", "fb.me", "fresha.com", "g.page",
-    "goo.gl", "google.", "hotelplanner.com", "instagram.com", "jameda.de", "just-eat.", "lieferando.de", "linkedin.com",
-    "linktr.ee", "myspace.com", "opentable.", "pagesjaunes.fr", "petitfute.com", "planity.com", "privateaser.com",
-    "quandoo.", "restaurantsnapshot.com", "salonized.com", "salonkee.", "thefork.", "tiktok.com", "treatwell.",
-    "tripadvisor.", "twitter.com", "ubereats.com", "wa.me", "whatsapp.com", "x.com", "yell.com", "yelp.", "youtu.be",
-    "youtube.be", "youtube.com", "zenchef.com",
+    "alihuaren.com", "bedsandhotels.com", "booking.com", "booksy.com", "deliveroo.", "doctolib.", "facebook.com",
+    "fb.com", "fb.me", "fresha.com", "g.page", "goo.gl", "google.", "hotelplanner.com", "instagram.com", "jameda.de",
+    "just-eat.", "lieferando.de", "linkedin.com", "linktr.ee", "myspace.com", "nordqr.com", "opentable.",
+    "pagesjaunes.fr", "petitfute.com", "phorest.com", "planity.com", "privateaser.com", "quandoo.",
+    "restaurantsnapshot.com", "salonized.com", "salonkee.", "thefork.", "tiktok.com", "treatwell.", "tripadvisor.",
+    "twitter.com", "ubereats.com", "wa.me", "whatsapp.com", "x.com", "yell.com", "yelp.", "youtu.be", "youtube.be",
+    "youtube.com", "zenchef.com",
 )
 
 # Words in links to a contact page, the best ones first

@@ -236,8 +236,8 @@ def test_an_old_link_leads_to_the_home_page(sites, ask):
     failed = requests.Response()
     failed.status_code = 404
     pages["https://a.example/old"] = pages["https://b.example"] = requests.HTTPError(response=failed)
-    pages["https://a.example/"] = "info@a.example"
-    assert ask("https://a.example/old")["email"] == "info@a.example"
+    pages["https://a.example/"] = "Kim's Cafe info@a.example"
+    assert ask("https://a.example/old", name="Kim's Cafe")["email"] == "info@a.example"
     assert opened == ["https://a.example/old", "https://a.example/"]
 
 
@@ -295,6 +295,20 @@ def test_a_broken_link_is_not_a_broken_website(sites, ask, problem):
     assert ask("https://www.a.example/")["note"] == "the website did not answer"
 
 
+@pytest.mark.parametrize("text, changes, about", [
+    ("Digital menus for restaurants", {}, False),
+    ("Digital menus for restaurants", {"name": "Menu"}, True),  # menu.example
+    ("Our salons: Smile, Beam", {"name": "Smile"}, True),
+    ("Call 030 123456", {"phone": "+49 30 123456"}, True)])
+def test_a_home_page_about_somebody_else(sites, ask, text, changes, about):
+    pages, _ = sites
+    pages["https://menu.example/smile"] = answer(404)
+    pages["https://menu.example/"] = text + " word" * 30
+    found = ask("https://menu.example/smile", **changes)
+    assert ("problems" in found, found["note"] == websites.OLD_LINK) == (about, not about)
+    assert "problems" in ask("https://menu.example/", **changes), "the map links to this page itself"
+
+
 HANDSHAKE = handshake("SSLV3_ALERT_HANDSHAKE_FAILURE")
 
 
@@ -306,11 +320,11 @@ HANDSHAKE = handshake("SSLV3_ALERT_HANDSHAKE_FAILURE")
     (socket.gaierror(), HANDSHAKE, "the website did not answer"),
     (certificate(62), requests.ConnectionError(), "the website did not answer"),
     (answer(404), answer(403), "the website answered with error 403"),
-    (certificate(20), "info@a.example", "")])  # it works without www
+    (certificate(20), "Kim's Cafe info@a.example", "")])  # it works without www
 def test_the_name_in_the_link_counts_most(sites, ask, problem, other, note):
     pages, _ = sites
     pages.update({"https://www.a.example/old": problem, "https://www.a.example/": problem, "https://a.example/": other})
-    assert ask("https://www.a.example/old")["note"] == note
+    assert ask("https://www.a.example/old", name="Kim's Cafe")["note"] == note
 
 
 def test_many_websites_and_one_visitor_per_chain(sites, place):
