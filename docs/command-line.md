@@ -2,9 +2,9 @@
 
 [Back to the README](../README.md), which also says how to install it.
 
-`finder.py` saves a list as an Excel file, a CSV and a web page with search: [example report](https://vladlox-creator.github.io/business-finder/) · [Excel sample](example/salzburg-hotel.xlsx) · [CSV sample](example/salzburg-hotel.csv)
+`finder.py` saves a list as an Excel file, a CSV and a web page with search: [example report](https://vladlox-creator.github.io/business-finder/) · [Excel sample](example/bristol-cafe.xlsx) · [CSV sample](example/bristol-cafe.csv)
 
-[![The report: how many of the 142 hotels in Salzburg have a phone, a website and an email, and a searchable list](report.jpg)](https://vladlox-creator.github.io/business-finder/)
+[![The report: 47 invented cafes, how many have a phone, a website and an email, and which to contact first](report.jpg)](https://vladlox-creator.github.io/business-finder/)
 
 ## Options
 
