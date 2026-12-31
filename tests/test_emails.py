@@ -295,6 +295,24 @@ def test_a_broken_link_is_not_a_broken_website(sites, ask, problem):
     assert ask("https://www.a.example/")["note"] == "the website did not answer"
 
 
+HANDSHAKE = handshake("SSLV3_ALERT_HANDSHAKE_FAILURE")
+
+
+@pytest.mark.parametrize("problem, other, note", [
+    (certificate(18), handshake("TLSV1_ALERT_INTERNAL_ERROR"), "browsers show a security warning"),
+    (answer(404), HANDSHAKE, "the home page says “not found”"),  # www.name.wixsite.com can never work
+    (HANDSHAKE, certificate(62), "the website did not answer"),  # the proof is not about the name in the link
+    (certificate(20), answer(404), "the website did not answer"),
+    (socket.gaierror(), HANDSHAKE, "the website did not answer"),
+    (certificate(62), requests.ConnectionError(), "the website did not answer"),
+    (answer(404), answer(403), "the website answered with error 403"),
+    (certificate(20), "info@a.example", "")])  # it works without www
+def test_the_name_in_the_link_counts_most(sites, ask, problem, other, note):
+    pages, _ = sites
+    pages.update({"https://www.a.example/old": problem, "https://www.a.example/": problem, "https://a.example/": other})
+    assert ask("https://www.a.example/old")["note"] == note
+
+
 def test_many_websites_and_one_visitor_per_chain(sites, place):
     pages, _ = sites
     pages["https://a.example/"] = "info@a.example"

@@ -188,19 +188,25 @@ def home_pages(website):
 def first_page(website):
     """Return the page of the link. If it is an old link or a broken one, try every way to the home page.
 
-    So a website is only called broken or gone if no way leads to it.
+    So a website is only called broken or gone if no way leads to it. The name in the link counts most: if it
+    has a proof, it does not matter that the name with or without www has no secure connection at all.
     """
-    broken = None
+    unclear = proof = unclear_too = gone = None
     for address in dict.fromkeys([website, *home_pages(website)]):
         try:
             return get_page(address)
         except socket.gaierror as problem:  # many websites exist only with or only without www
-            broken = broken or problem
+            gone = gone or problem
         except requests.RequestException as problem:
-            if not what_is_broken(problem):
+            if what_is_broken(problem):
+                proof = proof or problem
+            elif not isinstance(problem, requests.exceptions.SSLError):
                 raise
-            broken = problem if not broken or isinstance(broken, socket.gaierror) else broken
-    raise broken
+            elif urlsplit(address).hostname == urlsplit(website).hostname:
+                unclear = unclear or problem
+            else:
+                unclear_too = problem
+    raise unclear or proof or unclear_too or gone
 
 
 def visit(website, places, chain=False):
