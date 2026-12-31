@@ -11,7 +11,7 @@ Thank you for helping! Small changes are very welcome, and you don't need to ask
 
 ## Change the code
 
-1. Install what the tests need: `pip install -r requirements-dev.txt`
+1. Install what the tests need: `python -m pip install -r requirements-dev.txt`
 2. Make your change, and add a test for it. Tests need no internet
 3. Run `ruff check .`, `mypy finder.py app.py` and `python -m pytest`
 4. If you changed a page of the app, run `python demo.py`

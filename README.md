@@ -34,7 +34,7 @@ It is one program, and both ways do the same search:
 You need [Python](https://www.python.org/downloads/) 3.11 or newer. Install the newest release:
 
 ```
-pip install business-finder
+python -m pip install business-finder
 python -m business_finder.desktop --shortcut    # Windows: puts an icon on your desktop
 python -m business_finder.desktop               # or start it like this
 ```
@@ -49,7 +49,7 @@ cd business-finder
 python -m venv .venv
 .venv\Scripts\activate          # Windows
 source .venv/bin/activate       # macOS and Linux
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 
 python app.py                   # then open http://127.0.0.1:5000
 ```
@@ -60,7 +60,7 @@ python app.py                   # then open http://127.0.0.1:5000
 
 The app runs only on your computer. If you start it with `python app.py`, your lists are in the folder where you are. To use it on a web server, read the first lines of `business_finder/app.py`: it needs a password in front of it.
 
-Tests need no internet: `pip install -r requirements-dev.txt`, then `python -m pytest`.
+Tests need no internet: `python -m pip install -r requirements-dev.txt`, then `python -m pytest`.
 
 ## How accurate is it?
 
