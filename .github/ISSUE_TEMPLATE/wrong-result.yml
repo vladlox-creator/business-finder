@@ -1,0 +1,25 @@
+name: Something is wrong
+description: A wrong result, or the program does not work
+body:
+  - type: markdown
+    attributes:
+      value: This page is public. Please don't add email addresses or phone numbers of people.
+  - type: input
+    id: search
+    attributes:
+      label: City and kind of business
+      placeholder: Graz, restaurant
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong, and what did you expect?
+      description: For a wrong result, add the link of the business on OpenStreetMap. For an error, copy its text.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Your system
+      placeholder: Windows 11, Python 3.14
