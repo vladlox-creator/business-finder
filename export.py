@@ -9,6 +9,7 @@ from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Font
 
+from links import call_links, write_link
 from score import explain, lead
 
 FIELDS = ["name", "address", "postcode", "city", "phone", "email", "website", "opening_hours",
@@ -90,7 +91,8 @@ def save_html(places, summary, path):
     shown = ["name", "address", "postcode", "city", "phone", "email", "website", "map_link",
              "address_status", "phone_status", "email_status", "remarks"]
     data = {"summary": summary, "places": [
-        {**{key: place[key] for key in shown}, "group": lead(place), "reason": explain(place)} for place in places]}
+        {**{key: place[key] for key in shown}, "group": lead(place), "reason": explain(place),
+         "calls": call_links(place["phone"]), "write": write_link(place["email"])} for place in places]}
     # "<" could end the script block early, so a name like "</script>" would break the page
     text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     font = base64.b64encode(FONT.read_bytes()).decode()

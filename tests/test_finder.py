@@ -216,11 +216,13 @@ def run(monkeypatch, *words):
 
 
 def test_the_report_says_why_to_contact_a_business(place, tmp_path):
-    rows = [place(name="Fine"), place(name="Gone", website_check="gone")]
+    rows = [place(name="Fine", email="info@a.example?bcc=me"), place(name="Gone", website_check="gone")]
     save_html(rows, summarize("Dentists in Berlin", rows), tmp_path / "a.html")
     text = re.search(r'id="data">(.*?)</script>', (tmp_path / "a.html").read_text(encoding="utf-8"), re.S)[1]
     assert [(row["group"], row["reason"][1]) for row in json.loads(text)["places"]] == [
         ("skipped", "No problem found"), ("ready", "Website is gone")]
+    fine = json.loads(text)["places"][0]
+    assert (fine["calls"], fine["write"]) == ([["+49 30 123456", "tel:+4930123456"]], "")
     assert [row["name"] for row in sorted(rows, key=by_group)] == ["Gone", "Fine"]
 
 

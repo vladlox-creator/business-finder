@@ -20,10 +20,10 @@ h2 { margin: 0 0 4px; font-size: 17px; font-weight: 700; }
 p { margin: 0; }
 strong { font-weight: 650; }
 .muted { color: var(--muted); font-size: 14px; }
-.tiles { display: flex; flex-wrap: wrap; gap: 12px 48px; margin: 24px 0 32px; }
+.tiles { display: flex; flex-wrap: wrap; gap: 12px 48px; margin: 24px 0; }
 .tiles dt { color: var(--muted); font-size: 14px; }
 .tiles dd { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.25; }
-.panels { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px 64px; align-items: start; }
+.panels { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px 64px; align-items: start; margin-top: 48px; }
 #reasons-panel { grid-column: 1 / -1; }
 summary { width: max-content; font-size: 17px; font-weight: 700; cursor: pointer; }
 .status { display: block; color: var(--muted); font-size: 14px; }
@@ -36,7 +36,7 @@ summary { width: max-content; font-size: 17px; font-weight: 700; cursor: pointer
 .plain th, .plain td { padding: 6px 0; border-top: 1px solid var(--line); text-align: left; font-weight: 400; }
 .plain thead th { color: var(--muted); font-size: 13px; font-weight: 650; }
 .plain .number { text-align: right; font-variant-numeric: tabular-nums; }
-.filters { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin: 40px 0 12px; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin: 0 0 12px; }
 .filters label { font-size: 14px; font-weight: 650; }
 .filters select { display: block; min-height: 40px; margin-top: 5px; padding: 0 11px; border: 1px solid var(--field); border-radius: 6px; background: var(--page); color: inherit; font: inherit; font-weight: 400; }
 .filters input[type=search] { display: block; width: min(320px, 80vw); min-height: 40px; margin-top: 5px; padding: 0 11px; border: 1px solid var(--field); border-radius: 6px; background: var(--page); color: inherit; font: inherit; font-weight: 400; }
@@ -79,6 +79,21 @@ a { color: var(--main); text-underline-offset: 3px; }
   <h1 id="title">Businesses</h1>
   <p class="muted">Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Open Database License, with details from <a href="https://docs.overturemaps.org/attribution/">Overture Maps</a>. Emails come from the map or from the websites of the businesses.</p>
   <dl class="tiles" id="tiles"></dl>
+  <form class="filters" id="filters">
+    <label>Which businesses <select id="group"></select></label>
+    <label>Search <input type="search" id="search" placeholder="Name, street or postcode"></label>
+    <label class="check"><input type="checkbox" id="email"> Has an email</label>
+    <label class="check"><input type="checkbox" id="phone"> Has a phone</label>
+    <label class="check"><input type="checkbox" id="website"> Has a website</label>
+  </form>
+  <p class="muted" id="found" role="status"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Businesses">
+    <table>
+      <thead><tr><th scope="col">Business</th><th scope="col">Why contact them</th><th scope="col">Address</th><th scope="col">Phone</th><th scope="col">Email</th><th scope="col">Links</th></tr></thead>
+      <tbody id="places"></tbody>
+    </table>
+  </div>
+  <button class="more" id="more" type="button">Show more</button>
   <div class="panels">
     <section>
       <h2>How complete the list is</h2>
@@ -95,21 +110,6 @@ a { color: var(--main); text-underline-offset: 3px; }
       <table class="plain"><thead><tr><th scope="col">Reason</th><th scope="col" class="number">Businesses</th></tr></thead><tbody id="reasons"></tbody></table>
     </details>
   </div>
-  <form class="filters" id="filters">
-    <label>Which businesses <select id="group"></select></label>
-    <label>Search <input type="search" id="search" placeholder="Name, street or postcode"></label>
-    <label class="check"><input type="checkbox" id="email"> Has an email</label>
-    <label class="check"><input type="checkbox" id="phone"> Has a phone</label>
-    <label class="check"><input type="checkbox" id="website"> Has a website</label>
-  </form>
-  <p class="muted" id="found" role="status"></p>
-  <div class="scroll" tabindex="0" role="region" aria-label="Businesses">
-    <table>
-      <thead><tr><th scope="col">Business</th><th scope="col">Why contact them</th><th scope="col">Address</th><th scope="col">Phone</th><th scope="col">Email</th><th scope="col">Links</th></tr></thead>
-      <tbody id="places"></tbody>
-    </table>
-  </div>
-  <button class="more" id="more" type="button">Show more</button>
 </main>
 <script type="application/json" id="data">{{DATA}}</script>
 <script>
@@ -129,8 +129,9 @@ function add(parent, tag, text, className) {
 const number = value => value.toLocaleString("en-US");
 
 function addLink(parent, text, address, label) {
+  if (!/^(https?:\/\/|mailto:|tel:)/i.test(address)) return add(parent, "span", text);
   const link = add(parent, "a", text);
-  if (/^(https?:\/\/|mailto:)/i.test(address)) link.href = address;
+  link.href = address;
   if (label) link.setAttribute("aria-label", label);
 }
 
@@ -162,12 +163,16 @@ function show() {
     const address = add(row, "td", [place.address, `${place.postcode} ${place.city}`.trim()].filter(Boolean).join(", "));
     address.dataset.name = "Address";
     addStatus(address, place.address_status);
-    const phone = add(row, "td", place.phone);
+    const phone = add(row, "td");
     phone.dataset.name = "Phone";
+    place.calls.forEach(([shown, call], index) => {
+      if (index) phone.append(", ");
+      addLink(phone, shown, call);
+    });
     addStatus(phone, place.phone_status);
     const email = add(row, "td");
     email.dataset.name = "Email";
-    if (place.email) addLink(email, place.email, `mailto:${place.email}`);
+    if (place.email) addLink(email, place.email, place.write);
     addStatus(email, place.email_status);
     const links = add(row, "td");
     if (place.website) { addLink(links, "Website", place.website, `Website of ${place.name}`); links.append(" "); }
@@ -180,6 +185,7 @@ function update() { limit = PAGE; show(); }
 for (const [group, text] of [["", "All"], ["ready", "Ready to contact"], ["no contact", "No contact yet"], ["skipped", "Others"]]) {
   $("group").add(new Option(`${text} (${number(places.filter(place => !group || place.group === group).length)})`, group));
 }
+$("group").value = places.some(place => place.group === "ready") ? "ready" : "";
 document.title = summary.title;
 $("title").textContent = summary.title;
 for (const [name, value] of [["Businesses", summary.businesses], ...summary.filled.filter(([name]) => ["Phone", "Website", "Email"].includes(name))]) {
