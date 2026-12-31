@@ -25,9 +25,12 @@ function addIcon(parent, name) {
 const group = () => document.querySelector("[name=group]:checked").value;
 const inGroup = place => !group() || place.group === group();
 
+// cafe finds Café too
+const simplify = text => text.toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "").replaceAll("ß", "ss");
+
 function matches(place) {
-  const words = $("words").value.toLowerCase().split(/\s+/).filter(Boolean);
-  const text = `${place.name} ${place.address} ${place.postcode}`.toLowerCase();
+  const words = simplify($("words").value).split(/\s+/).filter(Boolean);
+  const text = simplify(`${place.name} ${place.address} ${place.postcode}`);
   return inGroup(place) && words.every(word => text.includes(word))
     && (!$("reason").value || place.website_check === $("reason").value)
     && !($("new").checked && place.status)

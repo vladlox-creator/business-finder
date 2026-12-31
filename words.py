@@ -96,9 +96,13 @@ BOOKING_LINKS = (
 
 # Pages of a host or a domain seller. These words can also be the title of a long page
 HOST_PAGES = (
-    "buy this domain", "default web site page", "domain is for sale", "domain name is for sale",
-    "hier entsteht eine neue", "holding page", "web server is ready", "webserver is ready", "welcome to nginx",
+    "account suspended", "apache2 debian default page", "apache2 ubuntu default page", "buy this domain",
+    "default web site page", "diese domain wurde", "domain default page", "domain is for sale",
+    "domain name is for sale", "hier entsteht eine neue", "holding page", "iis windows", "index of /", "parked domain",
+    "web server is ready", "webserver is ready", "website inactive", "welcome to nginx",
 )
+# Titles of a page that wants to know if you are a person. The real website is behind it
+ROBOT_CHECKS = ("attention required! | cloudflare", "client challenge", "just a moment...")
 # These count only on a short page, because a normal website can say "new menu coming soon"
 UNFINISHED_PAGES = (
     *HOST_PAGES, "coming soon", "domain is parked", "en construcción", "en construction", "im aufbau", "in aanbouw",

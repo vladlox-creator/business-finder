@@ -231,6 +231,9 @@ def create_app(folder=".", demo=False, today=date.today):
         old = mine or {"status": "", "next_contact": "", "note_of_mine": ""}
         status = request.form.get("status", old["status"])
         next_contact = request.form.get("next_contact", old["next_contact"])
+        note = request.form.get("note", old["note_of_mine"]).strip()[:5000]
+        if not mine and (note or next_contact):
+            status = status or "new"  # a note without a status must not get lost
         chosen = "next_contact" in request.form or next_contact > today().isoformat()
         if status == "contacted" != old["status"] and not chosen:
             next_contact = (today() + timedelta(days=7)).isoformat()  # so nobody is forgotten
@@ -239,7 +242,7 @@ def create_app(folder=".", demo=False, today=date.today):
                 date.fromisoformat(next_contact)
             # A business from another source keeps its old row on the list, so there are never two
             save_to_list(db(), {**place, "id": mine["id"] if mine else place["id"]}, status,
-                         request.form.get("note", old["note_of_mine"]).strip()[:5000], next_contact)
+                         note, next_contact)
         except ValueError:
             abort(400)
         return redirect(url_for("business_page", place_id=place_id, saved=1))

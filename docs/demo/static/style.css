@@ -207,8 +207,8 @@ details[open] { padding-bottom: 12px; }
   .contact .wide { display: none; }
   td select, td input:not([type=checkbox]) { min-height: 44px; }
   td input { margin-top: 5px; }
-  .searches td { display: inline; margin-right: 10px; }
-  .searches td:first-child { display: block; }
+  .searches td { display: inline; margin-right: 10px; white-space: nowrap; }
+  .searches td:first-child { display: block; white-space: normal; }
   .searches td.num { padding: 0; font-size: 14px; color: var(--muted); }
   .searches td.num::after { content: " " attr(data-name); }
 

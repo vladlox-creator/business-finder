@@ -22,6 +22,7 @@ from score import (
     find_problems,
     has_form,
     is_placeholder,
+    is_robot_check,
     may_have_form,
     shows_phone,
 )
@@ -95,8 +96,8 @@ def read_page(page, address):
             links.append(contact)
     text = soup.get_text(" ")
     links.sort(key=lambda link: link[0])
-    return {"text": text, "placeholder": is_placeholder(soup, text), "form": form, "hidden_form": hidden_form,
-            "problems": find_problems(soup, text, address, date.today().year),
+    return {"text": text, "placeholder": is_placeholder(soup, text), "robot_check": is_robot_check(soup),
+            "form": form, "hidden_form": hidden_form, "problems": find_problems(soup, text, address, date.today().year),
             "emails": [email.lower() for part in [*found, text] for email in EMAIL.findall(part)],
             "phones": phones, "addresses": addresses, "others": others - {None},
             "links": list(dict.fromkeys(url for _, url in links))}
@@ -247,6 +248,8 @@ def visit(website, places, chain=False):
     except Exception as problem:  # strange websites must not stop the others
         return failed(f"the page cannot be read: {problem}"[:120])
 
+    if site["robot_check"]:
+        return failed("the website only opens for people")
     if site["placeholder"]:
         return failed(PLACEHOLDER)
     results = [compare(place, site, domains, chain) for place in places]

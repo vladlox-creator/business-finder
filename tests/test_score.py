@@ -107,6 +107,7 @@ def test_shows_phone(text, found):
     ("<title>Default Web Site Page</title>" + "word " * 200, True),
     ("<title>Sitio en construcción</title>Guías Foro Contacto", True),
     ("<title>Smile</title><h1>Coming\n soon</h1>", True),
+    ("<title>Diese Domain wurde bei HOST registriert!</title>" + "word " * 60, True),
     ('<title>smile.example</title><meta name="description" content="Links. Buy this domain.">', True),
     ("<title>Smile</title>New menu coming soon! " + "word " * 40, False),
     ("<title>Coming soon</title>" + "word " * 40, False),
