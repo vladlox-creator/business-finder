@@ -83,8 +83,11 @@ def test_other_businesses_stay_apart(place):
     ("Hotel am Dom", "Boutiquehotel am Dom", {"latitude": 52.51, "address": "Main Street 1"}, False),
     ("Stein", "Stein Lounge", {}, False),
     ("Hotel Restaurant", "The Restaurant Salzburg", {}, False),  # only general words
-    ("Hotel Stein", "Restaurant Stein", {"phones": ["+43 662 999999"]}, False),
-    ("Hotel Stein", "Restaurant Stein", {"websites": ["steinlounge.example"]}, False)])
+    ("Hotel Stein", "Restaurant Stein", {}, False),
+    ("Hotel Restaurant Stein", "Restaurant Stein", {}, False),
+    ("Hotel Restaurant Stein", "Stein", {}, True),
+    ("Stein", "Restaurant Stein", {"phones": ["+43 662 999999"]}, False),
+    ("Stein", "Restaurant Stein", {"websites": ["steinlounge.example"]}, False)])
 def test_nearly_the_same_name(place, name, other, changes, same):
     here = place(name=name, phone="+43 662 111111" if "phones" in changes else "",
                  website="https://stein.example" if "websites" in changes else "")

@@ -17,6 +17,7 @@ from web import api
 from words import GENERAL_WORDS, is_directory
 
 BUCKET = "https://overturemaps-us-west-2.s3.amazonaws.com/"
+FOOD = {"bar", "bistro", "cafe", "restaurant", "restaurante", "ristorante"}
 SURE = 0.7  # Overture says from 0 to 1 how sure it is that a place exists
 
 # What you type -> how Overture calls it
@@ -123,6 +124,12 @@ def has_other_contacts(place, other):
         ({key for key in ours if not key.isdigit()}, {key for key in theirs if not key.isdigit()})))
 
 
+def is_hotel_and_restaurant(name, other):
+    """Restaurant Stein in the house of Hotel Stein often has its own website."""
+    one, two = simplify(name), simplify(other)
+    return ("hotel" in one) != ("hotel" in two) and bool(FOOD & set((two if "hotel" in one else one).split()))
+
+
 def is_next_to(place, other):
     away = meters(place, other)
     street = simple_street(place["address"])
@@ -148,8 +155,10 @@ def merge(places, more, city=""):
         same = next((other for key in keys(place) for other in known.get(key, []) if meters(place, other) < 300
                      or place["address"].casefold() == other["address"].casefold() != ""), None)
         near = [other for other in names.get(core(place["name"], city), []) if is_next_to(place, other)]
-        if not same and len(near) == 1 and not has_other_contacts(place, near[0]):  # with two, nobody can say which one
-            same = near[0]
+        if not same and len(near) == 1:  # with two, nobody can say which one it is
+            [other] = near
+            if not has_other_contacts(place, other) and not is_hotel_and_restaurant(place["name"], other["name"]):
+                same = other
         if same:
             fill_empty_cells(same, place)
         else:
