@@ -12,7 +12,7 @@ from pathlib import Path
 
 from app import create_app
 from appdata import add_project, change_project, open_app_db, save_search, save_to_list
-from score import rate
+from score import WARNING, rate
 
 HERE = Path(__file__).parent
 ROOT = "/business-finder/demo"  # where the demo is on the web
@@ -27,7 +27,7 @@ NO_WEBSITE, NO_ANSWER = "no website known", "the website did not answer"
 # The shares are like in a real search: most businesses have no problem, or no website and no contact on the map
 CAFES = [
     ("The Paper Kettle", [PHONES, SECURE, YEAR]), ("Biscuit & Bolt", [PHONES, CONTACT]), ("Nine Teaspoons", GONE),
-    ("Marmalade Junction", SOCIAL), ("Oat Street Social", NO_WEBSITE), ("Sunday Saucer", GONE),
+    ("Marmalade Junction", SOCIAL), ("Oat Street Social", NO_WEBSITE), ("Sunday Saucer", WARNING),
     ("Copper Spoon Lane", SOCIAL), ("Lantern Yard Coffee", [DESCRIPTION]), ("Crumbs on Canvas", [DESCRIPTION]),
     ("Second Cup Library", [TITLE, DESCRIPTION]), ("Bramble Desk Cafe", [YEAR]), ("Velvet Crumpet", NO_ANSWER),
     ("Gravel & Cream", NO_ANSWER), ("The Borrowed Ladle", NO_ANSWER), ("The Upside Down Mug", []),
@@ -54,7 +54,8 @@ HAIRDRESSERS = [
 ]
 CHAINS = {"The Upside Down Mug"}
 # Without a website, few businesses have a phone on the map
-PHONES_ON_THE_MAP = {"Nine Teaspoons", "Marmalade Junction", "Oat Street Social", "Curl Observatory", "Velvet Crumpet"}
+PHONES_ON_THE_MAP = {"Nine Teaspoons", "Sunday Saucer", "Marmalade Junction", "Oat Street Social",
+                     "Curl Observatory", "Velvet Crumpet"}
 MY_LIST = {
     "The Paper Kettle": ("contacted", "Showed them a first sketch. They want to think about it.", "2026-12-30"),
     "Biscuit & Bolt": ("interested", "Needs a menu and a booking form.", "2026-12-28"),

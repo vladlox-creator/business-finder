@@ -25,7 +25,7 @@ def test_the_demo_has_every_kind_of_result(tmp_path):
     places = json.loads(re.search(r'id="data">(.*?)</script>', page, re.S)[1])
     assert {place["website_check"] for place in places} == {
         "gone", "needs work", "only on another platform", "small fixes", "no problem found", "no website known",
-        "could not check"}
+        "could not check", "broken"}
     assert all(place["email"].endswith(".example") for place in places if place["email"])
     groups = Counter(place["group"] for place in places)
     # A real search for cafes in Norwich: 14 ready, 60 without a contact and 94 skipped
