@@ -1,7 +1,7 @@
 """Look at the first page of a website and find what is wrong with it."""
 import re
 
-from words import BOOKING_LINKS
+from words import BOOKING_LINKS, HOST_PAGES, UNFINISHED_PAGES
 
 # Titles that a website program writes when nobody changed them
 EMPTY_TITLES = {"home", "home page", "homepage", "index", "my site", "new page", "startseite", "untitled",
@@ -47,6 +47,16 @@ def no_title(soup):
     tag = next((tag for tag in soup.find_all("title") if not tag.find_parent("svg")), None)  # drawings have titles too
     title = " ".join(tag.get_text().split()).lower() if tag else ""
     return len(title) < 3 or title in EMPTY_TITLES
+
+
+def is_placeholder(soup, text):
+    """The address works, but there is only a page of the host, of a domain seller, or "coming soon"."""
+    title = " ".join(soup.title.get_text().split()).lower() if soup.title else ""
+    if any(words in title for words in HOST_PAGES):
+        return True
+    about = soup.find("meta", attrs={"name": "description"})  # some pages write their text with a script
+    text = " ".join(text.split() + ((about.get("content") or "").split() if about else [])).lower()
+    return len(text.split()) < 40 and any(words in text for words in UNFINISHED_PAGES)
 
 
 def no_description(soup):
@@ -113,18 +123,20 @@ def shows_phone(text):
 
 
 NOT_FOUND, WARNING = "the home page says “not found”", "browsers show a security warning"
+PLACEHOLDER = "the address shows only a placeholder"
 NOT_READ = {  # why a website was not read -> what the list says
     NOT_FOUND: "broken",
     WARNING: "broken",
+    PLACEHOLDER: "no real website",
     "no website known": "no website known",
     "the website no longer exists": "gone",
     "the link is a social network or a directory": "only on another platform",
     "website not visited": "not checked",
 }
 # Everything that the list can say about a website, the most useful for you first
-CHECKS = ("broken", "needs work", "gone", "only on another platform", "no website known", "small fixes",
-          "could not check", "not checked", "no problem found")
-REASONS = CHECKS[:5]  # good reasons to contact a business
+CHECKS = ("broken", "no real website", "needs work", "gone", "only on another platform", "no website known",
+          "small fixes", "could not check", "not checked", "no problem found")
+REASONS = CHECKS[:6]  # good reasons to contact a business
 LOOK_FIRST = tuple(check for check in REASONS if check != "needs work")  # there can be a better website somewhere
 NEEDS_WORK = 20  # points: one big problem is enough
 
@@ -142,6 +154,7 @@ def explain(place):
     failed = place.get("website_note") or place["note"] or place["remarks"]
     return {
         "broken": ("bad", "Website is broken", failed.capitalize()),
+        "no real website": ("bad", "No real website yet", failed.capitalize()),
         "gone": ("warn", "Website is gone", "It may be closed, or have a new website"),
         "only on another platform": ("warn", "Only on another platform", "The map has no website of its own"),
         "no website known": ("", "No website on the map", "It can still have one"),

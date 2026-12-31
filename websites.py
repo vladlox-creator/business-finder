@@ -14,7 +14,17 @@ from bs4 import BeautifulSoup
 from check import CONFIRMED, DIFFERENT, MAP_ONLY, TAKEN, check_address, check_phone, phone_key, structured
 from emails import EMAIL, choose_email, is_named_after, main_domain, map_email
 from places import meters
-from score import NOT_FOUND, PROBLEMS, WARNING, find_problems, has_form, may_have_form, shows_phone
+from score import (
+    NOT_FOUND,
+    PLACEHOLDER,
+    PROBLEMS,
+    WARNING,
+    find_problems,
+    has_form,
+    is_placeholder,
+    may_have_form,
+    shows_phone,
+)
 from web import get_page
 from words import CONTACT_LINKS, is_directory
 
@@ -85,7 +95,7 @@ def read_page(page, address):
             links.append(contact)
     text = soup.get_text(" ")
     links.sort(key=lambda link: link[0])
-    return {"text": text, "form": form, "hidden_form": hidden_form,
+    return {"text": text, "placeholder": is_placeholder(soup, text), "form": form, "hidden_form": hidden_form,
             "problems": find_problems(soup, text, address, date.today().year),
             "emails": [email.lower() for part in [*found, text] for email in EMAIL.findall(part)],
             "phones": phones, "addresses": addresses, "others": others - {None},
@@ -230,6 +240,8 @@ def visit(website, places, chain=False):
     except Exception as problem:  # strange websites must not stop the others
         return failed(f"the page cannot be read: {problem}"[:120])
 
+    if site["placeholder"]:
+        return failed(PLACEHOLDER)
     results = [compare(place, site, domains, chain) for place in places]
     read = {page_name(first.url)}
     for link in site["links"][:CONTACT_PAGES]:

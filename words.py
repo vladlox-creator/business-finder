@@ -85,6 +85,19 @@ BOOKING_LINKS = (
 )
 
 
+# Pages of a host or a domain seller. These words can also be the title of a long page
+HOST_PAGES = (
+    "buy this domain", "default web site page", "domain is for sale", "domain name is for sale",
+    "hier entsteht eine neue", "holding page", "web server is ready", "webserver is ready", "welcome to nginx",
+)
+# These count only on a short page, because a normal website can say "new menu coming soon"
+UNFINISHED_PAGES = (
+    *HOST_PAGES, "coming soon", "domain is parked", "en construcción", "en construction", "im aufbau", "in aanbouw",
+    "in costruzione", "links on all topics related to", "próximamente", "strona w budowie", "under construction",
+    "website is parked",
+)
+
+
 def is_directory(host):
     """www.facebook.com is a directory, and so is maps.google.de. notfacebook.com is not."""
     host = f".{(host or '').lower()}"

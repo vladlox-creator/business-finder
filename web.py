@@ -1,6 +1,8 @@
 """Download pages politely and safely: every request of this program goes through here."""
 import functools
+import html
 import ipaddress
+import re
 import socket
 import threading
 import time
@@ -17,6 +19,10 @@ PAUSE = 2  # seconds between two pages of one website
 LONGEST_PAUSE = 30  # a site that asks for more is skipped
 MAX_BYTES = 3_000_000
 MAX_SECONDS = 30
+
+# A small page that only sends the browser to another one: <meta http-equiv="refresh" content="0; url=/start">
+FORWARD = re.compile(r"""<meta[^>]*http-equiv=["']?refresh\b[^>]*content=["']?\s*[0-3]\s*;"""
+                     r"""\s*url=\s*["']?([^"'>\s]+)""", re.I)
 
 # The two OpenStreetMap services get a second chance when they are busy. Small websites don't:
 # if one does not answer, it is better to leave it alone.
@@ -117,10 +123,14 @@ def check_robots(url):
     time.sleep(max(0, delay - PAUSE))
 
 
-def get_page(url):
-    """Download a page of a business website, only if its robots.txt allows it."""
+def get_page(url, again=True):
+    """Download a page of a business website, only if its robots.txt allows it. Go on once if it only forwards."""
     response = follow(url, check_robots)
     response.raise_for_status()
     if "html" not in response.headers.get("content-type", "html"):
         raise ValueError("not a web page")
+    small = response.text if again and len(response.content) < 3000 else ""
+    # Inside of <noscript> it is only for browsers without scripts
+    if (forward := FORWARD.search(small)) and "<noscript" not in small.lower():
+        return get_page(urljoin(response.url, html.unescape(forward[1])), again=False)
     return response
