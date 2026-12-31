@@ -97,6 +97,12 @@ def choose_email(emails, domains=(), place=None):
     return best
 
 
+def website_of(text):
+    """The email on the map can name the website: info@smile.example belongs to smile.example. Return its address."""
+    domains = [email.lower().split("@")[1] for email in EMAIL.findall(text)]
+    return next((f"http://{domain}" for domain in domains if not FREE_MAIL.fullmatch(domain)), "")
+
+
 def map_email(text):
     """Return the email that is already on the map, if it belongs to the business."""
     return choose_email(EMAIL.findall(text))

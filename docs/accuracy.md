@@ -59,12 +59,36 @@ On 30 December 2026, the program checked cafes in Bristol, and car repair shops 
 | Problem | The program says | The browser agrees |
 |---|---|---|
 | No version for phones | 1 | 1 |
-| No way to write, call or book | 5 | 5 |
+| No way to write, call or book | 5 | 5, but see below |
 | No description for search engines | 35 | 33 |
 | No useful title | 2 | 1 |
 
 The browser found no phone problem that the program had missed. The first try was worse: it did not know that `initial-scale=1` is enough for a phone, and it did not look for a secure version of a website. Both are corrected, and the numbers are from after that.
 
+**Correction, 31 December 2026:** "No way to write, call or book" was not reliable. I looked again at the businesses in Bristol with this mark. One website builds its contact form with a script, so the program saw no form. Others had pages that the program never opened. Now it says this only if it read every page of the website, and no page has a place for a form. In the four cities below, no website has this mark anymore.
+
 - Bad websites are rare here. Closed addresses and businesses with only a Facebook page were more common
 - "No website known" means only that the map has no link. That was 838 of 1,018 businesses, and many of them surely have a website
 - The checks say nothing about how a website looks
+
+## Is a "ready to contact" business a good lead?
+
+On 31 December 2026, I tried the new groups on two places that I had not used for the rules: cafes in Norwich and hotels in Graz. For all 25 businesses that were "ready to contact", I searched the web for the name and street, with AI assistance. For the closed addresses I also asked a second name server.
+
+| Reason | Leads | The reason is right | What was wrong |
+|---|---|---|---|
+| Website is gone | 7 | 5 | All 7 addresses are really gone. But one business has a new website, and one is closed |
+| Only social media | 6 | 5 | One has a website that is not on the map |
+| No website on the map | 12 | 7 | Two have a website, and three belong to a bigger company |
+| Together | 25 | 17 | |
+
+"Right" for the last two reasons means that I found no website. A search can miss one. So look for the name before you write to a business, above all if the reason is "No website on the map".
+
+How much Overture Maps fills in, without adding a business:
+
+| | Businesses | Websites filled in | Phones filled in | Extra time |
+|---|---|---|---|---|
+| Cafes in Norwich | 168 | 17 | 28 | 21 seconds |
+| Hotels in Graz | 84 | 2 | 3 | 20 seconds |
+| Cafes in Bristol | 447 | 54 | 93 | 17 seconds |
+| Hotels in Salzburg | 142 | 10 | 20 | 14 seconds |

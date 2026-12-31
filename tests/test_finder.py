@@ -61,7 +61,8 @@ def test_every_detail_gets_a_status(place, monkeypatch):
     assert [row["note"] for row in places] == ["", "", "", "no website known"]
     assert [row["remarks"] for row in places] == ["", "", "possibly closed", "also called Dr. Schmidt"]
     assert [bool(row["checked_on"]) for row in places] == [True, True, False, False]
-    assert [row["website_check"] for row in places] == ["fine", "fine", "gone", "no website known"]
+    assert [row["website_check"] for row in places] == [
+        "no problem found", "no problem found", "gone", "no website known"]
     assert visited == ["https://smile.example", "https://b.example"]  # each website once
     check_websites(db, places)
     assert len(visited) == 2  # and not again in the next run
@@ -82,13 +83,74 @@ def test_stopping_early_keeps_what_is_ready(place, monkeypatch):
     assert [(row["email"], row["note"]) for row in places] == [("info@smile.example", ""), ("", "website not visited")]
 
 
+def test_a_website_from_the_email_needs_a_proof(place, monkeypatch):
+    def visit_all(websites):
+        for website in websites:
+            status = "confirmed on the website" if "smile" in website else "different on the website"
+            yield website, [result(phone_status=status)]
+    monkeypatch.setattr(finder, "visit_all", visit_all)
+    places = [place(website="", map_email=email, other_names=[]) for email in
+              ("info@smile.example", "info@agency.example", "smile@gmail.com")]
+    before = [dict(row) for row in places]
+    db = open_db(":memory:")
+    check_websites(db, before, visit_websites=False)
+    assert [row["website"] for row in before] == ["", "", ""]
+    check_websites(db, places)
+    assert [row["website"] for row in places] == ["http://smile.example", "", ""]
+    assert [row["website_check"] for row in places] == ["no problem found", "no website known", "no website known"]
+
+
+def test_the_email_can_know_more_than_a_social_link(place, monkeypatch):
+    def visit_all(websites):
+        for website in websites:
+            yield website, [result(email_status="confirmed on the website" if "smile" in website else "")]
+    monkeypatch.setattr(finder, "visit_all", visit_all)
+    facebook = "https://www.facebook.com/smile"
+    places = [place(website=facebook, map_email=email, other_names=[]) for email in
+              ("info@smile.example", "info@agency.example")]
+    check_websites(open_db(":memory:"), places)
+    assert [(row["website"], row["website_check"]) for row in places] == [
+        ("http://smile.example", "no problem found"), (facebook, "only social media")]
+
+
+def test_the_reason_stays_if_there_is_an_email(place, monkeypatch):
+    failed = {"read": False, "note": "the website did not answer", "remarks": []}
+    monkeypatch.setattr(finder, "visit_all", lambda websites: [(website, [failed]) for website in websites])
+    row = place(map_email="info@smile.example", other_names=[])
+    check_websites(open_db(":memory:"), [row])
+    assert (row["website_check"], row["note"], row["website_note"]) == (
+        "could not check", "", "the website did not answer")
+
+
+def test_three_places_with_one_name_are_a_chain(place):
+    places = [*[place(name="Kaffee Eck") for _ in range(3)], *[place(name="Zahnarztpraxis") for _ in range(3)],
+              place(name="Kim"), place(name="Kim"), place(name="Costa", chain=True)]
+    finder.mark_chains(places)
+    assert [row["chain"] for row in places] == [True] * 3 + [False] * 5 + [True]
+
+
+def test_overture_fills_the_gaps(place, monkeypatch):
+    here = [place(website="", phone=""), place(id="node/2", name="Other", address="Side Street 4")]
+    known = place(id="overture/1", source="Overture", website="https://found.example", phone="+49 30 777777")
+    new = place(id="overture/2", source="Overture", name="New", phone="+49 30 888888", website="", address="Hill 9")
+    monkeypatch.setattr(finder.overture, "find_more", lambda *args: [known, new])
+    said = []
+    filled = finder.add_overture(open_db(":memory:"), BERLIN, "dentist", here, True, said.append)
+    assert [(row["id"], row["website"]) for row in filled] == [
+        ("node/1", "https://found.example"), ("node/2", "https://smile.example")]
+    assert filled[0]["phone"] == "+49 30 777777" and "Overture" in filled[0]["source"]
+    assert said[-1] == "From Overture: 1 missing websites and 1 missing phones"
+    more = finder.add_overture(open_db(":memory:"), BERLIN, "dentist", here, False, said.append)
+    assert [row["id"] for row in more] == ["node/1", "node/2", "overture/2"]
+
+
 def test_the_report_counts(place):
     summary = summarize("Dentist: Berlin", [
         place(email="info@a.example", email_status="confirmed on the website"),
         place(phone="", note="no email on the website", website_check="gone")])
     assert dict(summary["filled"])["Phone"] == 1
     assert summary["reasons"] == [("no email on the website", 1)]
-    assert "  fine: 1\n  gone: 1" in report(summary)
+    assert "  no problem found: 1\n  gone: 1" in report(summary)
     assert "Email: 1 (50%)" in report(summary)
     assert "Email confirmed on the website: 1" in report(summary)
 
@@ -109,7 +171,7 @@ def test_the_files(place, tmp_path):
     cell = book["Businesses"]["A2"]
     assert (cell.value, cell.data_type) == (evil["name"], "s")
     assert "OpenStreetMap" in str(list(book["Summary"].values))
-    assert ("Website", "fine", 1) in list(book["Summary"].values)
+    assert ("Website", "no problem found", 1) in list(book["Summary"].values)
     save_csv([evil], tmp_path / "a.csv")
     with open(tmp_path / "a.csv", encoding="utf-8-sig", newline="") as file:
         [row] = csv.DictReader(file)

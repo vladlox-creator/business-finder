@@ -38,6 +38,7 @@ HAIRDRESSERS = [
     ("Loose Ends Studio", GONE), ("Halo Street Hair", []), ("The Patient Scissors", [CONTACT]),
     ("Bob & Weave Parlour", NO_WEBSITE),
 ]
+CHAINS = {"The Upside Down Mug"}
 MY_LIST = {
     "The Paper Kettle": ("contacted", "Showed them a first sketch. They want to think about it.", "2026-12-30"),
     "Biscuit & Bolt": ("interested", "Needs a menu and a booking form.", "2026-12-28"),
@@ -69,7 +70,8 @@ def invent(kind, number, name, website):
         "id": f"{kind}/{number + 1}", "name": name, "kind": kind, "address": f"{number * 7 + 3} Example Street",
         "postcode": "", "city": "Bristol", "phone": phone, "email": f"hello@{address}" if read and number % 3 else "",
         "website": "", "opening_hours": "Mo-Sa 09:00-17:00" if number % 2 else "",
-        "address_status": "", "email_status": "from the website" if read and number % 3 else "",
+        "chain": name in CHAINS, "address_status": "",
+        "email_status": "from the website" if read and number % 3 else "",
         "phone_status": "confirmed on the website" if read and phone else "", "map_link": "",
         "checked_on": TODAY.isoformat() if read else "", "note": result["note"], "remarks": "",
         "latitude": 51.4545 + (number * 37 % 23 - 11) / 900, "longitude": -2.5879 + (number * 53 % 29 - 14) / 600,

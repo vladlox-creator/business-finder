@@ -1,6 +1,7 @@
-"""An optional second source: Overture Maps, open data about places from Meta, Microsoft, Foursquare and others.
+"""A second source: Overture Maps, open data about places from Meta, Microsoft, Foursquare and others.
 
-It knows far more businesses than OpenStreetMap in many cities, but also has more old and doubtful ones.
+It fills empty cells of the businesses on the map. Its other businesses are added only if you want them: it knows far
+more than OpenStreetMap in many cities, but also has more old and doubtful ones.
 The data is one very big table in the cloud. DuckDB reads only the rows of one city from it.
 """
 import itertools
@@ -92,6 +93,7 @@ def make_row(place, city):
         "longitude": longitude,
         "map_link": f"https://www.openstreetmap.org/?mlat={latitude:.6f}&mlon={longitude:.6f}#map=18/{latitude:.6f}/"
                     f"{longitude:.6f}",
+        "chain": False,
         "source": f"Overture Maps ({company}), {license_name}",
     }
 

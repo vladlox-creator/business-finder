@@ -21,11 +21,12 @@ It is one program, and both ways do the same search:
 
 ## What it does
 
-- **It works for any city.** There are 29 kinds of business, from bakery to vet, and you can add others. The data comes from OpenStreetMap, the free map that anyone can edit. A second open source finds many more: 181 dentists in Nairobi instead of 25
+- **It works for any city.** There are 29 kinds of business, from bakery to vet, and you can add others. The data comes from OpenStreetMap, the free map that anyone can edit. A second open source fills the gaps, and can add many more businesses: 181 dentists in Nairobi instead of 25
 - **It checks each row.** It opens the website of the business and compares the phone, address and email. Next to each one you see "confirmed on the website", "different on the website" or "not checked"
 - **It finds missing emails and phones.** For dentists in Berlin, the list went from 141 emails to 356, and got 62 more phone numbers
 - **It saves businesses, not people.** `info@` is saved, `anna.schmidt@` never is
-- **It checks the websites too.** Is there a version for phones, a secure connection, a way to write or call? You see "needs work", "small fixes" or "fine", with the reasons
+- **It checks the websites too.** Is there a version for phones, a secure connection, a way to write or call? You see every problem with an explanation. It says "no problem found" and not "good", because it doesn't look at speed or design
+- **It shows who to contact first.** "Ready to contact" has the businesses with a reason and a phone or email. Chains are skipped, because a branch doesn't buy a website
 - **It warns about old entries.** You see "possibly closed" if the website is gone. If there is no email, the list says why
 
 ## Run it
@@ -43,7 +44,7 @@ pip install -r requirements.txt
 python app.py                   # then open http://127.0.0.1:5000
 ```
 
-- **Find:** follow the progress, filter the list by how the websites are, see it on a map and download it as Excel
+- **Find:** follow the progress, start with the businesses that are ready to contact, change their status in the list, see them on a map and download it as Excel
 - **My list:** each business has a page for your status, notes and the date of the next contact
 - **Work:** links to your freelance projects. If [Job Scraper](https://github.com/vladlox-creator/job-scraper) is in the folder next to this one, you see its open jobs there too
 
@@ -105,7 +106,7 @@ city name -> its border (Nominatim) -> businesses inside it (Overpass, Overture)
 
 ## Data
 
-© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](https://opendatacommons.org/licenses/odbl/). If you publish a list made with this program, keep this credit and share the list under the same license. With `--overture`, the list also has data from [Overture Maps](https://docs.overturemaps.org/attribution/) (Meta, Microsoft, Foursquare and others, under CDLA-Permissive-2.0, Apache-2.0 or CC0). Each row names its source and license.
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](https://opendatacommons.org/licenses/odbl/). If you publish a list made with this program, keep this credit and share the list under the same license. The list also has data from [Overture Maps](https://docs.overturemaps.org/attribution/) (Meta, Microsoft, Foursquare and others, under CDLA-Permissive-2.0, Apache-2.0 or CC0). Each row names its source and license.
 
 The searches use the public [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) and [Overpass](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) services, which are for moderate use. You can also [use other servers](docs/command-line.md#other-servers).
 

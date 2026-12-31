@@ -6,7 +6,7 @@ import math
 import os
 import re
 import time
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from web import api
 
@@ -173,6 +173,9 @@ def clean_phone(text):
 def clean_website(text):
     """Return one full address. People often write www.example.com without https://."""
     url = text.split(";")[0].strip()
+    if re.match(r"(https?://)?(www\.)?google\.[a-z.]+/url\?", url, re.I):  # the real link is inside
+        links = parse_qs(urlsplit(url).query)
+        url = next((link for name in ("url", "q") for link in links.get(name, [])), "")
     if url and not re.match(r"https?://", url, re.I):
         url = "https://" + url.lstrip("/")
     try:
@@ -191,6 +194,12 @@ def fill_empty_cells(place, other):
             copied = True
     if copied and other["source"] not in place["source"]:
         place["source"] += " + " + other["source"]
+
+
+def is_branded(name, tags):
+    """The map knows the brand. It must be in the name, because a pub can also show the brand of its beer."""
+    brand, name = tags.get("brand", "").casefold(), name.casefold()
+    return "brand:wikidata" in tags and (not brand or brand in name or name in brand)
 
 
 def parse_place(element, city, country):
@@ -220,5 +229,6 @@ def parse_place(element, city, country):
         "latitude": where["lat"],
         "longitude": where["lon"],
         "map_link": f"https://www.openstreetmap.org/{element['type']}/{element['id']}",
+        "chain": is_branded(name, tags),
         "source": "OpenStreetMap contributors, ODbL",
     }

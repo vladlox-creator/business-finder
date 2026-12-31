@@ -34,6 +34,17 @@ def test_a_place_on_the_map_becomes_a_row():
     assert row["map_link"] == "https://www.openstreetmap.org/node/7"
 
 
+@pytest.mark.parametrize("name, tags, chain", [
+    ("Costa", {"brand": "Costa Coffee", "brand:wikidata": "Q608845"}, True),
+    ("Starbucks", {"brand:wikidata": "Q37158"}, True),
+    ("The Crown", {"brand": "Greene King", "brand:wikidata": "Q5564162"}, False),
+    ("Kim's Cafe", {"brand": "Kim's Cafe"}, False),
+    ("Kim's Cafe", {}, False),
+])
+def test_chains_on_the_map(name, tags, chain):
+    assert parse_place({**NODE, "tags": {"name": name, **tags}}, "Leeds", "gb")["chain"] is chain
+
+
 def test_the_number_comes_first_in_british_addresses():
     assert parse_place(NODE, "Leeds", "gb")["address"] == "34a Parkweg"
 
@@ -72,6 +83,10 @@ def test_phones(text, result):
     ("example.com/berlin", "https://example.com/berlin"),
     ("http://example.com", "http://example.com"),
     ("https://a.example; https://b.example", "https://a.example"),
+    ("https://www.google.com/url?sa=t&url=https%3A%2F%2Fwww.a.example%2F&usg=x", "https://www.a.example/"),
+    ("google.co.uk/url?q=http://a.example/menu", "http://a.example/menu"),
+    ("https://www.google.com/url?sa=t", ""),
+    ("https://a.example/url?q=1", "https://a.example/url?q=1"),
     ("none", ""),
     ("javascript:alert(1)", ""),
     ("https://[broken", ""),

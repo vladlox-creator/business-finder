@@ -16,7 +16,7 @@
       <ul class="proof">
         {% for problem, sentence in problems %}<li class="{{ reason[0] }}"><b>{{ problem | capitalize }}</b><span>{{ sentence }}</span></li>
         {% else %}<li class="{{ reason[0] }}"><b>{{ reason[1] }}</b><span>
-          {%- if place.website_check == "fine" %}The checks found no problem. They say nothing about how the website looks.
+          {%- if place.website_check == "no problem found" %}The app looked for a version for phones, a secure connection, a way to write or call, the copyright year, a title and a description. It did not look at the speed, the design or the pictures.
           {%- elif place.website_check == "no website known" %}The map has no link. The business can still have a website, so look for it first.
           {%- elif place.website_check == "gone" %}The address{% if place.website %} {{ place.website }}{% endif %} does not exist any more. The business can be closed too, so check that first.
           {%- else %}{{ reason[2] }}{% endif %}</span></li>{% endfor %}

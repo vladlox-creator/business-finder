@@ -84,7 +84,7 @@ def test_the_list_says_why_and_how(tmp_path, client, place):
     db = open_app_db(tmp_path / "app.db")
     city = {"name": "Berlin", "country_name": "Germany", "full_name": "Berlin, Germany"}
     number = save_search(db, city, "dentist", [
-        place(id="node/2", name="Fine"),
+        place(id="node/2", name="Good"),
         place(id="node/3", name="Small", website_check="small fixes", website_points=8,
               website_problems="no useful title"),
         place(id="node/4", name="Bad", website_check="needs work", website_points=55, phone="030 1234567, 0800 SMILE",
@@ -94,8 +94,12 @@ def test_the_list_says_why_and_how(tmp_path, client, place):
     db.close()
     page = client.get(f"/search/{number}").text
     places = json.loads(re.search(r'id="data">(.*?)</script>', page, re.S)[1])
-    assert [place["name"] for place in places] == ["Bad", "Small", "Fine"]
-    assert [place["worth"] for place in places] == [True, True, False]
+    assert [place["name"] for place in places] == ["Bad", "Small", "Good"]
+    assert [place["group"] for place in places] == ["ready", "skipped", "skipped"]
+    assert 'data-name="ready to contact"><b>1<' in client.get("/").text
+    post(client, "/business/node/4", status="do not contact")
+    assert '"group": "ready"' not in client.get(f"/search/{number}").text
+    assert 'data-name="ready to contact"><b>0<' in client.get("/").text
     assert places[0]["reason"] == "No version for phones" and places[0]["detail"] == "No secure connection"
     assert places[0]["phone"] == "030 1234567" and places[0]["call"] == "tel:0301234567" and places[0]["write"] == ""
     page = client.get("/business/node/4").text

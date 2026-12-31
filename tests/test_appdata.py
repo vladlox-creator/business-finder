@@ -1,3 +1,4 @@
+from contextlib import closing
 from datetime import date
 
 import pytest
@@ -7,7 +8,6 @@ from appdata import (
     all_projects,
     all_searches,
     change_project,
-    count_checks,
     get_place,
     get_search,
     group_of,
@@ -104,7 +104,12 @@ def test_a_project_needs_a_title_and_a_real_link(db, title, link):
         add_project(db, title, link)
 
 
-def test_count_checks(db, place):
-    number = save_search(db, BERLIN, "dentist", [
-        place(id="a"), place(id="b"), place(id="c", website_check="gone")], finished=True)
-    assert count_checks(db) == {number: {"fine": 2, "gone": 1}}
+def test_an_older_file_gets_the_new_words(tmp_path, place):
+    with closing(open_app_db(tmp_path / "old.db")) as db:
+        save_search(db, BERLIN, "dentist", [
+            place(id="a", website_check="fine"), place(id="b", website_check="gone")], finished=True)
+        save_to_list(db, place(id="a", website_check="fine"), "new")
+        db.execute("PRAGMA user_version = 0")
+    with closing(open_app_db(tmp_path / "old.db")) as db:
+        assert [get_place(db, name)["website_check"] for name in "ab"] == ["no problem found", "gone"]
+        assert my_list(db)[0]["website_check"] == "no problem found"

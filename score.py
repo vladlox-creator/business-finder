@@ -23,6 +23,8 @@ SENTENCES = {
     "no description for search engines": "The website gives Google no text to show under its title.",
 }
 OLD = 4  # years
+FORM_WORD = re.compile(r"(?<![a-z])forms?(?![a-z])|hsforms|jotform|typeform")
+SCRIPT_ROOTS = ["root", "app", "__next", "__nuxt", "___gatsby", "SITE_CONTAINER"]  # a script writes the page in here
 YEAR = r"((?:19|20)\d\d)"
 # "© 2019", "© Smile Dental 2015-2019", "2019 ©". The dash is kept, see copyright_year
 COPYRIGHT = re.compile(rf"(?:©|\(c\)|copyright)\D{{0,60}}{YEAR}(?!\d)(\s*[-–—]\s*{YEAR}?)?|{YEAR}\s*©", re.I)
@@ -75,6 +77,19 @@ def has_form(soup):
     return any(word in link.lower() for link in links if "facebook." not in link for word in BOOKING_LINKS)
 
 
+def may_have_form(soup):
+    """Many website builders add the form with a script. Then the page has no fields yet, only a place for them."""
+    if soup.find(id=SCRIPT_ROOTS):
+        return True
+    for tag in soup.find_all(True):
+        if tag.name in ("html", "body") or tag.name == "form" or tag.find_parent("form"):
+            continue  # a real form was already read, and the class of the whole page only names its style
+        names = [*tag.get("class", []), *(tag.get(name, "") for name in ("id", "src", "data-definition-name"))]
+        if FORM_WORD.search(" ".join(names).lower()):
+            return True
+    return False
+
+
 def find_problems(soup, text, address, this_year):
     """Return what is wrong with a page, the most important first. If you can call or write needs more pages."""
     year = copyright_year(text, this_year)
@@ -104,25 +119,35 @@ NOT_READ = {  # why a website was not read -> what the list says
     "website not visited": "not checked",
 }
 # Everything that the list can say about a website, the most useful for you first
-CHECKS = ("gone", "needs work", "only social media", "small fixes", "no website known", "could not check",
-          "not checked", "fine")
-WORTH_A_LOOK = CHECKS[:4]
+CHECKS = ("needs work", "gone", "only social media", "no website known", "small fixes", "could not check",
+          "not checked", "no problem found")
+REASONS = CHECKS[:4]  # good reasons to contact a business
 NEEDS_WORK = 20  # points: one big problem is enough
 
 
 def explain(place):
     """Return why to contact a business: the colour, the reason in a few words, and what else there is to say."""
     check = place["website_check"]
+    if place.get("chain"):
+        return "", explain({**place, "chain": False})[1], "Part of a chain"
     first, *others = place["website_problems"].split("; ")
     if first:
         return "bad" if check == "needs work" else "", first.capitalize(), ", ".join(others).capitalize()
+    failed = place.get("website_note") or place["note"] or place["remarks"]
     return {
-        "gone": ("warn", "Website is gone", "The address does not exist. Check if the business is still open"),
+        "gone": ("warn", "Website is gone", "The address does not exist. Check if it is open, or has a new one"),
         "only social media": ("warn", "Only social media", "The map has no website of its own"),
         "no website known": ("", "No website on the map", "It can still have one. Look first"),
         "not checked": ("", "Not checked yet", ""),
-        "fine": ("", "Website fine", "The checks found no problem"),
-    }.get(check, ("", "Could not check the website", (place["note"] or place["remarks"]).capitalize()))
+        "no problem found": ("", "No problem found", "The app does not look at speed or design"),
+    }.get(check, ("", "Could not check the website", failed.capitalize()))
+
+
+def lead(place):
+    """Return the group of a business: can you contact it, and is there a reason to?"""
+    if place["website_check"] not in REASONS or place.get("chain"):
+        return "skipped"  # a branch of a chain does not buy a website
+    return "ready" if place["phone"] or place["email"] else "no contact"
 
 
 def order(place):
@@ -132,11 +157,11 @@ def order(place):
 
 def rate(result):
     """Return one word for the website of a business, with its points and problems."""
-    problems = result.get("problems")
-    if problems is None or "the website may belong to another business" in result["remarks"]:
+    problems, stranger = result.get("problems"), "the website may belong to another business"
+    if problems is None or stranger in result["remarks"]:
         return {"website_check": NOT_READ.get(result["note"], "could not check"), "website_points": "",
-                "website_problems": ""}
+                "website_problems": "", "website_note": stranger if stranger in result["remarks"] else result["note"]}
     total = points(problems)
-    check = "needs work" if total >= NEEDS_WORK else "small fixes" if total else "fine"
+    check = "needs work" if total >= NEEDS_WORK else "small fixes" if total else "no problem found"
     return {"website_check": check, "website_points": total,
-            "website_problems": "; ".join(problems)}
+            "website_problems": "; ".join(problems), "website_note": ""}
