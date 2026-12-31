@@ -191,6 +191,22 @@ def test_one_business(client, number):
     assert "Call Kim" not in client.get("/business/node/1").text
 
 
+def test_the_proof_is_one_click_away(client, tmp_path, place):
+    rows = [place(id="node/1", website_check="broken", website_note="x", checked_on="2026-12-31"),
+            place(id="node/2", website_check="gone", website_note="x", checked_on="2026-12-31"),
+            place(id="node/3", website="", website_check="no website known"),
+            place(id="node/4", website="javascript:alert(1)", website_check="broken", website_note="x")]
+    with closing(open_app_db(tmp_path / "app.db")) as db:
+        number = save_search(db, BERLIN, "dentist", rows, finished=True)
+    page = client.get(f"/search/{number}").text
+    shown = json.loads(re.search(r'id="data">(.*?)</script>', page, re.S)[1])
+    links = {row["id"]: [text for text, _ in row["links"]] for row in shown}
+    assert links == {"node/1": ["Open the website", "Search the web"], "node/2": ["Search the web"],
+                     "node/3": ["Search the web"], "node/4": ["Search the web"]}
+    pages = [client.get(f"/business/node/{row}").text for row in (1, 2, 3)]
+    assert ["Copy the facts" in page and "Checked on 31 December" in page for page in pages] == [True, True, False]
+
+
 def test_a_website_that_you_found(client, tmp_path, place, monkeypatch):
     checked = []
 
@@ -256,6 +272,20 @@ def test_a_wrong_website_can_be_taken_back(client, tmp_path, place, monkeypatch)
     assert 'href="https://smile.example"' in page and "wrong" not in page
     with closing(open_app_db(tmp_path / "app.db")) as db:
         assert own_websites(db) == {}
+
+
+@pytest.mark.parametrize("found, asks", [
+    ({"phone_status": "confirmed on the website"}, False),
+    ({"phone_status": "from the map only", "address_status": "different on the website"}, True),
+    ({"phone": "", "phone_status": "", "address": "Side Street 9", "address_status": "from the website"}, False),
+    ({"read": False, "note": "the website did not answer"}, False)])
+def test_a_website_of_somebody_else(client, tmp_path, place, monkeypatch, found, asks):
+    monkeypatch.setattr("finder.visit_all", lambda websites: ((website, [result(**found)]) for website in websites))
+    with closing(open_app_db(tmp_path / "app.db")) as db:
+        save_search(db, BERLIN, "dentist", [{**place(), "other_names": []}], finished=True)
+    answer = post(client, "/business/node/1/website", website="other.example")
+    assert ("Is it the right one?" in client.get(answer.headers["Location"]).text) is asks
+    assert "Is it the right one?" not in client.get("/business/node/1").text  # after "Keep"
 
 
 def test_after_a_contact_there_is_a_next_date(tmp_path, number):

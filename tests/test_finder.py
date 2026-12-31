@@ -63,7 +63,7 @@ def test_every_detail_gets_a_status(place, monkeypatch):
     assert places[3]["phone_status"] == "not checked"
     assert [row["note"] for row in places] == ["", "", "", "no website known"]
     assert [row["remarks"] for row in places] == ["", "", "possibly closed", "also called Dr. Schmidt"]
-    assert [bool(row["checked_on"]) for row in places] == [True, True, False, False]
+    assert [bool(row["checked_on"]) for row in places] == [True, True, True, False]
     assert [row["website_check"] for row in places] == [
         "no problem found", "no problem found", "gone", "no website known"]
     assert visited == ["https://smile.example", "https://b.example"]  # each website once
@@ -216,11 +216,13 @@ def run(monkeypatch, *words):
 
 
 def test_the_report_says_why_to_contact_a_business(place, tmp_path):
-    rows = [place(name="Fine"), place(name="Gone", website_check="gone")]
+    rows = [place(name="Fine", email="info@a.example?bcc=me"), place(name="Gone", website_check="gone")]
     save_html(rows, summarize("Dentists in Berlin", rows), tmp_path / "a.html")
     text = re.search(r'id="data">(.*?)</script>', (tmp_path / "a.html").read_text(encoding="utf-8"), re.S)[1]
     assert [(row["group"], row["reason"][1]) for row in json.loads(text)["places"]] == [
         ("skipped", "No problem found"), ("ready", "Website is gone")]
+    fine = json.loads(text)["places"][0]
+    assert (fine["calls"], fine["write"]) == ([["+49 30 123456", "tel:+4930123456"]], "")
     assert [row["name"] for row in sorted(rows, key=by_group)] == ["Gone", "Fine"]
 
 
@@ -311,3 +313,7 @@ def test_with_email(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(finder, "find_places", lambda area, tags: elements)
     run(monkeypatch, "Berlin", "dentist", "--no-websites", "--with-email")
     assert "Saved 1 businesses" in capsys.readouterr().out
+    run(monkeypatch, "Berlin", "dentist", "--no-websites", "--limit", "1")
+    run(monkeypatch, "Berlin", "dentist", "--no-websites")
+    assert sorted(file.name for file in tmp_path.glob("results/*.csv")) == [
+        "berlin-dentist-first-1.csv", "berlin-dentist-with-email.csv", "berlin-dentist.csv"]

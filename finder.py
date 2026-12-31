@@ -18,7 +18,7 @@ from check import CONFIRMED, NOT_CHECKED, simple_street, simplify
 from emails import main_domain, map_email, website_of
 from export import save_csv, save_excel, save_html
 from places import KINDS, border, fill_empty_cells, find_cities, find_places, is_clear, meters, parse_place, title_of
-from score import by_group, rate
+from score import OPENED, by_group, rate
 from storage import check_name, known_check, open_db, remember, save
 from websites import SOCIAL, visit_all
 from words import BUSINESS_PARTS, BUSINESS_WORDS, is_directory
@@ -146,7 +146,7 @@ def check_websites(db, places, visit_websites=True, progress=show_progress):
             place[f"{field}_status"] = NOT_CHECKED if place[field] else ""
         place.update(result)
         place.update(rate(result))
-        place["checked_on"] = when[:10] if result["read"] else ""
+        place["checked_on"] = when[:10] if result["read"] or place["website_check"] in OPENED else ""
         place["note"] = "" if place["email"] else result["note"]
         names = [f"also called {', '.join(place['other_names'])}"] if place["other_names"] else []
         place["remarks"] = "; ".join(names + place["remarks"])
@@ -319,7 +319,8 @@ def main():
             sys.exit("None of these businesses has an email")
     places.sort(key=by_group)
     summary = summarize(title_of(args.kind, city), places)
-    save_files(places, summary, f"{simplify(city['name'])}-{args.kind}")
+    name = f"{simplify(city['name'])}-{args.kind}"  # a part of the list never replaces the file with all of it
+    save_files(places, summary, name + "-with-email" * args.with_email + (f"-first-{args.limit}" if args.limit else ""))
     print(report(summary))
 
 

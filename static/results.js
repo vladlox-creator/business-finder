@@ -65,9 +65,9 @@ function addPlace(place) {
   add(who, "span", [place.address, place.postcode].filter(Boolean).join(", "), "muted");
   const why = add(row, "td", undefined, place.tone);
   add(why, "b", place.reason);
-  add(why, "span", place.detail, "muted").after(" ");
-  if (place.link) {
-    const [text, address] = place.link;
+  add(why, "span", place.detail, "muted");
+  for (const [text, address] of place.links) {
+    why.append(" ");
     Object.assign(add(why, "a", text), { href: address, target: "_blank", rel: "noopener noreferrer" })
       .setAttribute("aria-label", `${text}: ${place.name}`);
   }
@@ -209,7 +209,7 @@ $("export")?.form.addEventListener("submit", async event => {
 // While a search is running, show its newest results, but never while you are busy with the page
 if ("running" in document.body.querySelector("#places").dataset) {
   setInterval(() => {
-    const busy = document.activeElement.matches("input, select") || !$("map").hidden || limit > PAGE;
+    const busy = document.activeElement.matches("input[type=search], select") || !$("map").hidden || limit > PAGE;
     if (!busy && !document.hidden) location.reload();
   }, 15000);
 }

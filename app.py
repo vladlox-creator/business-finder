@@ -37,13 +37,13 @@ from appdata import (
     save_website,
 )
 from background import Background
-from check import simplify
+from check import CONFIRMED, DIFFERENT, MAP_ONLY, simplify
 from export import save_excel
 from finder import summarize
 from jobs import find_jobs, jobs_file
 from links import call_links, search_link, write_link
 from places import KINDS, clean_website
-from score import LEADS, LOOK_FIRST, SENTENCES, explain, lead, order
+from score import LEADS, LOOK_FIRST, OPENED, SENTENCES, explain, lead, order
 
 # What the list shows of every business
 SHOWN = ("id", "name", "address", "postcode", "phone", "email", "latitude", "longitude", "website_check")
@@ -59,6 +59,12 @@ ERRORS = {
 POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; font-src 'self'; "
           "form-action 'self'; img-src 'self' data: https://tile.openstreetmap.org; base-uri 'none'; "
           "frame-ancestors 'none'")
+
+
+def fits(place):
+    """A website that shows the phone, address or email of the business. If we don't know them, nobody can say."""
+    details = [place[f"{field}_status"] for field in ("phone", "address", "email") if place[field]]
+    return not place["read"] or CONFIRMED in details or not {DIFFERENT, MAP_ONLY} & set(details)
 
 
 def protect():
@@ -145,14 +151,15 @@ def create_app(folder=".", demo=False, today=date.today):
     def find_search(number):
         return get_search(db(), number) or abort(404)
 
-    def row_link(place):
-        """Return the text and the address of the most useful link for a business in the list."""
-        text, link = "Open the website", place["website"] if place["website_check"] != "gone" else ""
+    def row_links(place):
+        """Return the text and the address of the useful links for a business in the list."""
         if place.get("namesake"):
-            text, link = "Open it", place["namesake"]
-        elif place["website_check"] in LOOK_FIRST and not demo:
-            text, link = "Search the web", search_link(place)
-        return (text, link) if link.lower().startswith(("http://", "https://")) else None
+            links = [("Open it", place["namesake"])]
+        else:
+            links = [("Open the website", place["website"])] if place["website_check"] != "gone" else []
+            if place["website_check"] in LOOK_FIRST and not demo:
+                links.append(("Search the web", search_link(place)))
+        return [(text, link) for text, link in links if link.lower().startswith(("http://", "https://"))]
 
     @app.get("/search/<int:number>")
     def results_page(number):
@@ -166,7 +173,7 @@ def create_app(folder=".", demo=False, today=date.today):
             phone, call = next(iter(call_links(place["phone"])), ("", ""))
             places.append({**{key: place[key] for key in SHOWN}, "phone": phone, "call": call,
                            "write": write_link(place["email"]),
-                           "link": row_link(place),
+                           "links": row_links(place),
                            "tone": tone, "reason": reason, "detail": detail,
                            "group": "skipped" if is_refused(mine) else lead(place),
                            "status": mine["status"] if mine else ""})
@@ -213,7 +220,9 @@ def create_app(folder=".", demo=False, today=date.today):
         problems = [(problem, SENTENCES[problem]) for problem in place["website_problems"].split("; ") if problem]
         return render_template("business.html", place=place, mine=mine, problems=problems,
                                reason=explain(place), saved="saved" in request.args,
-                               look_first=place["website_check"] in LOOK_FIRST)
+                               unsure="unsure" in request.args,
+                               look_first=place["website_check"] in LOOK_FIRST,
+                               facts=problems or place["website_check"] in OPENED)
 
     @app.post("/business/<path:place_id>")
     def save_business(place_id):
@@ -261,7 +270,7 @@ def create_app(folder=".", demo=False, today=date.today):
         save_website(db(), place)
         if mine:
             save_to_list(db(), {**place, "id": mine["id"]}, mine["status"], mine["note_of_mine"], mine["next_contact"])
-        return redirect(url_for("business_page", place_id=place_id))
+        return redirect(url_for("business_page", place_id=place_id, unsure=None if back or fits(place) else 1))
 
     @app.get("/my-list")
     def list_page():

@@ -138,6 +138,7 @@ CHECKS = ("broken", "no real website", "needs work", "gone", "only on another pl
           "small fixes", "could not check", "not checked", "no problem found")
 REASONS = CHECKS[:6]  # good reasons to contact a business
 LOOK_FIRST = tuple(check for check in REASONS if check != "needs work")  # there can be a better website somewhere
+OPENED = ("broken", "no real website", "gone")  # the app did not read the website, but it knows what a visitor sees
 NEEDS_WORK = 20  # points: one big problem is enough
 
 

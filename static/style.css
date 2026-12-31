@@ -117,6 +117,9 @@ td select, td input:not([type=checkbox]) { min-height: 36px; border-color: var(-
 .progress p { flex: 1 1 100%; font-weight: 650; }
 .progress progress { flex: 1; min-width: 160px; height: 10px; accent-color: var(--main); }
 
+#places td:nth-child(2) a { white-space: nowrap; }
+#places td:nth-child(2) a:not(:last-child) { margin-right: 4px; }
+
 /* One business */
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 64px; }
 .proof, .rows { margin: 0 0 12px; padding: 0; border-top: 1px solid var(--line); list-style: none; }

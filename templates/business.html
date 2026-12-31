@@ -22,12 +22,12 @@
           {%- elif place.website_check == "gone" %}The address{% if place.website %} {{ place.website }}{% endif %} does not exist any more. The business can be closed too, so check that first.
           {%- else %}{{ reason[2] }}{% endif %}</span></li>{% endfor %}
       </ul>
-      {% if place.checked_on %}<p class="muted">Checked on {{ place.checked_on | day }}</p>{% endif %}
+      {% if place.checked_on %}<p class="muted" id="checked">Checked on {{ place.checked_on | day }}</p>{% endif %}
       <p class="acts">
         {% if place.website_check != "gone" %}{{ link(place.website, "Open the website", "open") }}{% endif %}
         {% if place.namesake %}{{ link(place.namesake, "Open that website", "open") }}{% endif %}
         {% if look_first and not demo %}{{ link(place | look, "Search the web", "search") }}{% endif %}
-        {% if problems %}<button id="copy" class="button" type="button">Copy the facts</button>{% endif %}
+        {% if facts %}<button id="copy" class="button" type="button" data-website="{{ place.website }}">Copy the facts</button>{% endif %}
       </p>
       {% if not demo %}
       <details class="paste"{% if look_first %} open{% endif %}><summary>Did you find another website?</summary>
@@ -35,11 +35,15 @@
           <label class="hidden" for="website">Address of the website</label><input id="website" name="website" required maxlength="2000" placeholder="www.example.com" autocomplete="off" inputmode="url">
           <button class="button">Check it</button>
         </form>
+        <p id="wait" class="muted" role="status"></p>
       </details>
       {% if "map_website" in place %}
       <form class="acts" action="{{ url_for('change_website', place_id=place.id) }}" method="post">
-        <p class="muted">You chose this website yourself. The map has {{ place.map_website or "no website" }}.</p>
-        <button class="button" name="map" value="on">{{ "Use the website from the map" if place.map_website else "Remove this website" }}</button>
+        {% if unsure %}<p role="status">This website does not show the phone, address or email of {{ place.name }}. Is it the right one?</p>
+        <a class="button" href="{{ url_for('business_page', place_id=place.id) }}">Keep</a>
+        <button class="button" name="map" value="on">Undo</button>
+        {% else %}<p class="muted">You chose this website yourself. The map has {{ place.map_website or "no website" }}.</p>
+        <button class="button" name="map" value="on">{{ "Use the website from the map" if place.map_website else "Remove this website" }}</button>{% endif %}
       </form>
       {% endif %}
       {% endif %}

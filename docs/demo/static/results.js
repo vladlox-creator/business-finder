@@ -65,9 +65,9 @@ function addPlace(place) {
   add(who, "span", [place.address, place.postcode].filter(Boolean).join(", "), "muted");
   const why = add(row, "td", undefined, place.tone);
   add(why, "b", place.reason);
-  add(why, "span", place.detail, "muted").after(" ");
-  if (place.link) {
-    const [text, address] = place.link;
+  add(why, "span", place.detail, "muted");
+  for (const [text, address] of place.links) {
+    why.append(" ");
     Object.assign(add(why, "a", text), { href: address, target: "_blank", rel: "noopener noreferrer" })
       .setAttribute("aria-label", `${text}: ${place.name}`);
   }
@@ -92,7 +92,7 @@ function showRows() {
 
 // What the reasons are, in the order of the list
 const REASONS = {
-  broken: "broken", "needs work": "with a problem", gone: "gone",
+  broken: "broken", "no real website": "with only a placeholder", "needs work": "with a problem", gone: "gone",
   "only on another platform": "only on another platform", "no website known": "without a website on the map",
 };
 
@@ -184,7 +184,6 @@ $("more").addEventListener("click", () => { limit += PAGE; showRows(); });
 document.addEventListener("saved", event => {
   places.find(place => place.id === event.target.dataset.place).status = event.target.value;
 });
-// The page of a business uses this to go to the previous and the next one
 // The export of a big list takes many seconds, so the button says that it is working
 $("export")?.form.addEventListener("submit", async event => {
   event.preventDefault();
@@ -196,7 +195,8 @@ $("export")?.form.addEventListener("submit", async event => {
     if (!answer.ok) throw new Error();
     const link = document.createElement("a");
     link.href = URL.createObjectURL(await answer.blob());
-    link.download = answer.headers.get("Content-Disposition").split("filename=")[1].replaceAll('"', "");
+    const header = answer.headers.get("Content-Disposition"), any = header.match(/filename\*=UTF-8''([^;]+)/i);
+    link.download = any ? decodeURIComponent(any[1]) : header.match(/filename="?([^";]+)/)[1]; // * is for all letters
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     text.textContent = before;
@@ -209,7 +209,7 @@ $("export")?.form.addEventListener("submit", async event => {
 // While a search is running, show its newest results, but never while you are busy with the page
 if ("running" in document.body.querySelector("#places").dataset) {
   setInterval(() => {
-    const busy = document.activeElement.matches("input, select") || !$("map").hidden || limit > PAGE;
+    const busy = document.activeElement.matches("input[type=search], select") || !$("map").hidden || limit > PAGE;
     if (!busy && !document.hidden) location.reload();
   }, 15000);
 }
@@ -217,6 +217,7 @@ if ("running" in document.body.querySelector("#places").dataset) {
 $("places").addEventListener("click", event => {
   if (!event.target.closest("a.name")) return;
   try {
+    // The page of a business uses this to go to the previous and the next one
     sessionStorage.setItem("list", JSON.stringify({ title: document.title, back: location.pathname + location.search, ids: found.map(place => place.id) }));
   } catch { /* too long for this browser: then there is no previous and next */ }
 });
