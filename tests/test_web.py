@@ -75,6 +75,23 @@ def test_a_page_that_only_forwards(internet):
         web.get_page("https://b.example/")
 
 
+def test_a_forward_to_a_wrong_name_is_not_a_missing_website(internet, monkeypatch):
+    pages, _ = internet
+    known = socket.getaddrinfo
+
+    def getaddrinfo(host, port):
+        if host.endswith("robots.txt") or host == "gone.example":
+            raise socket.gaierror
+        return known(host, port)
+    monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+    monkeypatch.setattr(web.time, "sleep", lambda seconds: None)
+    pages["https://a.example/robots.txt"] = answer(301, location="https://www.a.examplerobots.txt")
+    with pytest.raises(web.requests.ConnectionError):
+        web.get_page("https://a.example/")
+    with pytest.raises(socket.gaierror):
+        web.get_page("https://gone.example/")
+
+
 def test_a_redirect_loop_ends(internet):
     pages, _ = internet
     pages["https://a.example/"] = answer(302, location="/")
