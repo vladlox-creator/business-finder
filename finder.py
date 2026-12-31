@@ -18,7 +18,7 @@ from check import CONFIRMED, NOT_CHECKED, simple_street, simplify
 from emails import map_email, website_of
 from export import save_csv, save_excel, save_html
 from places import KINDS, border, fill_empty_cells, find_cities, find_places, is_clear, meters, parse_place, title_of
-from score import rate
+from score import by_group, rate
 from storage import check_name, known_check, open_db, remember, save
 from websites import SOCIAL, visit_all
 from words import BUSINESS_PARTS, BUSINESS_WORDS, is_directory
@@ -284,6 +284,7 @@ def main():
         places = [business for business in places if business["email"]]
         if not places:
             sys.exit("None of these businesses has an email")
+    places.sort(key=by_group)
     summary = summarize(title_of(args.kind, city), places)
     save_files(places, summary, f"{simplify(city['name'])}-{args.kind}")
     print(report(summary))

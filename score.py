@@ -163,6 +163,11 @@ def order(place):
     return CHECKS.index(place["website_check"]), -(place["website_points"] or 0), place["name"].casefold()
 
 
+def by_group(place):
+    """Sort with this: first the businesses that are ready to contact, then the others."""
+    return LEADS.index(lead(place)), order(place)
+
+
 def rate(result):
     """Return one word for the website of a business, with its points and problems."""
     problems, stranger = result.get("problems"), "the website may belong to another business"

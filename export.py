@@ -9,6 +9,8 @@ from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Font
 
+from score import explain, lead
+
 FIELDS = ["name", "address", "postcode", "city", "phone", "email", "website", "opening_hours",
           "address_status", "phone_status", "email_status", "checked_on", "remarks", "note",
           "website_check", "website_points", "website_problems", "latitude", "longitude", "map_link", "source"]
@@ -87,7 +89,8 @@ def save_html(places, summary, path):
     """One file that works without the internet. The page builds itself from the data inside."""
     shown = ["name", "address", "postcode", "city", "phone", "email", "website", "map_link",
              "address_status", "phone_status", "email_status", "remarks"]
-    data = {"summary": summary, "places": [{key: place[key] for key in shown} for place in places]}
+    data = {"summary": summary, "places": [
+        {**{key: place[key] for key in shown}, "group": lead(place), "reason": explain(place)} for place in places]}
     # "<" could end the script block early, so a name like "</script>" would break the page
     text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     font = base64.b64encode(FONT.read_bytes()).decode()
