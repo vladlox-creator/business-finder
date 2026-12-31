@@ -10,7 +10,7 @@ from export import csv_safe, save_csv, save_excel, save_html
 from finder import check_websites, drop_repeats, report, summarize
 from places import parse_place
 from score import by_group, lead
-from storage import known_check, open_db
+from storage import known_check, open_db, save
 
 
 def test_a_point_and_a_building_become_one_business(place):
@@ -287,6 +287,19 @@ def test_a_problem_with_overture_does_not_stop_the_search(monkeypatch, tmp_path,
     assert "Going on without Overture" in capsys.readouterr().out
     with pytest.raises(SystemExit):
         run(monkeypatch, "Berlin", "--tag", "shop=toys", "--overture")
+
+
+def test_an_old_answer_from_overture_is_asked_again(place, monkeypatch):
+    old = place(id="overture/1", name="New Smile", other_names=[])
+    del old["chain"]  # the first version did not save this
+    db = open_db(":memory:")
+    save(db, "overture area:1 dentist", [old])
+    monkeypatch.setattr(finder, "find_cities", lambda name: [BERLIN])
+    monkeypatch.setattr(finder, "find_places", lambda area, tags: [
+        {"type": "node", "id": 1, "lat": 52.5, "lon": 13.4, "tags": {"name": "A"}}])
+    monkeypatch.setattr("overture.find_more", lambda *args: [{**old, "chain": False}])
+    _, places = finder.find_businesses(db, "Berlin", "dentist", ["amenity=dentist"], with_overture=True)
+    assert [row["name"] for row in places] == ["A", "New Smile"]
 
 
 def test_with_email(monkeypatch, tmp_path, capsys):

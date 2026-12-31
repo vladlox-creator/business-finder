@@ -242,7 +242,8 @@ def add_overture(db, city, kind, places, only_fill, say=print):
     """
     say("Reading Overture Maps, this takes a minute or two the first time")
     try:
-        more = remember(db, f"overture {city['inside']} {kind}",
+        # With other details in overture.py, change the number: then old answers are not used any more
+        more = remember(db, f"overture 2 {city['inside']} {kind}",
                         lambda: overture.find_more(kind, border(city["inside"]), city["name"]), days=30)
     except (requests.RequestException, ValueError) as problem:
         say(f"Going on without Overture: {problem}")
