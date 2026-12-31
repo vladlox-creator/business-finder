@@ -102,6 +102,21 @@ def test_shows_phone(text, found):
     assert score.shows_phone(text) == found
 
 
+@pytest.mark.parametrize("html, found", [
+    ("<title>Success!</title>Your new web server is ready to use.", True),
+    ("<title>Default Web Site Page</title>" + "word " * 200, True),
+    ("<title>Sitio en construcción</title>Guías Foro Contacto", True),
+    ("<title>Smile</title><h1>Coming\n soon</h1>", True),
+    ('<title>smile.example</title><meta name="description" content="Links. Buy this domain.">', True),
+    ("<title>Smile</title>New menu coming soon! " + "word " * 40, False),
+    ("<title>Coming soon</title>" + "word " * 40, False),
+    ("<title>Smile</title>Coffee and cake", False),
+    ("", False)])
+def test_placeholder_pages(html, found):
+    page = BeautifulSoup(html, "html.parser")
+    assert score.is_placeholder(page, page.get_text(" ")) is found
+
+
 def rate(note="", problems=None, remarks=()):
     result = score.rate({"note": note, "remarks": list(remarks)} | ({} if problems is None else {"problems": problems}))
     return result["website_check"], result["website_points"]
@@ -114,6 +129,7 @@ def test_rate():
     assert rate("", []) == ("no problem found", 0)
     assert rate("the website no longer exists") == ("gone", "")
     assert rate(score.WARNING) == rate(score.NOT_FOUND) == ("broken", "")
+    assert rate(score.PLACEHOLDER) == ("no real website", "")
     assert rate("no website known") == ("no website known", "")
     assert rate("the website answered with error 403") == ("could not check", "")
     stranger = ["the website may belong to another business"]
@@ -123,6 +139,7 @@ def test_rate():
 @pytest.mark.parametrize("changes, group", [
     ({"website_check": "needs work"}, "ready"),
     ({"website_check": "broken"}, "ready"),
+    ({"website_check": "no real website"}, "ready"),
     ({"website_check": "gone", "phone": "", "email": "info@a.example"}, "ready"),
     ({"website_check": "only on another platform", "phone": ""}, "no contact"),
     ({"website_check": "no website known"}, "ready"),

@@ -61,6 +61,20 @@ def test_the_rules_of_the_new_site_count_after_a_redirect(internet):
         web.get_page("https://a.example/")
 
 
+def test_a_page_that_only_forwards(internet):
+    pages, _ = internet
+    forward = '<META HTTP-EQUIV="refresh" CONTENT="0;URL=/start?a=1&amp;b=2">'
+    pages["https://a.example/"] = answer(text=forward)
+    pages["https://a.example/start?a=1&b=2"] = answer(text=forward.replace("/start", "/again"))
+    assert web.get_page("https://a.example/").url == "https://a.example/start?a=1&b=2", "only once"
+    for other in f"<noscript>{forward}</noscript>", forward.replace('"0;', '"300;'), forward + "word " * 1000:
+        pages["https://b.example/"] = answer(text=other)
+        assert web.get_page("https://b.example/").url == "https://b.example/"
+    pages["https://b.example/"] = answer(text=forward.replace("/start", "http://router.example/"))
+    with pytest.raises(PermissionError, match="not a public"):
+        web.get_page("https://b.example/")
+
+
 def test_a_redirect_loop_ends(internet):
     pages, _ = internet
     pages["https://a.example/"] = answer(302, location="/")

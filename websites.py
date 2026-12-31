@@ -11,10 +11,20 @@ from urllib.parse import unquote, urljoin, urlsplit
 import requests
 from bs4 import BeautifulSoup
 
-from check import CONFIRMED, DIFFERENT, MAP_ONLY, TAKEN, check_address, check_phone, phone_key, structured
+from check import CONFIRMED, DIFFERENT, MAP_ONLY, TAKEN, check_address, check_phone, phone_key, simplify, structured
 from emails import EMAIL, choose_email, is_named_after, main_domain, map_email
 from places import meters
-from score import NOT_FOUND, PROBLEMS, WARNING, find_problems, has_form, may_have_form, shows_phone
+from score import (
+    NOT_FOUND,
+    PLACEHOLDER,
+    PROBLEMS,
+    WARNING,
+    find_problems,
+    has_form,
+    is_placeholder,
+    may_have_form,
+    shows_phone,
+)
 from web import get_page
 from words import CONTACT_LINKS, is_directory
 
@@ -85,11 +95,18 @@ def read_page(page, address):
             links.append(contact)
     text = soup.get_text(" ")
     links.sort(key=lambda link: link[0])
-    return {"text": text, "form": form, "hidden_form": hidden_form,
+    return {"text": text, "placeholder": is_placeholder(soup, text), "form": form, "hidden_form": hidden_form,
             "problems": find_problems(soup, text, address, date.today().year),
             "emails": [email.lower() for part in [*found, text] for email in EMAIL.findall(part)],
             "phones": phones, "addresses": addresses, "others": others - {None},
             "links": list(dict.fromkeys(url for _, url in links))}
+
+
+def is_about(place, site, result, domains):
+    """The page shows the name or a detail of the business, or its address has the name: smile.example."""
+    return (CONFIRMED in (result["email_status"], result["phone_status"], result["address_status"])
+            or simplify(place["name"]) in simplify(site["text"])
+            or any(is_named_after(domain.split(".")[0] + "@", place) for domain in domains))
 
 
 def cannot_contact(site):
@@ -156,7 +173,7 @@ def is_finished(result):
 
 
 SOCIAL = "the link is a social network or a directory"
-
+OLD_LINK = "the link is old, and the home page does not show this business"
 
 BAD_CERTIFICATE = (10, 18, 62)  # OpenSSL's numbers for: too old, made by the website itself, for another name
 
@@ -186,21 +203,27 @@ def home_pages(website):
 
 
 def first_page(website):
-    """Return the page of the link. If it is an old link or a broken one, try every way to the home page.
+    """Return the page of the link and its address. For an old or broken link, try every way to the home page.
 
-    So a website is only called broken or gone if no way leads to it.
+    So a website is only called broken or gone if no way leads to it. The name in the link counts most: if it
+    has a proof, it does not matter that the name with or without www has no secure connection at all.
     """
-    broken = None
+    unclear = proof = unclear_too = gone = None
     for address in dict.fromkeys([website, *home_pages(website)]):
         try:
-            return get_page(address)
+            return get_page(address), address
         except socket.gaierror as problem:  # many websites exist only with or only without www
-            broken = broken or problem
+            gone = gone or problem
         except requests.RequestException as problem:
-            if not what_is_broken(problem):
+            if what_is_broken(problem):
+                proof = proof or problem
+            elif not isinstance(problem, requests.exceptions.SSLError):
                 raise
-            broken = problem if not broken or isinstance(broken, socket.gaierror) else broken
-    raise broken
+            elif urlsplit(address).hostname == urlsplit(website).hostname:
+                unclear = unclear or problem
+            else:
+                unclear_too = problem
+    raise unclear or proof or unclear_too or gone
 
 
 def visit(website, places, chain=False):
@@ -210,7 +233,7 @@ def visit(website, places, chain=False):
     if is_directory(urlsplit(website).hostname):
         return failed(SOCIAL)
     try:
-        first = first_page(website)
+        first, address = first_page(website)
         domains = {main_domain(urlsplit(url).hostname) for url in (website, first.url)}
         site = read_page(first.content, first.url)
     except PermissionError as problem:
@@ -224,6 +247,8 @@ def visit(website, places, chain=False):
     except Exception as problem:  # strange websites must not stop the others
         return failed(f"the page cannot be read: {problem}"[:120])
 
+    if site["placeholder"]:
+        return failed(PLACEHOLDER)
     results = [compare(place, site, domains, chain) for place in places]
     read = {page_name(first.url)}
     for link in site["links"][:CONTACT_PAGES]:
@@ -250,7 +275,10 @@ def visit(website, places, chain=False):
     if cannot_contact(site) and site["others"] <= read:  # a page that was not read can still have a phone number
         site["problems"].append("no way to write, call or book")
     problems = sorted(site["problems"], key=list(PROBLEMS).index)
-    return [{**result, "problems": problems} for result in results]
+    # An old link can lead to the home page of a menu service. Its problems say nothing about the business
+    old_link = page_name(address) != page_name(website)
+    return [failed(OLD_LINK)[0] if old_link and not is_about(place, site, result, domains)
+            else {**result, "problems": problems} for place, result in zip(places, results, strict=True)]
 
 
 def visit_all(websites):
