@@ -92,3 +92,7 @@ How much Overture Maps fills in, without adding a business:
 | Hotels in Graz | 84 | 2 | 3 | 20 seconds |
 | Cafes in Bristol | 447 | 54 | 93 | 17 seconds |
 | Hotels in Salzburg | 142 | 10 | 20 | 14 seconds |
+
+The map says "Stein" and Overture says "Hotel Stein". Since 31 December 2026 these become one business too, if they are next to each other and have no different phone or website. In 12 saved searches with 2,174 businesses, this found 77 more websites and 116 more phone numbers. I read two random samples of 40 joined pairs. One pair was wrong, a hotel and the restaurant in the same house, so now these two stay apart.
+
+I found this gap when I compared my hotels in Salzburg with the results of [WebsiteFinder](https://codeberg.org/hjacobs/osm-websitefinder) by Henning Jacobs.
