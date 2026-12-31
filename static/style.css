@@ -92,7 +92,7 @@ td .muted { display: block; font-size: 14px; }
 .list th:nth-child(2) { width: 33%; }
 .mine th:nth-child(2) { width: 14%; }
 .mine th:nth-child(3), .mine th:nth-child(5) { width: 18%; }
-td select, td input:not([type=checkbox]) { min-height: 36px !important; border-color: var(--edge); }
+td select, td input:not([type=checkbox]) { min-height: 36px; border-color: var(--edge); }
 .contact a, .contact > span { display: block; overflow: hidden; font-variant-numeric: tabular-nums; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 .contact a:hover { text-decoration: underline; }
 .contact a { line-height: 25px; }
@@ -201,7 +201,8 @@ details[open] { padding-bottom: 12px; }
   .contact > span { align-self: center; }
   .contact .icon, .contact .short { display: inline; }
   .contact .wide { display: none; }
-  td select { min-height: 44px; }
+  td select, td input:not([type=checkbox]) { min-height: 44px; }
+  td input { margin-top: 5px; }
   .searches td { display: inline; margin-right: 10px; }
   .searches td:first-child { display: block; }
   .searches td.num { padding: 0; font-size: 14px; color: var(--muted); }

@@ -92,7 +92,7 @@ function showRows() {
 
 // What the reasons are, in the order of the list
 const REASONS = {
-  broken: "with a broken website", "needs work": "with a website problem", gone: "with a website that is gone",
+  broken: "broken", "needs work": "with a problem", gone: "gone",
   "only on another platform": "only on another platform", "no website known": "without a website on the map",
 };
 
