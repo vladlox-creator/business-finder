@@ -11,7 +11,7 @@ from test_finder import BERLIN, result
 from werkzeug.test import Client
 
 from app import ERRORS, create_app, day, in_folder, when
-from appdata import open_app_db, own_websites, save_search
+from appdata import my_list, open_app_db, own_websites, save_search
 
 
 @pytest.fixture
@@ -205,6 +205,50 @@ def test_a_website_that_you_found(client, tmp_path, place, monkeypatch):
     assert "No website on the map" in client.get("/business/node/1").text
     client.application.extensions["background"].show(running=True)
     assert post(client, "/business/node/1/website", website="smile.example").status_code == 409
+
+
+def test_others_start_with_small_fixes_and_a_chain_is_your_decision(client, tmp_path, place):
+    rows = [place(id="node/1", name="Good"), place(id="node/2", name="Costa", website_check="gone", chain=True),
+            place(id="node/3", name="Refused", website_check="broken", website_note="x"),
+            place(id="node/4", name="Twin", website_check="no website known", namesake="https://twin.example"),
+            place(id="node/5", name="Slow", website_check="could not check"),
+            place(id="node/6", name="Arcotel", website_check="needs work", website_problems="no version for phones"),
+            place(id="node/7", name="Small", website_check="small fixes", website_problems="no useful title")]
+    with closing(open_app_db(tmp_path / "app.db")) as db:
+        number = save_search(db, BERLIN, "dentist", rows, finished=True)
+    post(client, "/business/node/3", status="do not contact")
+
+    def groups():
+        page = client.get(f"/search/{number}").text
+        shown = json.loads(re.search(r'id="data">(.*?)</script>', page, re.S)[1])
+        return [[place["name"] for place in shown if place["group"] == name] for name in ("ready", "skipped")]
+    assert groups() == [["Arcotel"], ["Small", "Slow", "Good", "Twin", "Costa", "Refused"]]
+    post(client, "/business/node/6/chain", chain="on")
+    post(client, "/business/node/2/chain")
+    assert groups() == [["Costa"], ["Small", "Slow", "Good", "Twin", "Arcotel", "Refused"]]
+    assert "Part of a chain" in client.get("/business/node/6").text
+
+
+def test_after_a_contact_there_is_a_next_date(tmp_path, number):
+    now = [date(2026, 12, 31)]
+    client = create_app(tmp_path, today=lambda: now[0]).test_client()
+
+    def saved_date():
+        with closing(open_app_db(tmp_path / "app.db")) as db:
+            return [row["next_contact"] for row in my_list(db)]
+    post(client, "/business/node/1", next_contact="2027-02-01")
+    assert saved_date() == []  # a date alone does not put a business on the list
+    post(client, "/business/node/1", status="contacted")
+    assert saved_date() == ["2027-01-07"]
+    post(client, "/business/node/1", next_contact="2027-02-01")
+    post(client, "/business/node/1", status="interested")
+    post(client, "/business/node/1", status="contacted")
+    assert saved_date() == ["2027-02-01"]  # your own date stays
+    now[0] = date(2027, 1, 31)
+    page = client.get("/my-list").text
+    assert page.index('data-group="to do"') < page.index("Tomorrow") < page.index('data-group="waiting"')
+    post(client, "/business/node/1", next_contact="")
+    assert saved_date() == [""]
 
 
 def test_my_list(client, number):

@@ -54,6 +54,8 @@ class Background:
 
     def stop(self):
         self.stopping.set()
+        if self.now()["running"]:
+            self.show(message="Stopping")
 
     def check_one(self, place, website):
         """Check a website that you found yourself. Return the business with its new details."""
@@ -74,6 +76,8 @@ class Background:
         except SearchError as problem:
             text = "There are several places with this name. Which one?" if problem.cities else str(problem)
             self.show(error=text, cities=list(problem.cities))
+        except Stopped:
+            self.show(message="Stopped")
         except Exception:
             logging.exception("The search failed")
             self.show(error="Something went wrong. The window where you started the app says more.")
@@ -81,8 +85,12 @@ class Background:
             self.show(running=False)
 
     def search(self, db, app_db, city_name, kind, with_overture, again):
-        city, places = find_businesses(db, city_name, kind, KINDS[kind], with_overture,
-                                       say=lambda text: self.show(message=text))
+        def say(text):
+            if self.stopping.is_set():
+                raise Stopped
+            self.show(message=text)
+
+        city, places = find_businesses(db, city_name, kind, KINDS[kind], with_overture, say)
         own = own_websites(app_db)
         for place in places:
             place["website"] = own.get(place["id"], place["website"])
@@ -98,9 +106,9 @@ class Background:
             return save_search(app_db, city, kind, ready, finished=False)
 
         def progress(number, total):
-            self.show(message="Checking websites", done=number, total=total)
             if self.stopping.is_set():
                 raise Stopped
+            self.show(message="Checking websites", done=number, total=total)
             if number and number % SAVE_EVERY == 0:
                 save_ready()
 

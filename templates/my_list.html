@@ -21,8 +21,8 @@
   <tr>
     <td><a class="name" href="{{ url_for('business_page', place_id=row.id) }}">{{ row.name }}</a><span class="muted">{{ row.kind | capitalize }}, {{ row.city }}</span></td>
     {% if name in ("won", "closed") %}<td></td>
-    {% elif row.next_contact %}<td class="{{ "bad" if row.next_contact < today else "warn" if row.next_contact == today }}"><b>{{ row.next_contact | when }}</b></td>
-    {% else %}<td class="muted">No date</td>{% endif %}
+    {% else %}<td class="{{ "bad" if row.next_contact < today else "warn" }}"><input type="date" name="next_contact" value="{{ row.next_contact }}" data-place="{{ row.id }}" data-name="{{ row.name }}" data-saved="{{ row.next_contact }}" aria-label="Next contact with {{ row.name }}"{% if demo %} disabled{% endif %}>
+      {%- if row.next_contact and row.next_contact <= tomorrow %}<b>{{ row.next_contact | when }}</b>{% endif %}</td>{% endif %}
     <td>{{ choose(row.id, row.name, row.status) }}</td>
     <td><span class="note">{{ row.note_of_mine }}</span></td>
     <td class="contact">{% if row.status != "do not contact" %}{{ contact(row) }}{% endif %}</td>

@@ -76,6 +76,7 @@ def test_only_one_search_at_a_time_and_stop(runner, monkeypatch, tmp_path):
     assert waiting.wait(10)
     assert not runner.start("Berlin", "vet")
     runner.stop()
+    assert runner.now()["message"] == "Stopping"
     go_on.set()
     state = finish(runner)
     assert "Stopped" in state["message"]
@@ -84,6 +85,18 @@ def test_only_one_search_at_a_time_and_stop(runner, monkeypatch, tmp_path):
     assert not search["finished"]
     assert "not checked" in [place["website_check"] for place in places_of(db, search)]  # the rest stays in the list
     db.close()
+
+
+def test_stop_while_the_map_is_read(runner, monkeypatch):
+    def find_cities(name):
+        runner.stop()
+        return [BERLIN]
+    monkeypatch.setattr(finder, "find_cities", find_cities)
+    runner.start("Berlin", "dentist")
+    state = finish(runner)
+    assert (state["message"], state["error"], state["search"]) == ("Stopped", "", None)
+    runner.stop()  # nothing is running
+    assert runner.now()["message"] == "Stopped"
 
 
 def test_problems_are_shown(runner, monkeypatch):

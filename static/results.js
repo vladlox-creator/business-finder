@@ -66,9 +66,10 @@ function addPlace(place) {
   const why = add(row, "td", undefined, place.tone);
   add(why, "b", place.reason);
   add(why, "span", place.detail, "muted").after(" ");
-  if (place.look && place.group !== "skipped") {
-    Object.assign(add(why, "a", "Search the web"), { href: place.look, target: "_blank", rel: "noopener noreferrer" })
-      .setAttribute("aria-label", `Search the web for ${place.name}`);
+  if (place.link) {
+    const [text, address] = place.link;
+    Object.assign(add(why, "a", text), { href: address, target: "_blank", rel: "noopener noreferrer" })
+      .setAttribute("aria-label", `${text}: ${place.name}`);
   }
   const contact = add(row, "td", undefined, "contact");
   if (place.status !== "do not contact") {
@@ -184,6 +185,35 @@ document.addEventListener("saved", event => {
   places.find(place => place.id === event.target.dataset.place).status = event.target.value;
 });
 // The page of a business uses this to go to the previous and the next one
+// The export of a big list takes many seconds, so the button says that it is working
+$("export")?.form.addEventListener("submit", async event => {
+  event.preventDefault();
+  const text = $("export").lastElementChild, before = text.textContent;
+  text.textContent = "Saving...";
+  $("export").disabled = true;
+  try {
+    const answer = await fetch(event.target.action, { method: "POST", body: new URLSearchParams(new FormData(event.target)) });
+    if (!answer.ok) throw new Error();
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(await answer.blob());
+    link.download = answer.headers.get("Content-Disposition").split("filename=")[1].replaceAll('"', "");
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    text.textContent = before;
+  } catch {
+    text.textContent = "Not saved. Try again";
+  }
+  $("export").disabled = false;
+});
+
+// While a search is running, show its newest results, but never while you are busy with the page
+if ("running" in document.body.querySelector("#places").dataset) {
+  setInterval(() => {
+    const busy = document.activeElement.matches("input, select") || !$("map").hidden || limit > PAGE;
+    if (!busy && !document.hidden) location.reload();
+  }, 15000);
+}
+
 $("places").addEventListener("click", event => {
   if (!event.target.closest("a.name")) return;
   try {

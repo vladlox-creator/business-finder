@@ -8,7 +8,7 @@ website and APP_FOLDER to the folder where the app lives, for example /finder.
 import io
 import os
 from contextlib import closing
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -32,6 +32,7 @@ from appdata import (
     my_list,
     open_app_db,
     places_of,
+    save_chain,
     save_to_list,
     save_website,
 )
@@ -143,6 +144,15 @@ def create_app(folder=".", demo=False, today=date.today):
     def find_search(number):
         return get_search(db(), number) or abort(404)
 
+    def row_link(place):
+        """Return the text and the address of the most useful link for a business in the list."""
+        text, link = "Open the website", place["website"] if place["website_check"] != "gone" else ""
+        if place.get("namesake"):
+            text, link = "Open it", place["namesake"]
+        elif place["website_check"] in LOOK_FIRST and not demo:
+            text, link = "Search the web", search_link(place)
+        return (text, link) if link.lower().startswith(("http://", "https://")) else None
+
     @app.get("/search/<int:number>")
     def results_page(number):
         search = find_search(number)
@@ -155,11 +165,11 @@ def create_app(folder=".", demo=False, today=date.today):
             phone, call = next(iter(call_links(place["phone"])), ("", ""))
             places.append({**{key: place[key] for key in SHOWN}, "phone": phone, "call": call,
                            "write": write_link(place["email"]),
-                           "look": search_link(place) if place["website_check"] in LOOK_FIRST and not demo else "",
+                           "link": row_link(place),
                            "tone": tone, "reason": reason, "detail": detail,
                            "group": "skipped" if is_refused(mine) else lead(place),
                            "status": mine["status"] if mine else ""})
-        places.sort(key=lambda place: LEADS.index(place["group"]))
+        places.sort(key=lambda place: (LEADS.index(place["group"]), is_refused(place)))
         return render_template("results.html", search=search, places=places, running=is_running(number),
                                with_overture=any(place["id"].startswith("overture/") for place in found))
 
@@ -207,9 +217,13 @@ def create_app(folder=".", demo=False, today=date.today):
     @app.post("/business/<path:place_id>")
     def save_business(place_id):
         place, mine = find_business(place_id)
-        # The list sends only the status. Then the notes and the date stay as they are
-        old = mine or {"next_contact": "", "note_of_mine": ""}
-        status, next_contact = request.form.get("status", ""), request.form.get("next_contact", old["next_contact"])
+        # The lists send only one detail. Then the others stay as they are
+        old = mine or {"status": "", "next_contact": "", "note_of_mine": ""}
+        status = request.form.get("status", old["status"])
+        next_contact = request.form.get("next_contact", old["next_contact"])
+        chosen = "next_contact" in request.form or next_contact > today().isoformat()
+        if status == "contacted" != old["status"] and not chosen:
+            next_contact = (today() + timedelta(days=7)).isoformat()  # so nobody is forgotten
         try:
             if next_contact:
                 date.fromisoformat(next_contact)
@@ -219,6 +233,12 @@ def create_app(folder=".", demo=False, today=date.today):
         except ValueError:
             abort(400)
         return redirect(url_for("business_page", place_id=place_id, saved=1))
+
+    @app.post("/business/<path:place_id>/chain")
+    def change_chain(place_id):
+        place, _ = find_business(place_id)
+        save_chain(db(), place, "chain" in request.form)
+        return redirect(url_for("business_page", place_id=place_id))
 
     @app.post("/business/<path:place_id>/website")
     def change_website(place_id):
@@ -241,7 +261,8 @@ def create_app(folder=".", demo=False, today=date.today):
         rows = my_list(db())
         groups = {name: [row for row in rows if group_of(row, today()) == name]
                   for name in ("to do", "waiting", "won", "closed")}
-        return render_template("my_list.html", groups=groups, total=len(rows), today=today().isoformat())
+        return render_template("my_list.html", groups=groups, total=len(rows), today=today().isoformat(),
+                               tomorrow=(today() + timedelta(days=1)).isoformat())
 
     @app.get("/work")
     def work_page():
