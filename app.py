@@ -242,15 +242,21 @@ def create_app(folder=".", demo=False, today=date.today):
 
     @app.post("/business/<path:place_id>/website")
     def change_website(place_id):
-        """Check the website that you found yourself."""
+        """Check the website that you found yourself, or go back to the one from the map."""
         place, mine = find_business(place_id)
+        back = "map" in request.form
         typed = request.form.get("website", "").strip()[:2000]
-        website = clean_website(typed)
-        if typed and not website:
+        website = place.get("map_website", "") if back else clean_website(typed)
+        if (back and "map_website" not in place) or not (back or website):
             abort(400)
         if background.now()["running"]:  # at its end, the search would write the old details again
             abort(409)
+        from_map = place.get("map_website", place["website"])
         place = background.check_one(place, website)
+        if back:
+            del place["map_website"]
+        else:
+            place["map_website"] = from_map
         save_website(db(), place)
         if mine:
             save_to_list(db(), {**place, "id": mine["id"]}, mine["status"], mine["note_of_mine"], mine["next_contact"])

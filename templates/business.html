@@ -32,10 +32,16 @@
       {% if not demo %}
       <details class="paste"{% if look_first %} open{% endif %}><summary>Did you find another website?</summary>
         <form action="{{ url_for('change_website', place_id=place.id) }}" method="post">
-          <label class="hidden" for="website">Address of the website</label><input id="website" name="website" maxlength="2000" placeholder="www.example.com" autocomplete="off" inputmode="url">
+          <label class="hidden" for="website">Address of the website</label><input id="website" name="website" required maxlength="2000" placeholder="www.example.com" autocomplete="off" inputmode="url">
           <button class="button">Check it</button>
         </form>
       </details>
+      {% if "map_website" in place %}
+      <form class="acts" action="{{ url_for('change_website', place_id=place.id) }}" method="post">
+        <p class="muted">You chose this website yourself. The map has {{ place.map_website or "no website" }}.</p>
+        <button class="button" name="map" value="on">{{ "Use the website from the map" if place.map_website else "Remove this website" }}</button>
+      </form>
+      {% endif %}
       {% endif %}
     </section>
     <section>

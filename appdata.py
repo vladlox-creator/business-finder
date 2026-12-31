@@ -107,10 +107,10 @@ def get_place(db, place_id):
 
 
 def save_website(db, place):
-    """Remember the website that you found yourself, also for the next search. An empty one is forgotten."""
+    """Remember the website that you found yourself, also for the next search, or forget it."""
     with db:
         db.execute("DELETE FROM own_websites WHERE id = ?", (place["id"],))
-        if place["website"]:
+        if "map_website" in place:
             db.execute("INSERT INTO own_websites VALUES (?, ?)", (place["id"], place["website"]))
         db.execute("UPDATE places SET data = ? WHERE id = ?", (json.dumps(place), place["id"]))
 

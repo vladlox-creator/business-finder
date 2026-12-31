@@ -54,12 +54,14 @@ def test_check_again_opens_every_website_again(runner, monkeypatch):
 
 def test_a_website_that_you_found_stays(runner, tmp_path):
     with closing(open_app_db(tmp_path / "app.db")) as db:
-        save_website(db, {"id": "node/1", "website": "https://found.example"})
+        save_website(db, {"id": "node/1", "website": "https://found.example", "map_website": ""})
     for again in False, True:
         assert runner.start("Berlin", "dentist", again=again)
         number = finish(runner)["search"]
         with closing(open_app_db(tmp_path / "app.db")) as db:
-            websites = [place["website"] for place in places_of(db, get_search(db, number))]
+            places = places_of(db, get_search(db, number))
+        websites = [place["website"] for place in places]
+        assert [place.get("map_website") for place in places] == [None, "https://1.example", None]
         assert websites == ["https://0.example", "https://found.example", "https://2.example"]
 
 

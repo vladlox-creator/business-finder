@@ -93,7 +93,8 @@ class Background:
         city, places = find_businesses(db, city_name, kind, KINDS[kind], with_overture, say)
         own = own_websites(app_db)
         for place in places:
-            place["website"] = own.get(place["id"], place["website"])
+            if place["id"] in own:
+                place["map_website"], place["website"] = place["website"], own[place["id"]]
         if again:
             for place in places:
                 for website in place["website"], website_of(place["map_email"]):
