@@ -17,6 +17,33 @@ Thank you for helping! Small changes are very welcome, and you don't need to ask
 4. If you changed a page of the app, run `python demo.py`
 5. Open a pull request and say in a few words what is better now
 
+## Where is what
+
+```
+city name -> its border (Nominatim) -> businesses inside it (Overpass, Overture) -> no repeats
+          -> compare with their websites -> Excel, CSV, web page
+```
+
+| File | What it does |
+|---|---|
+| `finder.py` | Starts everything, removes repeats, prints the report |
+| `places.py` | Asks OpenStreetMap. A new kind of business needs one line |
+| `overture.py` | Asks Overture Maps and joins both lists |
+| `websites.py` | Reads the websites and compares them with the map |
+| `emails.py` | Decides which email belongs to the business |
+| `words.py` | Lists of words, for example what a business email starts with. Add your language here |
+| `check.py` | Compares phones and addresses with the website |
+| `score.py` | Finds problems of a website, gives them points and explains them |
+| `links.py` | Makes safe links to call and to write |
+| `web.py` | Downloads pages politely and safely |
+| `app.py`, `templates`, `static` | The app in the browser |
+| `jobs.py` | Reads the open jobs of Job Scraper |
+| `demo.py` | Builds the public demo in `docs/demo`. Run it again after changing a page |
+| `background.py` | Runs a search for the app, one at a time |
+| `appdata.py` | Remembers the searches of the app in `app.db` |
+| `storage.py` | Remembers answers in `finder.db` |
+| `export.py`, `report_template.html` | Write the files |
+
 ## What I will not add
 
 - Google Maps, LinkedIn or directories as a source: their rules don't allow it

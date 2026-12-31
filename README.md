@@ -54,56 +54,26 @@ Tests need no internet: `pip install -r requirements-dev.txt`, then `python -m p
 
 ## How accurate is it?
 
-200 random rows from two places that were not used while building it: restaurants in Lyon and hairdressers in Melbourne, each opened in a real browser. [Here is how](docs/accuracy.md):
+I tested it with places that I had not used while building it, and opened the websites in a real browser:
 
 | | Result |
 |---|---|
 | Phones and addresses marked "confirmed" that are really on the website | 143 of 143 |
-| Emails that look like a person's or a web agency's | 0 of 46 |
-| Emails that the website shows too | 26 of 46, the others come from the map |
-| Business emails on the websites that it finds | 26 of 54 |
-| Websites that no longer exist | 10% from OpenStreetMap, 23% from Overture |
+| Websites called gone, broken or in need of work, and it was right | 29 of 31 |
+| Emails in the list that look like a person's | 0 of 46 |
+| Business emails on the websites that it finds | about half |
 
-It prefers a missing email to a wrong one. After this test I added more business words and better rules for addresses, so it now finds more. The marks were not checked in a browser again.
-
-## How it works
-
-```
-city name -> its border (Nominatim) -> businesses inside it (Overpass, Overture) -> no repeats
-          -> compare with their websites -> Excel, CSV, web page
-```
-
-| File | What it does |
-|---|---|
-| `finder.py` | Starts everything, removes repeats, prints the report |
-| `places.py` | Asks OpenStreetMap. A new kind of business needs one line |
-| `overture.py` | Asks Overture Maps and joins both lists |
-| `websites.py` | Reads the websites and compares them with the map |
-| `emails.py` | Decides which email belongs to the business |
-| `words.py` | Lists of words, for example what a business email starts with. Add your language here |
-| `check.py` | Compares phones and addresses with the website |
-| `score.py` | Finds problems of a website, gives them points and explains them |
-| `links.py` | Makes safe links to call and to write |
-| `web.py` | Downloads pages politely and safely |
-| `app.py`, `templates`, `static` | The app in the browser |
-| `jobs.py` | Reads the open jobs of Job Scraper |
-| `demo.py` | Builds the public demo in `docs/demo`. Run it again after changing a page |
-| `background.py` | Runs a search for the app, one at a time |
-| `appdata.py` | Remembers the searches of the app in `app.db` |
-| `storage.py` | Remembers answers in `finder.db` |
-| `export.py`, `report_template.html` | Write the files |
+It prefers a missing email to a wrong one. [All tests and mistakes](docs/accuracy.md)
 
 ## Limits
 
-- A website that is slow, or that doesn't let programs in, is not called broken. The list says "could not check"
-- It knows only what is in the open data. In some cities and kinds of business, many are missing
-- Very big searches can be too much for the free map service. Then it says so, and you can search one district
-- If a practice is named after its owner, its public address can contain that name
-- It knows the usual words for a business email in English, German, French, Spanish, Portuguese, Italian, Dutch and Polish. In other languages it finds fewer emails
-- Websites that build their text in the browser look empty to it, so the list says "could not check"
-- "Different on the website" can also mean that a street is written in another way. Look at those rows yourself
-- It doesn't use Google Maps, LinkedIn or directories, because their rules don't allow it. It also doesn't decode addresses that a website hides from programs
-- A public address is not a permission to send advertising. Check the rules of your country first, for example GDPR and the German UWG
+- **It knows only what is in the open data.** In some cities and kinds of business, many are missing
+- **"No website on the map" is no proof.** Search the web for the name before you contact a business
+- **Some websites can't be checked,** because they are slow, don't let programs in, or build their text in the browser. The list says "could not check"
+- **It finds more emails in some languages:** English, German, French, Spanish, Portuguese, Italian, Dutch and Polish
+- **A public address is not a permission to send advertising.** Check the rules of your country first, for example GDPR and the German UWG
+
+[More limits](docs/accuracy.md#more-limits) · [How the code works](CONTRIBUTING.md#where-is-what)
 
 ## Data
 

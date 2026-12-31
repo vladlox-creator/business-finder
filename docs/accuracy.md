@@ -112,3 +112,10 @@ On 31 December 2026, I searched six places that I had never used before: hotels 
 - One hotel shows a small page to choose the language first. Only this page has no version for phones, the pages behind it have one. The app still gets this wrong
 
 In nine other cities I looked at the websites that only Overture knows and that don't work anymore. Some belonged to somebody else, for example to a band with nearly the same name as a restaurant. Now such a website only counts if its address has the name of the business. Without it, the list says "No website on the map". This changed 9 of 2,184 businesses.
+
+## More limits
+
+- Very big searches can be too much for the free map service. Then it says so, and you can search one district
+- If a practice is named after its owner, its public address can contain that name
+- "Different on the website" can also mean that a street is written in another way. Look at those rows yourself
+- It doesn't use Google Maps, LinkedIn or directories, because their rules don't allow it. It also doesn't decode addresses that a website hides from programs
