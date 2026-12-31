@@ -248,7 +248,7 @@ def add_overture(db, city, kind, places, only_fill, say=print):
     except (requests.RequestException, ValueError) as problem:
         say(f"Going on without Overture: {problem}")
         return places
-    together = drop_repeats(overture.merge(places, more))
+    together = drop_repeats(overture.merge(places, more, city["name"]))
     if only_fill:
         full = {place["id"]: place for place in together}
         result = [full.get(place["id"], place) for place in places]

@@ -10,10 +10,11 @@ from urllib.parse import urlsplit
 
 import duckdb
 
+from check import simple_street, simplify
 from emails import main_domain
 from places import clean_website, fill_empty_cells, meters
 from web import api
-from words import is_directory
+from words import GENERAL_WORDS, is_directory
 
 BUCKET = "https://overturemaps-us-west-2.s3.amazonaws.com/"
 SURE = 0.7  # Overture says from 0 to 1 how sure it is that a place exists
@@ -109,20 +110,46 @@ def keys(place):
         yield main_domain(host)
 
 
-def merge(places, more):
+def core(name, city):
+    """The words that make a name special: Hotel Stein, Stein and Stein Hotel Salzburg are all {stein}."""
+    return frozenset(simplify(name).split()) - GENERAL_WORDS - set(simplify(city).split())
+
+
+def has_other_contacts(place, other):
+    """Both have a phone or both have a website, but not the same one: a hotel and the restaurant next door."""
+    ours, theirs = set(keys(place)), set(keys(other))
+    return any(mine and yours and not mine & yours for mine, yours in (
+        ({key for key in ours if key.isdigit()}, {key for key in theirs if key.isdigit()}),
+        ({key for key in ours if not key.isdigit()}, {key for key in theirs if not key.isdigit()})))
+
+
+def is_next_to(place, other):
+    away = meters(place, other)
+    street = simple_street(place["address"])
+    return away < 60 or (away < 300 and any(map(str.isdigit, street)) and street == simple_street(other["address"]))
+
+
+def merge(places, more, city=""):
     """Add the new businesses. If one is already there, only fill its empty cells and name both sources.
 
     The same business means the same phone or website, and the same address or less than 300 meters apart.
+    Or nearly the same name in the same place, if nothing speaks against it.
     (The same name is checked for all sources later.)
     """
+    names: dict[frozenset[str], list[dict]] = {}
     known: dict[str, list[dict]] = {}
     result = [dict(place) for place in places]
     for place in result:
+        names.setdefault(core(place["name"], city), []).append(place)
         for key in keys(place):
             known.setdefault(key, []).append(place)
+    names.pop(frozenset(), None)  # only general words: Hotel Restaurant
     for place in more:
         same = next((other for key in keys(place) for other in known.get(key, []) if meters(place, other) < 300
                      or place["address"].casefold() == other["address"].casefold() != ""), None)
+        near = [other for other in names.get(core(place["name"], city), []) if is_next_to(place, other)]
+        if not same and len(near) == 1 and not has_other_contacts(place, near[0]):  # with two, nobody can say which one
+            same = near[0]
         if same:
             fill_empty_cells(same, place)
         else:
