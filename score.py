@@ -112,16 +112,19 @@ def shows_phone(text):
     return any(len(re.sub(r"\D", "", number)) >= 7 for number in re.findall(r"\+?[\d(][\d ()/.-]{5,}\d", text))
 
 
+NOT_FOUND, WARNING = "the home page says “not found”", "browsers show a security warning"
 NOT_READ = {  # why a website was not read -> what the list says
+    NOT_FOUND: "broken",
+    WARNING: "broken",
     "no website known": "no website known",
     "the website no longer exists": "gone",
-    "the link is a social network or a directory": "only social media",
+    "the link is a social network or a directory": "only on another platform",
     "website not visited": "not checked",
 }
 # Everything that the list can say about a website, the most useful for you first
-CHECKS = ("needs work", "gone", "only social media", "no website known", "small fixes", "could not check",
-          "not checked", "no problem found")
-REASONS = CHECKS[:4]  # good reasons to contact a business
+CHECKS = ("broken", "needs work", "gone", "only on another platform", "no website known", "small fixes",
+          "could not check", "not checked", "no problem found")
+REASONS = CHECKS[:5]  # good reasons to contact a business
 NEEDS_WORK = 20  # points: one big problem is enough
 
 
@@ -135,8 +138,9 @@ def explain(place):
         return "bad" if check == "needs work" else "", first.capitalize(), ", ".join(others).capitalize()
     failed = place.get("website_note") or place["note"] or place["remarks"]
     return {
+        "broken": ("bad", "Website is broken", failed.capitalize()),
         "gone": ("warn", "Website is gone", "It may be closed, or have a new website"),
-        "only social media": ("warn", "Only social media", "The map has no website of its own"),
+        "only on another platform": ("warn", "Only on another platform", "The map has no website of its own"),
         "no website known": ("", "No website on the map", "It can still have one. Look first"),
         "not checked": ("", "Not checked yet", ""),
         "no problem found": ("", "No problem found", "The app does not look at speed or design"),

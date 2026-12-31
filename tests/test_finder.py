@@ -110,7 +110,7 @@ def test_the_email_can_know_more_than_a_social_link(place, monkeypatch):
               ("info@smile.example", "info@agency.example")]
     check_websites(open_db(":memory:"), places)
     assert [(row["website"], row["website_check"]) for row in places] == [
-        ("http://smile.example", "no problem found"), (facebook, "only social media")]
+        ("http://smile.example", "no problem found"), (facebook, "only on another platform")]
 
 
 def test_the_reason_stays_if_there_is_an_email(place, monkeypatch):

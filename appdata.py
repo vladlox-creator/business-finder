@@ -29,7 +29,8 @@ def open_app_db(path):
         CREATE TABLE IF NOT EXISTS projects (
             id INTEGER PRIMARY KEY, title, link UNIQUE, price, status, note, next_step, changed_at);
     """)
-    if db.execute("PRAGMA user_version").fetchone()[0] < 2:  # older versions said "fine" and "Cafe in Bristol"
+    version = db.execute("PRAGMA user_version").fetchone()[0]
+    if version < 2:  # older versions said "fine" and "Cafe in Bristol"
         with db:
             for row in db.execute("SELECT id, kind, title FROM searches").fetchall():
                 name, country = row["title"].split(" in ", 1)[1].rsplit(", ", 1)
@@ -38,7 +39,12 @@ def open_app_db(path):
             for table in "places", "my_list":
                 db.execute(f"UPDATE {table} SET data = json_set(data, '$.website_check', 'no problem found') "
                            "WHERE json_extract(data, '$.website_check') = 'fine'")
-            db.execute("PRAGMA user_version = 2")
+    if version < 3:
+        with db:
+            for table in "places", "my_list":
+                db.execute(f"UPDATE {table} SET data = json_set(data, '$.website_check', 'only on another platform') "
+                           "WHERE json_extract(data, '$.website_check') = 'only social media'")
+            db.execute("PRAGMA user_version = 3")
     return db
 
 

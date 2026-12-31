@@ -1,4 +1,5 @@
 import socket
+import ssl
 
 import pytest
 import requests
@@ -171,7 +172,7 @@ def test_every_empty_result_has_a_reason(sites, ask):
     pages.update({
         "https://robots.example/": PermissionError("robots.txt does not allow this page"),
         "https://down.example/": requests.ConnectionError(),
-        "https://gone.example/": socket.gaierror(),
+        **{address: socket.gaierror() for address in websites.home_pages("https://gone.example/")},
         "https://blocked.example/": requests.HTTPError(response=failed),
         "https://odd.example/": RecursionError("too deep"),
         "https://person.example/": "anna.schmidt@person.example",
@@ -228,8 +229,61 @@ def test_an_old_link_leads_to_the_home_page(sites, ask):
     pages["https://a.example/old"] = pages["https://b.example"] = requests.HTTPError(response=failed)
     pages["https://a.example/"] = "info@a.example"
     assert ask("https://a.example/old")["email"] == "info@a.example"
-    assert ask("https://b.example")["note"] == "the website answered with error 404"
-    assert opened == ["https://a.example/old", "https://a.example/", "https://b.example"]
+    assert opened == ["https://a.example/old", "https://a.example/"]
+
+
+def certificate(code):
+    """The error of a real visit: requests and urllib3 each put their own error around it."""
+    reason = ssl.SSLCertVerificationError(1, "certificate verify failed")
+    reason.verify_code = code
+    problem = requests.exceptions.SSLError()
+    problem.__context__ = Exception()
+    problem.__context__.__context__ = reason
+    return problem
+
+
+def answer(code):
+    failed = requests.Response()
+    failed.status_code = code
+    return requests.HTTPError(response=failed)
+
+
+def handshake(reason):
+    problem = requests.exceptions.SSLError()
+    problem.__context__ = ssl.SSLError(1, reason)
+    problem.__context__.reason = reason
+    return problem
+
+
+@pytest.mark.parametrize("problem, note", [
+    (certificate(10), "browsers show a security warning"),
+    (certificate(18), "browsers show a security warning"),
+    (certificate(62), "browsers show a security warning"),
+    (handshake("TLSV1_UNRECOGNIZED_NAME"), "browsers show a security warning"),
+    (answer(404), "the home page says “not found”"),
+    (answer(410), "the home page says “not found”"),
+    (certificate(20), "the website did not answer"),  # a part of the certificate is missing, browsers find it
+    (certificate(19), "the website did not answer"),  # can be the antivirus program of this computer
+    (handshake("SSLV3_ALERT_HANDSHAKE_FAILURE"), "the website did not answer"),
+    (requests.ConnectTimeout(), "the website did not answer"),
+    (requests.ConnectionError(), "the website did not answer"),
+    (answer(403), "the website answered with error 403"),
+    (answer(522), "the website answered with error 522"),
+    (PermissionError("robots.txt does not allow this page"), "robots.txt does not allow this page")])
+def test_a_website_is_broken_only_with_a_proof(sites, ask, problem, note):
+    pages, _ = sites
+    pages.update(dict.fromkeys(websites.home_pages("https://www.a.example/"), problem))
+    assert ask("https://www.a.example/")["note"] == note
+
+
+@pytest.mark.parametrize("problem", [certificate(62), answer(404), socket.gaierror()])
+def test_a_broken_link_is_not_a_broken_website(sites, ask, problem):
+    pages, _ = sites
+    pages.update(dict.fromkeys(websites.home_pages("https://www.a.example/"), problem))
+    pages["https://a.example/"] = "info@a.example"
+    assert ask("https://www.a.example/")["email"] == "info@a.example"
+    pages["https://a.example/"] = requests.ConnectTimeout()  # maybe it works for visitors, so we don't know
+    assert ask("https://www.a.example/")["note"] == "the website did not answer"
 
 
 def test_many_websites_and_one_visitor_per_chain(sites, place):

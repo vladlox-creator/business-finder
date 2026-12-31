@@ -113,6 +113,7 @@ def test_rate():
     assert rate("", ["no way to write, call or book"]) == ("needs work", 20)
     assert rate("", []) == ("no problem found", 0)
     assert rate("the website no longer exists") == ("gone", "")
+    assert rate(score.WARNING) == rate(score.NOT_FOUND) == ("broken", "")
     assert rate("no website known") == ("no website known", "")
     assert rate("the website answered with error 403") == ("could not check", "")
     stranger = ["the website may belong to another business"]
@@ -121,8 +122,9 @@ def test_rate():
 
 @pytest.mark.parametrize("changes, group", [
     ({"website_check": "needs work"}, "ready"),
+    ({"website_check": "broken"}, "ready"),
     ({"website_check": "gone", "phone": "", "email": "info@a.example"}, "ready"),
-    ({"website_check": "only social media", "phone": ""}, "no contact"),
+    ({"website_check": "only on another platform", "phone": ""}, "no contact"),
     ({"website_check": "no website known"}, "ready"),
     ({"website_check": "no website known", "phone": ""}, "no contact"),
     ({"website_check": "needs work", "chain": True}, "skipped"),
