@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 import places
-from places import KINDS, clean_phone, clean_website, find_cities, find_places, is_clear, parse_place
+from places import KINDS, clean_phone, clean_website, fill_empty_cells, find_cities, find_places, is_clear, parse_place
 
 NODE = {"type": "node", "id": 7, "lat": 52.5, "lon": 13.4, "tags": {
     "name": "Praxis  am Park", "addr:street": "Parkweg", "addr:housenumber": "34a", "addr:postcode": "13353",
@@ -40,9 +40,37 @@ def test_a_place_on_the_map_becomes_a_row():
     ("The Crown", {"brand": "Greene King", "brand:wikidata": "Q5564162"}, False),
     ("Kim's Cafe", {"brand": "Kim's Cafe"}, False),
     ("Kim's Cafe", {}, False),
+    ("Hotel Royal", {"tourism": "hotel", "brand": "Manotel"}, True),
+    ("Hotel Royal", {"tourism": "hotel", "brand": "Hotel Royal"}, False),
+    ("The Crown", {"amenity": "pub", "brand": "Greene King"}, False),
 ])
 def test_chains_on_the_map(name, tags, chain):
     assert parse_place({**NODE, "tags": {"name": name, **tags}}, "Leeds", "gb")["chain"] is chain
+
+
+@pytest.mark.parametrize("tags, closed", [
+    ({"disused": "yes"}, True),
+    ({"abandoned": "yes"}, True),
+    ({"opening_hours": "closed"}, True),
+    ({"opening_hours": 'off "renovation"'}, True),
+    ({"opening_hours": "Mo-Fr 09:00-18:00; Su off"}, False),
+    ({"disused": "no"}, False),
+    ({}, False),
+])
+def test_closed_on_the_map(tags, closed):
+    assert parse_place({**NODE, "tags": {"name": "Kim's", **tags}}, "Leeds", "gb")["closed"] is closed
+
+
+@pytest.mark.parametrize("first, second, closed", [
+    (True, {"closed": False}, False),
+    (True, {"closed": True}, True),
+    (True, {}, True),  # Overture does not know it
+    (False, {"closed": True}, False),
+])
+def test_one_open_row_is_enough(place, first, second, closed):
+    row = place(closed=first)
+    fill_empty_cells(row, place(**second))
+    assert row["closed"] is closed
 
 
 def test_the_number_comes_first_in_british_addresses():
