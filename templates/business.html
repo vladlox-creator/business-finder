@@ -35,6 +35,7 @@
           <label class="hidden" for="website">Address of the website</label><input id="website" name="website" required maxlength="2000" placeholder="www.example.com" autocomplete="off" inputmode="url">
           <button class="button">Check it</button>
         </form>
+        <p id="wait" class="muted" role="status"></p>
       </details>
       {% if "map_website" in place %}
       <form class="acts" action="{{ url_for('change_website', place_id=place.id) }}" method="post">

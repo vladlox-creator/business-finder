@@ -12,7 +12,7 @@ def call_links(phone):
     for number in filter(None, (part.strip() for part in re.split("[;,]", phone))):
         plain = re.sub(r"(?<=\d)\s*\(0\)", "", number)  # +44 (0)117: the 0 is only for calls inside the country
         digits = re.sub(r"\D", "", plain)
-        clear = re.fullmatch(r"\+?[\d\s()./-]+", plain) and 5 <= len(digits) <= 15
+        clear = re.fullmatch(r"(\+\s*[1-9]|[\d(])[\d\s()./-]+", plain) and 5 <= len(digits) <= 15  # no country has +0
         shown = COUNTRY.sub(r"+\1 ", number)
         links.append((shown, f"tel:{'+' if plain.startswith('+') else ''}{digits}" if clear else ""))
     return links

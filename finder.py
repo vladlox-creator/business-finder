@@ -319,7 +319,8 @@ def main():
             sys.exit("None of these businesses has an email")
     places.sort(key=by_group)
     summary = summarize(title_of(args.kind, city), places)
-    save_files(places, summary, f"{simplify(city['name'])}-{args.kind}")
+    name = f"{simplify(city['name'])}-{args.kind}"  # a part of the list never replaces the file with all of it
+    save_files(places, summary, name + "-with-email" * args.with_email + (f"-first-{args.limit}" if args.limit else ""))
     print(report(summary))
 
 

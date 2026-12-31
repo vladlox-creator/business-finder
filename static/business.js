@@ -17,8 +17,9 @@ if (index >= 0) {
 }
 
 document.querySelector(".paste form")?.addEventListener("submit", event => { // it opens several pages of the website
-  event.target.lastElementChild.textContent = "Checking...";
-  event.target.lastElementChild.disabled = true;
+  event.submitter.textContent = "Checking...";
+  event.submitter.disabled = true;
+  document.getElementById("wait").textContent = "This can take half a minute";
 });
 
 const status = document.querySelector("select[name=status]"), next = document.querySelector("input[name=next_contact]");

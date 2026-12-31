@@ -313,3 +313,7 @@ def test_with_email(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(finder, "find_places", lambda area, tags: elements)
     run(monkeypatch, "Berlin", "dentist", "--no-websites", "--with-email")
     assert "Saved 1 businesses" in capsys.readouterr().out
+    run(monkeypatch, "Berlin", "dentist", "--no-websites", "--limit", "1")
+    run(monkeypatch, "Berlin", "dentist", "--no-websites")
+    assert sorted(file.name for file in tmp_path.glob("results/*.csv")) == [
+        "berlin-dentist-first-1.csv", "berlin-dentist-with-email.csv", "berlin-dentist.csv"]
