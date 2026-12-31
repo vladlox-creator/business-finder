@@ -209,7 +209,7 @@ $("export")?.form.addEventListener("submit", async event => {
 // While a search is running, show its newest results, but never while you are busy with the page
 if ("running" in document.body.querySelector("#places").dataset) {
   setInterval(() => {
-    const busy = document.activeElement.matches("input, select") || !$("map").hidden || limit > PAGE;
+    const busy = document.activeElement.matches("input[type=search], select") || !$("map").hidden || limit > PAGE;
     if (!busy && !document.hidden) location.reload();
   }, 15000);
 }
