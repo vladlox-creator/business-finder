@@ -172,3 +172,11 @@ def test_a_name_is_looked_up_twice(monkeypatch):
     assert web.look_up("busy.example") == ["found"]
     with pytest.raises(socket.gaierror):
         web.look_up("gone.example")
+
+
+@pytest.mark.parametrize("address, public", [
+    ("93.184.215.14", True), ("2606:4700::1111", True), ("64:ff9b::5db8:d70e", True),
+    ("127.0.0.1", False), ("::1", False), ("::ffff:10.0.0.1", False), ("64:ff9b::7f00:1", False), ("::7f00:1", False),
+])
+def test_addresses_in_your_own_network(address, public):
+    assert web.is_public(address) is public

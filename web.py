@@ -19,6 +19,7 @@ PAUSE = 2  # seconds between two pages of one website
 LONGEST_PAUSE = 30  # a site that asks for more is skipped
 MAX_BYTES = 3_000_000
 MAX_SECONDS = 30
+WITH_IPV4 = ipaddress.ip_network("64:ff9b::/96"), ipaddress.ip_network("::/96")
 
 # A small page that only sends the browser to another one: <meta http-equiv="refresh" content="0; url=/start">
 FORWARD = re.compile(r"""<meta[^>]*http-equiv=["']?refresh\b[^>]*content=["']?\s*[0-3]\s*;"""
@@ -53,6 +54,14 @@ def look_up(host):
         return socket.getaddrinfo(host, None)
 
 
+def is_public(address):
+    """Also for the IPv6 forms with an IPv4 address inside: 64:ff9b::7f00:1 and ::7f00:1 can mean 127.0.0.1."""
+    ip = ipaddress.ip_address(address)
+    if ip.version == 6 and any(ip in network for network in WITH_IPV4):
+        ip = ipaddress.ip_address(int(ip) & 0xffff_ffff)
+    return ip.is_global
+
+
 def check_address(url):
     """Allow only normal public websites.
 
@@ -66,7 +75,7 @@ def check_address(url):
     if parts.port not in (None, 80, 443):
         raise PermissionError("not a normal website port")
     for *_, address in look_up(parts.hostname):
-        if not ipaddress.ip_address(address[0]).is_global:
+        if not is_public(address[0]):
             raise PermissionError("not a public website")
 
 
