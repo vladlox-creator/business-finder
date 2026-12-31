@@ -96,3 +96,9 @@ How much Overture Maps fills in, without adding a business:
 The map says "Stein" and Overture says "Hotel Stein". Since 31 December 2026 these become one business too, if they are next to each other and have no different phone or website. In 12 saved searches with 2,174 businesses, this found 77 more websites and 116 more phone numbers. I read two random samples of 40 joined pairs. One pair was wrong, a hotel and the restaurant in the same house, so now these two stay apart.
 
 I found this gap when I compared my hotels in Salzburg with the results of [WebsiteFinder](https://codeberg.org/hjacobs/osm-websitefinder) by Henning Jacobs.
+
+The mapper 9_tab wrote [how they updated the hotels in Geneva](https://www.openstreetmap.org/user/9_tab/diary/407956), and which details they added to the map. I tried these details on 31 December 2026:
+
+- **Closed for now** (`disused=yes`): such a hotel is not a lead anymore
+- **Brands** (`brand`): a hotel with a brand that is not its own name belongs to a group. In Geneva, Salzburg, York and Lisbon, 838 hotels, 16 are not offered as leads anymore because of these two details
+- **Old names** (`old_name`): I don't use them. They matched one more hotel in Geneva, and its website was from before the hotel changed its name

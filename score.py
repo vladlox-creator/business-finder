@@ -145,6 +145,8 @@ NEEDS_WORK = 20  # points: one big problem is enough
 def explain(place):
     """Return why to contact a business: the colour, the reason in a few words, and what else there is to say."""
     check = place["website_check"]
+    if place.get("closed"):
+        return "", "Closed now", "The map says so. It may open again"
     if place.get("chain"):
         return "", explain({**place, "chain": False})[1], "Part of a chain"
     if place.get("namesake"):
@@ -169,7 +171,7 @@ LEADS = ("ready", "no contact", "skipped")
 
 def lead(place):
     """Return the group of a business: can you contact it, and is there a reason to?"""
-    if place["website_check"] not in REASONS or place.get("chain") or place.get("namesake"):
+    if place["website_check"] not in REASONS or place.get("chain") or place.get("namesake") or place.get("closed"):
         return "skipped"  # a branch of a chain does not buy a website
     return "ready" if place["phone"] or place["email"] else "no contact"
 

@@ -178,6 +178,12 @@ def test_every_result_is_explained(place):
     assert score.explain(failed)[2] == "The website answered with error 404"
 
 
+def test_a_closed_business_is_no_lead(place):
+    closed = place(website_check="gone", closed=True)
+    assert score.lead(closed) == "skipped"
+    assert score.explain(closed)[1] == "Closed now"
+
+
 def test_every_result_has_a_place_in_the_order():
     others = {"needs work", "small fixes", "no problem found", "could not check"}
     assert set(score.NOT_READ.values()) | others == set(score.CHECKS)

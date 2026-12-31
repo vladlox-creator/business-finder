@@ -197,17 +197,30 @@ def fill_empty_cells(place, other):
     """Copy the details that the first row does not have, and name the source if something was copied."""
     copied = False
     for field, value in other.items():
-        if value and not place[field]:
+        if value and field != "closed" and not place[field]:
             place[field] = value
             copied = True
     if copied and other["source"] not in place["source"]:
         place["source"] += " + " + other["source"]
+    if place.get("closed"):  # another row on the map can say that the business is open
+        place["closed"] = other.get("closed", True)
 
 
 def is_branded(name, tags):
-    """The map knows the brand. It must be in the name, because a pub can also show the brand of its beer."""
+    """The map knows the brand. It must be in the name, because a pub can also show the brand of its beer.
+
+    A hotel has no such brands: with a brand that is not its own name, it belongs to a group.
+    """
     brand, name = tags.get("brand", "").casefold(), name.casefold()
+    if tags.get("tourism") == "hotel" and brand and brand != name:
+        return True
     return "brand:wikidata" in tags and (not brand or brand in name or name in brand)
+
+
+def is_closed(tags):
+    """The place is still on the map, but not open now: a hotel that is rebuilt, for example."""
+    hours = tags.get("opening_hours", "").strip().casefold()
+    return "yes" in (tags.get("disused"), tags.get("abandoned")) or bool(re.fullmatch(r'(closed|off)( *".*")?', hours))
 
 
 def parse_place(element, city, country):
@@ -238,5 +251,6 @@ def parse_place(element, city, country):
         "longitude": where["lon"],
         "map_link": f"https://www.openstreetmap.org/{element['type']}/{element['id']}",
         "chain": is_branded(name, tags),
+        "closed": is_closed(tags),
         "source": "OpenStreetMap contributors, ODbL",
     }
