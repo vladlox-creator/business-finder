@@ -6,7 +6,7 @@
 
 **[Try the demo](https://vladlox-creator.github.io/business-finder/demo/)** (all businesses in both are invented) · [See an example report](https://vladlox-creator.github.io/business-finder/)
 
-[![The app: a list of cafes with why to contact them, their phone numbers and a status](docs/app.jpg)](https://vladlox-creator.github.io/business-finder/demo/)
+[![The app: a list of cafes with why to contact them, their phone numbers and a status](https://raw.githubusercontent.com/vladlox-creator/business-finder/main/docs/app.jpg)](https://vladlox-creator.github.io/business-finder/demo/)
 
 Built by Vladislav with AI assistance.
 
@@ -17,7 +17,7 @@ It is one program, and both ways do the same search:
 | | Good for | Start |
 |---|---|---|
 | **App in the browser** | Looking at the businesses on a list and a map, and keeping notes about them | `python app.py` |
-| **Commands** | Getting an Excel file, a CSV and a report page. [All options and examples](docs/command-line.md) | `python finder.py Berlin dentist` |
+| **Commands** | Getting an Excel file, a CSV and a report page. [All options and examples](https://github.com/vladlox-creator/business-finder/blob/main/docs/command-line.md) | `python finder.py Berlin dentist` |
 
 ## What it does
 
@@ -34,7 +34,7 @@ It is one program, and both ways do the same search:
 You need [Python](https://www.python.org/downloads/) 3.11 or newer. Install the newest release:
 
 ```
-pip install https://github.com/vladlox-creator/business-finder/releases/download/v1.1/business_finder-1.1-py3-none-any.whl
+pip install business-finder
 python -m business_finder.desktop --shortcut    # Windows: puts an icon on your desktop
 python -m business_finder.desktop               # or start it like this
 ```
@@ -73,7 +73,7 @@ I tested it with places that I had not used while building it, and opened the we
 | Emails in the list that look like a person's | 0 of 46 |
 | Business emails on the websites that it finds | about half |
 
-It prefers a missing email to a wrong one. [All tests and mistakes](docs/accuracy.md)
+It prefers a missing email to a wrong one. [All tests and mistakes](https://github.com/vladlox-creator/business-finder/blob/main/docs/accuracy.md)
 
 ## Limits
 
@@ -83,12 +83,12 @@ It prefers a missing email to a wrong one. [All tests and mistakes](docs/accurac
 - **It finds more emails in some languages:** English, German, French, Spanish, Portuguese, Italian, Dutch and Polish
 - **A public address is not a permission to send advertising.** Check the rules of your country first, for example GDPR and the German UWG
 
-[More limits](docs/accuracy.md#more-limits) · [How the code works](CONTRIBUTING.md#where-is-what)
+[More limits](https://github.com/vladlox-creator/business-finder/blob/main/docs/accuracy.md#more-limits) · [How the code works](https://github.com/vladlox-creator/business-finder/blob/main/CONTRIBUTING.md#where-is-what)
 
 ## Data
 
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](https://opendatacommons.org/licenses/odbl/). If you publish a list made with this program, keep this credit and share the list under the same license. The list also has data from [Overture Maps](https://docs.overturemaps.org/attribution/) (Meta, Microsoft, Foursquare and others, under CDLA-Permissive-2.0, Apache-2.0 or CC0). Each row names its source and license.
 
-The searches use the public [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) and [Overpass](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) services, which are for moderate use. You can also [use other servers](docs/command-line.md#other-servers).
+The searches use the public [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) and [Overpass](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) services, which are for moderate use. You can also [use other servers](https://github.com/vladlox-creator/business-finder/blob/main/docs/command-line.md#other-servers).
 
-[MIT license](LICENSE) for the code. The map in the app is made with [Leaflet](https://leafletjs.com) (BSD-2-Clause, in `static/leaflet`), the font is [Overpass](https://github.com/RedHatOfficial/Overpass) (SIL Open Font License, in `static/fonts`) and the icons are from [Lucide](https://lucide.dev) (ISC, in `static/icons.svg`).
+[MIT license](https://github.com/vladlox-creator/business-finder/blob/main/LICENSE) for the code. The map in the app is made with [Leaflet](https://leafletjs.com) (BSD-2-Clause, in `static/leaflet`), the font is [Overpass](https://github.com/RedHatOfficial/Overpass) (SIL Open Font License, in `static/fonts`) and the icons are from [Lucide](https://lucide.dev) (ISC, in `static/icons.svg`).
