@@ -15,7 +15,7 @@ import requests
 
 import overture
 from check import CONFIRMED, NOT_CHECKED, simple_street, simplify
-from emails import map_email, website_of
+from emails import main_domain, map_email, website_of
 from export import save_csv, save_excel, save_html
 from places import KINDS, border, fill_empty_cells, find_cities, find_places, is_clear, meters, parse_place, title_of
 from score import by_group, rate
@@ -63,13 +63,44 @@ def drop_repeats(places):
     return kept
 
 
+def is_general(name):
+    """Zahnarztpraxis or Hotel Restaurant: a kind of business, not the name of one."""
+    return all(word in BUSINESS_WORDS or any(part in word for part in BUSINESS_PARTS) for word in name.split())
+
+
+def own_domain(place):
+    host = urlsplit(place["website"]).hostname
+    return "" if not host or is_directory(host) else main_domain(host)
+
+
 def mark_chains(places):
-    """A name with three or more places is a chain, but not a general one like Zahnarztpraxis."""
+    """A name with three or more places is a chain, but not a general one.
+
+    Costa Coffee belongs to Costa too: the other words are general, or it has the same website.
+    """
     names = Counter(simplify(place["name"]) for place in places)
+    chains: dict[str, set[str]] = {}  # name -> its websites
     for place in places:
         name = simplify(place["name"])
-        general = all(word in BUSINESS_WORDS or any(part in word for part in BUSINESS_PARTS) for word in name.split())
-        place["chain"] = place["chain"] or (names[name] >= 3 and not general)
+        place["chain"] = place["chain"] or (names[name] >= 3 and not is_general(name))
+        if place["chain"]:
+            chains.setdefault(name, set()).add(own_domain(place))
+    for place in places:
+        name, domain = simplify(place["name"]), own_domain(place)
+        for chain, domains in chains.items():
+            if name.startswith(f"{chain} ") and (
+                    domain in domains if domain else is_general(name.removeprefix(chain))):
+                place["chain"] = True
+
+
+def mark_namesakes(places):
+    """Another place with the same name can have the website that is missing here."""
+    websites = {simplify(place["name"]): place["website"] for place in places
+                if place["website_check"] in ("needs work", "small fixes", "no problem found", "could not check")}
+    for place in places:
+        name = simplify(place["name"])
+        missing = place["website_check"] == "no website known" and not is_general(name)
+        place["namesake"] = websites.get(name, "") if missing else ""
 
 
 def show_progress(number, total):
@@ -119,6 +150,7 @@ def check_websites(db, places, visit_websites=True, progress=show_progress):
         place["note"] = "" if place["email"] else result["note"]
         names = [f"also called {', '.join(place['other_names'])}"] if place["other_names"] else []
         place["remarks"] = "; ".join(names + place["remarks"])
+    mark_namesakes(places)
 
 
 def summarize(title, places):

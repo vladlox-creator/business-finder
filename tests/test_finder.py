@@ -9,7 +9,7 @@ import finder
 from export import csv_safe, save_csv, save_excel, save_html
 from finder import check_websites, drop_repeats, report, summarize
 from places import parse_place
-from score import by_group
+from score import by_group, lead
 from storage import known_check, open_db
 
 
@@ -130,6 +130,28 @@ def test_three_places_with_one_name_are_a_chain(place):
               place(name="Kim"), place(name="Kim"), place(name="Costa", chain=True)]
     finder.mark_chains(places)
     assert [row["chain"] for row in places] == [True] * 3 + [False] * 5 + [True]
+
+
+@pytest.mark.parametrize("name, website, chain", [
+    ("Costa Coffee", "", True), ("Costa Coffee", "https://www.costa.example/station", True),
+    ("Costa Coffee", "https://facebook.com/costa", True), ("Costa North", "https://costa.example/north", True),
+    ("Costa Coffee", "https://costacoffee.example", False), ("Costa's Kitchen", "", False),
+    ("Costa's Kitchen", "https://kitchen.example", False), ("Costantino", "", False), ("Costa Brava", "", False)])
+def test_a_longer_name_can_belong_to_a_chain(place, name, website, chain):
+    places = [*(place(name="Costa", website="https://costa.example") for _ in range(3)),
+              place(name=name, website=website)]
+    finder.mark_chains(places)
+    assert places[-1]["chain"] is chain
+
+
+def test_a_place_with_the_same_name_has_a_website(place):
+    rows = [place(name="Perfecto"), place(name="perfecto", website="", website_check="no website known"),
+            place(name="Mocha", website_check="gone"),
+            place(name="Mocha", website="", website_check="no website known"),
+            place(name="Coffee"), place(name="Coffee", website="", website_check="no website known")]
+    finder.mark_namesakes(rows)
+    assert [row["namesake"] for row in rows] == ["", "https://smile.example", "", "", "", ""]
+    assert [lead(row) for row in rows] == ["skipped", "skipped", "ready", "ready", "skipped", "ready"]
 
 
 def test_overture_fills_the_gaps(place, monkeypatch):

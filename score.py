@@ -134,6 +134,8 @@ def explain(place):
     check = place["website_check"]
     if place.get("chain"):
         return "", explain({**place, "chain": False})[1], "Part of a chain"
+    if place.get("namesake"):
+        return "", "A place with this name has a website", "It is probably the same business"
     first, *others = place["website_problems"].split("; ")
     if first:
         return "bad" if check == "needs work" else "", first.capitalize(), ", ".join(others).capitalize()
@@ -153,14 +155,15 @@ LEADS = ("ready", "no contact", "skipped")
 
 def lead(place):
     """Return the group of a business: can you contact it, and is there a reason to?"""
-    if place["website_check"] not in REASONS or place.get("chain"):
+    if place["website_check"] not in REASONS or place.get("chain") or place.get("namesake"):
         return "skipped"  # a branch of a chain does not buy a website
     return "ready" if place["phone"] or place["email"] else "no contact"
 
 
 def order(place):
-    """Sort with this: the most useful businesses first."""
-    return CHECKS.index(place["website_check"]), -(place["website_points"] or 0), place["name"].casefold()
+    """Sort with this: the most useful businesses first, and chains last."""
+    last = bool(place.get("chain")), bool(place.get("namesake"))
+    return *last, CHECKS.index(place["website_check"]), -(place["website_points"] or 0), place["name"].casefold()
 
 
 def by_group(place):
