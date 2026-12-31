@@ -18,7 +18,7 @@ from check import CONFIRMED, NOT_CHECKED, simple_street, simplify
 from emails import main_domain, map_email, website_of
 from export import save_csv, save_excel, save_html
 from places import KINDS, border, fill_empty_cells, find_cities, find_places, is_clear, meters, parse_place, title_of
-from score import OPENED, by_group, rate
+from score import NOT_READ, OPENED, by_group, rate
 from storage import check_name, known_check, open_db, remember, save
 from websites import SOCIAL, visit_all
 from words import BUSINESS_PARTS, BUSINESS_WORDS, is_directory
@@ -139,6 +139,10 @@ def check_websites(db, places, visit_websites=True, progress=show_progress):
         if id(place) in old and not is_proved(known.get(id(place))):
             place["website"] = old[id(place)]
             known[id(place)] = ({"note": SOCIAL, "remarks": [], "read": False}, "") if place["website"] else None
+        # Overture sometimes has the website of somebody else. If it does not work, nobody can say whose it was
+        if (place.get("unsure_website") and (check := known.get(id(place))) and not check[0]["read"]
+                and NOT_READ.get(check[0]["note"]) in OPENED and not overture.is_own_name(place["website"], place)):
+            place["website"], known[id(place)] = "", None
         nothing = "website not visited" if place["website"] else "no website known"
         result, when = known.get(id(place)) or ({"note": nothing, "remarks": [], "read": False}, "")
         place["email"] = map_email(place["map_email"])
@@ -243,7 +247,7 @@ def add_overture(db, city, kind, places, only_fill, say=print):
     say("Reading Overture Maps, this takes a minute or two the first time")
     try:
         # With other details in overture.py, change the number: then old answers are not used any more
-        more = remember(db, f"overture 2 {city['inside']} {kind}",
+        more = remember(db, f"overture 3 {city['inside']} {kind}",
                         lambda: overture.find_more(kind, border(city["inside"]), city["name"]), days=30)
     except (requests.RequestException, ValueError) as problem:
         say(f"Going on without Overture: {problem}")

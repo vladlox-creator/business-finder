@@ -346,3 +346,10 @@ def test_many_websites_and_one_visitor_per_chain(sites, place):
     '<a href="/%D0%BA%D0%BE%D0%BD%D1%82%D0%B0%D0%BA%D1%82">...</a>', '<a href="/iletisim">Bize ulaşın</a>'])
 def test_contact_pages_in_other_languages(link):
     assert len(read_page(link.encode(), "https://a.example/")["links"]) == 1
+
+
+def test_a_page_that_asks_if_you_are_a_person(sites, ask):
+    pages, _ = sites
+    pages["https://smile.example"] = "<title>Just a moment...</title>Checking your browser"
+    found = ask("https://smile.example")
+    assert not found["read"] and found["note"] == "the website only opens for people"

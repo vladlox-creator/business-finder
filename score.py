@@ -1,7 +1,7 @@
 """Look at the first page of a website and find what is wrong with it."""
 import re
 
-from words import BOOKING_LINKS, HOST_PAGES, UNFINISHED_PAGES
+from words import BOOKING_LINKS, HOST_PAGES, ROBOT_CHECKS, UNFINISHED_PAGES
 
 # Titles that a website program writes when nobody changed them
 EMPTY_TITLES = {"home", "home page", "homepage", "index", "my site", "new page", "startseite", "untitled",
@@ -49,9 +49,17 @@ def no_title(soup):
     return len(title) < 3 or title in EMPTY_TITLES
 
 
+def title_of(soup):
+    return " ".join(soup.title.get_text().split()).lower() if soup.title else ""
+
+
+def is_robot_check(soup):
+    return title_of(soup).startswith(ROBOT_CHECKS)
+
+
 def is_placeholder(soup, text):
     """The address works, but there is only a page of the host, of a domain seller, or "coming soon"."""
-    title = " ".join(soup.title.get_text().split()).lower() if soup.title else ""
+    title = title_of(soup)
     if any(words in title for words in HOST_PAGES):
         return True
     about = soup.find("meta", attrs={"name": "description"})  # some pages write their text with a script

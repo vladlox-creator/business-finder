@@ -12,15 +12,23 @@ from openpyxl.styles import Font
 from links import call_links, write_link
 from score import explain, lead
 
-FIELDS = ["name", "address", "postcode", "city", "phone", "email", "website", "opening_hours",
+FIELDS = ["name", "address", "postcode", "city", "phone", "email", "website", "contact", "reason", "opening_hours",
           "address_status", "phone_status", "email_status", "checked_on", "remarks", "note",
           "website_check", "website_points", "website_problems", "latitude", "longitude", "map_link", "source"]
 WIDTHS = {"name": 40, "address": 32, "phone": 24, "email": 34, "website": 40, "opening_hours": 30, "note": 34,
+          "contact": 18, "reason": 50,
           "address_status": 24, "phone_status": 24, "email_status": 24, "remarks": 44,
           "website_check": 20, "website_problems": 60,
           "map_link": 46, "source": 34}
+GROUPS = {"ready": "Ready to contact", "no contact": "No contact yet", "skipped": "Others"}
 TEMPLATE = Path(__file__).with_name("report_template.html")
 FONT = Path(__file__).with_name("static") / "fonts" / "overpass-latin.woff2"
+
+
+def with_reason(place):
+    """Add what the app shows: if you can contact the business, and why. "Others" can be a chain, or closed."""
+    _, reason, detail = explain(place)
+    return {**place, "contact": GROUPS[lead(place)], "reason": ". ".join(filter(None, (reason, detail)))}
 
 
 def csv_safe(value):
@@ -39,7 +47,7 @@ def save_csv(places, path):
     with open(path, "w", newline="", encoding="utf-8-sig") as file:
         writer = csv.DictWriter(file, FIELDS, extrasaction="ignore")
         writer.writeheader()
-        writer.writerows({key: csv_safe(value) for key, value in place.items()} for place in places)
+        writer.writerows({key: csv_safe(value) for key, value in with_reason(place).items()} for place in places)
 
 
 def add_table(sheet, header, rows):
@@ -66,7 +74,7 @@ def save_excel(places, summary, path):
     sheet = book.active
     sheet.title = "Businesses"
     add_table(sheet, [field.replace("_", " ").capitalize() for field in FIELDS],
-              [[place[field] for field in FIELDS] for place in places])
+              [[place[field] for field in FIELDS] for place in map(with_reason, places)])
     for cell, field in zip(sheet[1], FIELDS, strict=True):
         sheet.column_dimensions[cell.column_letter].width = WIDTHS.get(field, 13)
     sheet.auto_filter.ref = sheet.dimensions

@@ -196,8 +196,11 @@ def clean_website(text):
 def fill_empty_cells(place, other):
     """Copy the details that the first row does not have, and name the source if something was copied."""
     copied = False
+    if other["website"] and (not place["website"] or place["website"] == other["website"]):
+        place["unsure_website"] = other.get("unsure_website", False) and (
+            not place["website"] or place.get("unsure_website", False))
     for field, value in other.items():
-        if value and field != "closed" and not place[field]:
+        if value and field not in ("closed", "unsure_website") and not place[field]:
             place[field] = value
             copied = True
     if copied and other["source"] not in place["source"]:

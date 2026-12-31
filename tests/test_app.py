@@ -295,8 +295,6 @@ def test_after_a_contact_there_is_a_next_date(tmp_path, number):
     def saved_date():
         with closing(open_app_db(tmp_path / "app.db")) as db:
             return [row["next_contact"] for row in my_list(db)]
-    post(client, "/business/node/1", next_contact="2027-02-01")
-    assert saved_date() == []  # a date alone does not put a business on the list
     post(client, "/business/node/1", status="contacted")
     assert saved_date() == ["2027-01-07"]
     post(client, "/business/node/1", next_contact="2027-02-01")
@@ -308,6 +306,21 @@ def test_after_a_contact_there_is_a_next_date(tmp_path, number):
     assert page.index('data-group="to do"') < page.index("Tomorrow") < page.index('data-group="waiting"')
     post(client, "/business/node/1", next_contact="")
     assert saved_date() == [""]
+
+
+@pytest.mark.parametrize("typed", [{"note": "Call Anna"}, {"next_contact": "2027-02-01"}])
+def test_a_note_or_a_date_without_a_status_is_not_lost(client, tmp_path, number, typed):
+    post(client, "/business/node/1", **{"status": "", "note": "", "next_contact": "", **typed})
+    with closing(open_app_db(tmp_path / "app.db")) as db:
+        [row] = my_list(db)
+    assert row["status"] == "new" and next(iter(typed.values())) in (row["note_of_mine"], row["next_contact"])
+    post(client, "/business/node/1", status="", note="Call Anna")  # "Not on my list (deletes the notes)"
+    assert "Nobody is on your list yet" in client.get("/my-list").text
+
+
+def test_saving_nothing_changes_nothing(client, number):
+    post(client, "/business/node/1", status="", note=" ", next_contact="")
+    assert "Nobody is on your list yet" in client.get("/my-list").text
 
 
 def test_my_list(client, number):

@@ -317,3 +317,32 @@ def test_with_email(monkeypatch, tmp_path, capsys):
     run(monkeypatch, "Berlin", "dentist", "--no-websites")
     assert sorted(file.name for file in tmp_path.glob("results/*.csv")) == [
         "berlin-dentist-first-1.csv", "berlin-dentist-with-email.csv", "berlin-dentist.csv"]
+
+
+@pytest.mark.parametrize("website, unsure, note, check", [
+    ("https://smile.example", True, "the website no longer exists", "gone"),
+    ("https://band.example", True, "the website no longer exists", "no website known"),
+    ("https://band.example", False, "the website no longer exists", "gone"),  # from the map
+    ("https://band.example", True, "the website did not answer", "could not check"),
+])
+def test_a_dead_website_of_somebody_else(place, monkeypatch, website, unsure, note, check):
+    row = place(name="Smile", website=website, unsure_website=unsure, other_names=[])
+    monkeypatch.setattr(finder, "visit_all", lambda websites: [
+        (website, [{"note": note, "remarks": [], "read": False}])])
+    finder.check_websites(open_db(":memory:"), [row], progress=lambda *numbers: None)
+    assert row["website_check"] == check
+    assert bool(row["website"]) is (check != "no website known")
+
+
+def test_the_files_say_who_is_closed(place, tmp_path):
+    rows = [place(name="Open", website_check="gone"), place(name="Shut", website_check="gone", closed=True)]
+    save_excel(rows, finder.summarize("Test", rows), tmp_path / "a.xlsx")
+    save_csv(rows, tmp_path / "a.csv")
+    sheet = load_workbook(tmp_path / "a.xlsx")["Businesses"]
+    header = [cell.value for cell in sheet[1]]
+    column = header.index("Contact")
+    assert [cell.value for cell in sheet[2]][column:column + 2] == [
+        "Ready to contact", "Website is gone. It may be closed, or have a new website"]
+    assert [cell.value for cell in sheet[3]][column:column + 2] == [
+        "Others", "Closed now. The map says so. It may open again"]
+    assert "Closed now" in (tmp_path / "a.csv").read_text(encoding="utf-8-sig")

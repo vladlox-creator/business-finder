@@ -14,7 +14,7 @@ from check import simple_street, simplify
 from emails import main_domain
 from places import clean_website, fill_empty_cells, meters
 from web import api
-from words import GENERAL_WORDS, is_directory
+from words import GENERAL_WORDS, NOT_A_NAME, is_directory
 
 BUCKET = "https://overturemaps-us-west-2.s3.amazonaws.com/"
 FOOD = {"bar", "bistro", "cafe", "restaurant", "restaurante", "ristorante"}
@@ -96,6 +96,7 @@ def make_row(place, city):
         "map_link": f"https://www.openstreetmap.org/?mlat={latitude:.6f}&mlon={longitude:.6f}#map=18/{latitude:.6f}/"
                     f"{longitude:.6f}",
         "chain": False,
+        "unsure_website": True,
         "source": f"Overture Maps ({company}), {license_name}",
     }
 
@@ -114,6 +115,22 @@ def keys(place):
 def core(name, city):
     """The words that make a name special: Hotel Stein, Stein and Stein Hotel Salzburg are all {stein}."""
     return frozenset(simplify(name).split()) - GENERAL_WORDS - set(simplify(city).split())
+
+
+def is_own_name(website, place):
+    """hotel-stein-graz.at and stein.wixsite.com belong to Hotel Stein in Graz. stein-band.at may not."""
+    host = (urlsplit(website).hostname or "").removeprefix("www.")
+    ending = main_domain(host).partition(".")[2]
+    own = {word for word in simplify(f"{place['name']} {place['city']} {place['address']}").split() if len(word) > 1}
+    general = {word for word in NOT_A_NAME | GENERAL_WORDS if len(word) > 3}  # a short one is in many others
+    words = sorted(own | general, key=len, reverse=True)
+
+    def rest(part):  # what is left without the words that we know
+        part = re.sub(r"[\W\d_]", "", part)
+        for word in words:
+            part = part.replace(word, " ")
+        return part.replace(" ", "")
+    return any(len(rest(part)) <= 3 for part in host.removesuffix(f".{ending}").split("."))
 
 
 def has_other_contacts(place, other):

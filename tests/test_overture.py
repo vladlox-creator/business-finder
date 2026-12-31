@@ -1,7 +1,7 @@
 import pytest
 
 import places
-from overture import CATEGORIES, is_inside, make_row, merge, newest_release
+from overture import CATEGORIES, is_inside, is_own_name, make_row, merge, newest_release
 from places import KINDS, border
 
 SQUARE = [(0, 0), (10, 0), (10, 10), (0, 10), (0, 0)]
@@ -116,3 +116,23 @@ def test_the_newest_release(monkeypatch):
 
 def test_every_kind_has_a_name_in_overture():
     assert CATEGORIES.keys() == KINDS.keys()
+
+
+@pytest.mark.parametrize("name, website, own", [
+    ("Hotel Stein", "https://www.hotel-stein-graz.at/de", True),
+    ("Stein", "http://stein.wixsite.com/home", True),
+    ("Café Müller 96", "https://cafemuller96.co.uk", True),
+    ("Gasthaus Stein", "http://www.stein-oberkrainer.at", False),  # a band
+    ("Arc", "http://www.arcsounds.co.uk", False),
+    ("Meet me there", "http://www.africanrestaurantlee.at", False),
+])
+def test_the_name_in_the_address(place, name, website, own):
+    assert is_own_name(website, place(name=name, city="Graz", address="Main Street 1")) is own
+
+
+def test_a_website_from_overture_is_unsure(place):
+    more = place(id="overture/1", website="https://smile.example", unsure_website=True)
+    [filled] = merge([place(website="")], [more])
+    assert filled["website"] and filled["unsure_website"]
+    [same] = merge([place()], [more])
+    assert not same.get("unsure_website")  # the map says it too

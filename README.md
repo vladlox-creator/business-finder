@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/vladlox-creator/business-finder/actions/workflows/tests.yml/badge.svg)](https://github.com/vladlox-creator/business-finder/actions/workflows/tests.yml)
 
-Find the businesses in any city that have no website, or a broken one.
+**In one sentence:** you type a city and a kind of business, for example "Graz, restaurant", and get an Excel list with phones, public emails, and which of them have no website or a broken one.
 
 **[Try the demo](https://vladlox-creator.github.io/business-finder/demo/)** (all businesses in both are invented) · [See an example report](https://vladlox-creator.github.io/business-finder/)
 

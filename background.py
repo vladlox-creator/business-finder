@@ -59,7 +59,7 @@ class Background:
 
     def check_one(self, place, website):
         """Check a website that you found yourself. Return the business with its new details."""
-        place = {**place, "website": website}
+        place = {**place, "website": website, "unsure_website": False}
         for field in "phone", "address":  # these came from the old website, not from the map
             if place[f"{field}_status"] == TAKEN:
                 place[field] = ""
@@ -95,6 +95,7 @@ class Background:
         for place in places:
             if place["id"] in own:
                 place["map_website"], place["website"] = place["website"], own[place["id"]]
+                place["unsure_website"] = False
         if again:
             for place in places:
                 for website in place["website"], website_of(place["map_email"]):
