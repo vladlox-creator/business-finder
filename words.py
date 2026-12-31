@@ -63,9 +63,10 @@ FREE_MAIL = re.compile(
 DIRECTORIES = (
     "booking.com", "booksy.com", "deliveroo.", "doctolib.", "facebook.com", "fb.com", "fb.me", "fresha.com", "g.page",
     "goo.gl", "google.", "hotelplanner.com", "instagram.com", "jameda.de", "just-eat.", "lieferando.de", "linkedin.com",
-    "linktr.ee", "myspace.com", "opentable.", "petitfute.com",
-    "restaurantsnapshot.com", "thefork.", "tiktok.com", "treatwell.", "tripadvisor.",
-    "twitter.com", "ubereats.com", "wa.me", "whatsapp.com", "x.com", "yell.com", "yelp.", "youtube.com",
+    "linktr.ee", "myspace.com", "opentable.", "pagesjaunes.fr", "petitfute.com", "planity.com", "privateaser.com",
+    "quandoo.", "restaurantsnapshot.com", "salonized.com", "salonkee.", "thefork.", "tiktok.com", "treatwell.",
+    "tripadvisor.", "twitter.com", "ubereats.com", "wa.me", "whatsapp.com", "x.com", "yell.com", "yelp.", "youtu.be",
+    "youtube.be", "youtube.com", "zenchef.com",
 )
 
 # Words in links to a contact page, the best ones first

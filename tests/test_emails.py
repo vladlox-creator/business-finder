@@ -190,6 +190,15 @@ def test_every_empty_result_has_a_reason(sites, ask):
     assert len(opened) == before
 
 
+@pytest.mark.parametrize("link", [
+    "http://www.youtube.be/watch?v=1", "https://youtu.be/1", "https://smile.salonized.com/",
+    "https://salonkee.be/salon/smile", "https://www.pagesjaunes.fr/pros/1", "https://www.planity.com/smile", "https://www.privateaser.com/lieu/1",
+    "https://www.quandoo.de/place/smile", "https://bookings.zenchef.com/results?rid=1"])
+def test_a_page_on_another_platform_is_not_judged(sites, ask, link):
+    assert ask(link)["note"] == websites.SOCIAL
+    assert not sites[1]  # it was not even opened
+
+
 def test_the_problems_of_a_website(sites, ask):
     pages, _ = sites
     good = '<title>Smile Dental</title><meta name="viewport" content="width=device-width">' \
