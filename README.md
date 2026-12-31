@@ -31,15 +31,22 @@ It is one program, and both ways do the same search:
 
 ## Run it
 
-You need [Python](https://www.python.org/downloads/) 3.11 or newer. Install the newest release:
+1. Install [Python](https://www.python.org/downloads/) 3.11 or newer.
+2. Open **PowerShell** on Windows (press the Windows key and type its name), or the **Terminal** on Mac and Linux.
+3. Type these commands there. On Mac and Linux, write `python3` instead of `python`:
 
-```
-python -m pip install business-finder
-python -m business_finder.desktop --shortcut    # Windows: puts an icon on your desktop
-python -m business_finder.desktop               # or start it like this
-```
+| What you want | Command |
+|---|---|
+| Install it | `python -m pip install business-finder` |
+| Put the icon on the desktop, only on Windows | `python -m business_finder.desktop --shortcut` |
+| Start the app without the icon | `python -m business_finder.desktop` |
+| Save an Excel file without the app | `python -m business_finder.finder "Graz, Austria" restaurant` |
+| Get the newest version | `python -m pip install --upgrade business-finder` |
+| Remove it | `python -m pip uninstall business-finder` |
 
-It opens in its own window, and on Linux in your browser. Your lists are in the folder `Business Finder` in your home folder: copy the file `app.db` there to keep a backup.
+If Linux says "externally-managed-environment", use `pipx install business-finder`, and start the app with `business-finder-app`.
+
+The app opens in its own window, and on Linux in your browser. Your lists are in the folder `Business Finder` in your home folder: copy the file `app.db` there to keep a backup. They stay when you update or remove the program.
 
 Or run the newest code:
 
