@@ -47,6 +47,7 @@ from score import LEADS, LOOK_FIRST, SENTENCES, explain, lead, order
 
 # What the list shows of every business
 SHOWN = ("id", "name", "address", "postcode", "phone", "email", "latitude", "longitude", "website_check")
+PLAIN_LETTERS = str.maketrans({"ł": "l", "ø": "o", "đ": "d", "æ": "ae", "œ": "oe", "ı": "i"})  # for file names
 ERRORS = {
     400: "The app does not understand this. Go back and check what you typed.",
     403: "The app only answers its own pages. Open it again from the start.",
@@ -197,7 +198,7 @@ def create_app(folder=".", demo=False, today=date.today):
             abort(400)
         save_excel(places, summarize(search["title"], places), file)
         file.seek(0)
-        name = simplify(search["title"]).replace(" ", "-")
+        name = simplify(search["title"]).replace(" ", "-").translate(PLAIN_LETTERS)
         return send_file(file, as_attachment=True, download_name=f"{name}.xlsx")
 
     def find_business(place_id):

@@ -164,6 +164,15 @@ def test_the_excel_file(client, number):
     assert {"Name", "Website check", "Opening hours"} <= {cell.value for cell in sheet[1]}
 
 
+@pytest.mark.parametrize("city, name", [
+    ("Łódź", "dentists-in-lodz-germany.xlsx"), ("Београд", "dentists-in-%D0%B1%D0%B5%D0%BE%D0%B3%D1%80%D0%B0%D0%B4")])
+def test_the_file_name_of_every_city(client, tmp_path, place, city, name):
+    with closing(open_app_db(tmp_path / "app.db")) as db:
+        number = save_search(db, {**BERLIN, "name": city}, "dentist", [{**place(), "other_names": []}], finished=True)
+    header = post(client, f"/search/{number}/excel", ids="node/1").headers["Content-Disposition"]
+    assert name in header
+
+
 def test_one_business(client, number):
     page = client.get("/business/node/1").text
     assert "Main Street 1" in page and "<script>alert" not in page
