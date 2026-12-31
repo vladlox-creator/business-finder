@@ -17,8 +17,9 @@ if (index >= 0) {
 }
 
 document.querySelector(".paste form")?.addEventListener("submit", event => { // it opens several pages of the website
-  event.target.lastElementChild.textContent = "Checking...";
-  event.target.lastElementChild.disabled = true;
+  event.submitter.textContent = "Checking...";
+  event.submitter.disabled = true;
+  document.getElementById("wait").textContent = "This can take half a minute";
 });
 
 const status = document.querySelector("select[name=status]"), next = document.querySelector("input[name=next_contact]");
@@ -31,7 +32,8 @@ status?.addEventListener("change", () => { // suggest a date, so nobody is forgo
 
 const copy = document.getElementById("copy");
 copy?.addEventListener("click", async () => {
-  const facts = [...document.querySelectorAll(".proof li")].map(item => [...item.children].map(part => part.textContent).join(". "));
+  const facts = [copy.dataset.website, ...[...document.querySelectorAll(".proof li")].map(item => [...item.children].map(part => part.textContent.trim()).join(". ")),
+    document.getElementById("checked")?.textContent].filter(Boolean);
   try {
     await navigator.clipboard.writeText([document.querySelector("h1").textContent, ...facts].join("\n"));
     copy.textContent = "Copied";
