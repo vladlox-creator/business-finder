@@ -43,6 +43,14 @@ NOT_FOR_CUSTOMERS = {
     "webmaster",
 }
 
+# Words that one source writes in the name and another one does not: Stein is Hotel Stein
+GENERAL_WORDS = BUSINESS_WORDS | {
+    "altstadthotel", "and", "apartment", "apartments", "barber", "barbershop", "boutique", "boutiquehotel", "center",
+    "centre", "centro", "city", "coffee", "coiffeur", "coiffure", "das", "der", "die", "el", "els", "friseur",
+    "friseursalon", "gasthaus", "guesthouse", "hair", "hairdresser", "hairdressers", "hostal", "hostel", "kapsalon",
+    "la", "las", "le", "les", "los", "pension", "peluqueria", "ristorante", "the", "und", "y", "zentrum",
+}
+
 # No person has one of these words in the name
 NOT_A_NAME = BUSINESS_WORDS | {
     "bakery", "bikes", "books", "coffee", "crepes", "cuisine", "cycles", "dental", "flowers", "hair", "kitchen", "loaf",

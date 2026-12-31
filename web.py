@@ -92,9 +92,15 @@ def download(url):
 
 def follow(url, check):
     """Get a page and up to 5 redirects. check() sees every address before it is opened."""
-    for _ in range(6):
-        check(url)
-        response = download(url)
+    for step in range(6):
+        try:
+            check(url)
+            response = download(url)
+        except socket.gaierror as problem:
+            if step == 0:
+                raise
+            # The first name exists. A forward to a wrong one does not mean that the website is gone
+            raise requests.ConnectionError(f"it forwards to a name that does not exist: {url}") from problem
         if not response.is_redirect:
             response.url = url
             return response

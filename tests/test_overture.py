@@ -67,11 +67,38 @@ def test_a_wrong_point_on_the_map_does_not_make_two_businesses(place):
 
 
 def test_other_businesses_stay_apart(place):
-    here = place(phone="", website="https://facebook.com/smile")
+    here = place(name="Green Door", phone="", website="https://facebook.com/smile")
     far = overture_place(id="far", latitude=52.6, address="Hill Road 5", websites=["other.example"])
     social = overture_place(id="social", phones=[], websites=["facebook.com/other"])
     nearly_same = overture_place(id="again", websites=[], phones=["+254 30 123456"])
     assert len(merge([here], [overture_place(), far, social, nearly_same])) == 4
+
+
+@pytest.mark.parametrize("name, other, changes, same", [
+    ("Stein", "Hotel Stein", {}, True),
+    ("Schöne Aussicht", "Hotel Restaurant Schone Aussicht", {}, True),
+    ("Leonardo", "Leonardo Hotel Salzburg City Center", {}, True),
+    ("Hotel am Dom", "Boutiquehotel am Dom", {"latitude": 52.502, "address": "Main Street 1"}, True),
+    ("Hotel am Dom", "Boutiquehotel am Dom", {"latitude": 52.502}, False),  # 200 meters away in another street
+    ("Hotel am Dom", "Boutiquehotel am Dom", {"latitude": 52.51, "address": "Main Street 1"}, False),
+    ("Stein", "Stein Lounge", {}, False),
+    ("Hotel Restaurant", "The Restaurant Salzburg", {}, False),  # only general words
+    ("Hotel Stein", "Restaurant Stein", {}, False),
+    ("Hotel Restaurant Stein", "Restaurant Stein", {}, False),
+    ("Hotel Restaurant Stein", "Stein", {}, True),
+    ("Stein", "Restaurant Stein", {"phones": ["+43 662 999999"]}, False),
+    ("Stein", "Restaurant Stein", {"websites": ["steinlounge.example"]}, False)])
+def test_nearly_the_same_name(place, name, other, changes, same):
+    here = place(name=name, phone="+43 662 111111" if "phones" in changes else "",
+                 website="https://stein.example" if "websites" in changes else "")
+    there = overture_place(name=other, **{"address": "Side Street 5", "phones": None, **changes})
+    assert (len(merge([here], [there], "Salzburg")) == 1) is same
+
+
+def test_two_with_nearly_the_same_name(place):
+    """Nobody can say which of the two it is."""
+    here = [place(id=name, name=name, phone="", website="") for name in ("Hotel Stein", "Restaurant Stein")]
+    assert len(merge(here, [overture_place(name="Stein")], "Salzburg")) == 3
 
 
 def test_the_newest_release(monkeypatch):
