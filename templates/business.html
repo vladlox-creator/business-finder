@@ -38,8 +38,11 @@
       </details>
       {% if "map_website" in place %}
       <form class="acts" action="{{ url_for('change_website', place_id=place.id) }}" method="post">
-        <p class="muted">You chose this website yourself. The map has {{ place.map_website or "no website" }}.</p>
-        <button class="button" name="map" value="on">{{ "Use the website from the map" if place.map_website else "Remove this website" }}</button>
+        {% if unsure %}<p role="status">This website does not show the phone, address or email of {{ place.name }}. Is it the right one?</p>
+        <a class="button" href="{{ url_for('business_page', place_id=place.id) }}">Keep</a>
+        <button class="button" name="map" value="on">Undo</button>
+        {% else %}<p class="muted">You chose this website yourself. The map has {{ place.map_website or "no website" }}.</p>
+        <button class="button" name="map" value="on">{{ "Use the website from the map" if place.map_website else "Remove this website" }}</button>{% endif %}
       </form>
       {% endif %}
       {% endif %}

@@ -37,7 +37,7 @@ from appdata import (
     save_website,
 )
 from background import Background
-from check import simplify
+from check import CONFIRMED, DIFFERENT, MAP_ONLY, simplify
 from export import save_excel
 from finder import summarize
 from jobs import find_jobs, jobs_file
@@ -59,6 +59,12 @@ ERRORS = {
 POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; font-src 'self'; "
           "form-action 'self'; img-src 'self' data: https://tile.openstreetmap.org; base-uri 'none'; "
           "frame-ancestors 'none'")
+
+
+def fits(place):
+    """A website that shows the phone, address or email of the business. If we don't know them, nobody can say."""
+    details = [place[f"{field}_status"] for field in ("phone", "address", "email") if place[field]]
+    return not place["read"] or CONFIRMED in details or not {DIFFERENT, MAP_ONLY} & set(details)
 
 
 def protect():
@@ -214,6 +220,7 @@ def create_app(folder=".", demo=False, today=date.today):
         problems = [(problem, SENTENCES[problem]) for problem in place["website_problems"].split("; ") if problem]
         return render_template("business.html", place=place, mine=mine, problems=problems,
                                reason=explain(place), saved="saved" in request.args,
+                               unsure="unsure" in request.args,
                                look_first=place["website_check"] in LOOK_FIRST,
                                facts=problems or place["website_check"] in OPENED)
 
@@ -263,7 +270,7 @@ def create_app(folder=".", demo=False, today=date.today):
         save_website(db(), place)
         if mine:
             save_to_list(db(), {**place, "id": mine["id"]}, mine["status"], mine["note_of_mine"], mine["next_contact"])
-        return redirect(url_for("business_page", place_id=place_id))
+        return redirect(url_for("business_page", place_id=place_id, unsure=None if back or fits(place) else 1))
 
     @app.get("/my-list")
     def list_page():

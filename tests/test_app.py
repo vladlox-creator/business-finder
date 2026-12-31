@@ -274,6 +274,20 @@ def test_a_wrong_website_can_be_taken_back(client, tmp_path, place, monkeypatch)
         assert own_websites(db) == {}
 
 
+@pytest.mark.parametrize("found, asks", [
+    ({"phone_status": "confirmed on the website"}, False),
+    ({"phone_status": "from the map only", "address_status": "different on the website"}, True),
+    ({"phone": "", "phone_status": "", "address": "Side Street 9", "address_status": "from the website"}, False),
+    ({"read": False, "note": "the website did not answer"}, False)])
+def test_a_website_of_somebody_else(client, tmp_path, place, monkeypatch, found, asks):
+    monkeypatch.setattr("finder.visit_all", lambda websites: ((website, [result(**found)]) for website in websites))
+    with closing(open_app_db(tmp_path / "app.db")) as db:
+        save_search(db, BERLIN, "dentist", [{**place(), "other_names": []}], finished=True)
+    answer = post(client, "/business/node/1/website", website="other.example")
+    assert ("Is it the right one?" in client.get(answer.headers["Location"]).text) is asks
+    assert "Is it the right one?" not in client.get("/business/node/1").text  # after "Keep"
+
+
 def test_after_a_contact_there_is_a_next_date(tmp_path, number):
     now = [date(2026, 12, 31)]
     client = create_app(tmp_path, today=lambda: now[0]).test_client()
