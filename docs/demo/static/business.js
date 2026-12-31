@@ -21,6 +21,14 @@ document.querySelector(".paste form")?.addEventListener("submit", event => { // 
   event.target.lastElementChild.disabled = true;
 });
 
+const status = document.querySelector("select[name=status]"), next = document.querySelector("input[name=next_contact]");
+status?.addEventListener("change", () => { // suggest a date, so nobody is forgotten
+  if (status.value !== "contacted" || next.value) return;
+  const day = new Date();
+  day.setDate(day.getDate() + 7);
+  next.value = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map(part => String(part).padStart(2, "0")).join("-");
+});
+
 const copy = document.getElementById("copy");
 copy?.addEventListener("click", async () => {
   const facts = [...document.querySelectorAll(".proof li")].map(item => [...item.children].map(part => part.textContent).join(". "));

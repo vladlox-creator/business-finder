@@ -6,7 +6,7 @@ async function update() {
   try {
     const state = await (await fetch(`${document.body.dataset.root}/progress`)).json();
     if (!state.running) return location.reload();
-    const count = state.total ? `: ${state.done} of ${state.total}` : "";
+    const count = state.message === "Stopping" ? "..." : state.total ? `: ${state.done} of ${state.total}` : "";
     document.getElementById("message").textContent = state.message + count;
     const list = document.getElementById("list");
     list.hidden = !state.search;
