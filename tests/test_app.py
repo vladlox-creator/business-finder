@@ -200,9 +200,14 @@ def test_a_website_that_you_found(client, tmp_path, place, monkeypatch):
     assert checked == ["https://smile.example"] and "No version for phones" in page and "Call Kim" in page
     with closing(open_app_db(tmp_path / "app.db")) as db:
         assert own_websites(db) == {"node/1": "https://smile.example"}
-    assert post(client, "/business/node/1/website", website="not a website").status_code == 400
-    post(client, "/business/node/1/website", website="")
-    assert "No website on the map" in client.get("/business/node/1").text
+    for wrong in "not a website", "", "  ":
+        assert post(client, "/business/node/1/website", website=wrong).status_code == 400
+    assert post(client, "/business/node/1/website").status_code == 400
+    assert "No version for phones" in client.get("/business/node/1").text  # nothing changed
+    post(client, "/business/node/1/website", map="on")
+    page = client.get("/business/node/1").text
+    assert "No website on the map" in page and "You chose this website" not in page and "Call Kim" in page
+    assert post(client, "/business/node/1/website", map="on").status_code == 400  # there is nothing to go back to
     client.application.extensions["background"].show(running=True)
     assert post(client, "/business/node/1/website", website="smile.example").status_code == 409
 
@@ -227,6 +232,21 @@ def test_others_start_with_small_fixes_and_a_chain_is_your_decision(client, tmp_
     post(client, "/business/node/2/chain")
     assert groups() == [["Costa"], ["Small", "Slow", "Good", "Twin", "Arcotel", "Refused"]]
     assert "Part of a chain" in client.get("/business/node/6").text
+
+
+def test_a_wrong_website_can_be_taken_back(client, tmp_path, place, monkeypatch):
+    monkeypatch.setattr("finder.visit_all", lambda websites: ((website, [result()]) for website in websites))
+    with closing(open_app_db(tmp_path / "app.db")) as db:
+        save_search(db, BERLIN, "dentist", [{**place(), "other_names": []}], finished=True)
+    for website in "wrong.example", "wrong-too.example":
+        post(client, "/business/node/1/website", website=website)
+    page = client.get("/business/node/1").text
+    assert 'href="https://wrong-too.example"' in page and "The map has https://smile.example" in page
+    post(client, "/business/node/1/website", map="on")
+    page = client.get("/business/node/1").text
+    assert 'href="https://smile.example"' in page and "wrong" not in page
+    with closing(open_app_db(tmp_path / "app.db")) as db:
+        assert own_websites(db) == {}
 
 
 def test_after_a_contact_there_is_a_next_date(tmp_path, number):
