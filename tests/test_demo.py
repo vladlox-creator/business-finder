@@ -4,7 +4,7 @@ from collections import Counter
 
 import pytest
 
-from demo import CAFES, HAIRDRESSERS, ROOT, build
+from demo import CAFES, HAIRDRESSERS, ROOT, build, build_report
 
 
 def test_every_link_in_the_demo_works(tmp_path):
@@ -32,6 +32,18 @@ def test_the_demo_has_every_kind_of_result(tmp_path):
     for group, share in ("ready", 0.08), ("no contact", 0.36), ("skipped", 0.56):
         assert abs(groups[group] / len(places) - share) < 0.06, group
     assert {place["name"]: place["status"] for place in places}["Velvet Crumpet"] == "do not contact"
+
+
+def test_the_example_report_is_invented(tmp_path):
+    build_report(tmp_path)
+    page = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "All businesses in this report are" in page and "openstreetmap.org/copyright" not in page
+    places = json.loads(re.search(r'id="data">(.*?)</script>', page, re.S)[1])["places"]
+    assert places[0]["group"] == "ready" and places[0]["reason"][1] == "Website is broken"
+    for place in places:
+        assert place["phone"].startswith("+44 117 496 0") or not place["phone"]
+        assert all(place[detail].endswith(".example") for detail in ("email", "website") if place[detail])
+    assert (tmp_path / "example/bristol-cafe.xlsx").is_file()
 
 
 def test_the_demo_never_deletes_other_files(tmp_path):

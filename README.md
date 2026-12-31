@@ -4,7 +4,7 @@
 
 Find the businesses in any city that have no website, or a broken one.
 
-**[Try the demo](https://vladlox-creator.github.io/business-finder/demo/)** (all businesses in it are invented) · [See a real report](https://vladlox-creator.github.io/business-finder/)
+**[Try the demo](https://vladlox-creator.github.io/business-finder/demo/)** (all businesses in both are invented) · [See an example report](https://vladlox-creator.github.io/business-finder/)
 
 [![The app: a list of cafes with why to contact them, their phone numbers and a status](docs/app.jpg)](https://vladlox-creator.github.io/business-finder/demo/)
 

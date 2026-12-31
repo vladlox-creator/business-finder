@@ -1,9 +1,10 @@
 """Build the public demo: the pages of the app as plain files, with invented businesses.
 
-Run: python demo.py                              It writes docs/demo, which GitHub Pages shows
+Run: python demo.py                              It writes docs/demo and the example report, which GitHub Pages shows
      python demo.py ../projects/finder /finder   Another folder, and where that is on the web
 """
 import argparse
+import re
 import shutil
 import tempfile
 from contextlib import closing
@@ -12,7 +13,9 @@ from pathlib import Path
 
 from app import create_app
 from appdata import add_project, change_project, open_app_db, save_search, save_to_list
-from score import WARNING, rate
+from export import save_csv, save_excel, save_html
+from finder import summarize
+from score import WARNING, by_group, rate
 
 HERE = Path(__file__).parent
 ROOT = "/business-finder/demo"  # where the demo is on the web
@@ -128,9 +131,33 @@ def build(target, root=ROOT):
     return len(addresses)
 
 
+def build_report(docs):
+    """Write the example of the three files that finder.py saves, with the invented cafes."""
+    (docs / "example").mkdir(parents=True, exist_ok=True)
+    places = []
+    for number, (name, website) in enumerate(CAFES):
+        place = {**invent("cafe", number, name, website), "source": "invented"}
+        if website != NO_WEBSITE:  # without https:// it is no link, because there is nothing to open
+            place["website"] = "".join(letter for letter in name.lower() if letter.isalpha()) + ".example"
+        places.append(place)
+    places.sort(key=by_group)
+    summary = summarize("Cafes in Bristol, an example with invented businesses", places)
+    save_excel(places, summary, docs / "example" / "bristol-cafe.xlsx")
+    save_csv(places, docs / "example" / "bristol-cafe.csv")
+    save_html(places, summary, docs / "index.html")
+    page = (docs / "index.html").read_text(encoding="utf-8")
+    page, changed = re.subn(r'<p class="muted">Data ©.*?</p>', '<p class="muted">All businesses in this report are '
+                            'invented. A real one looks the same. <a href="demo/">Try the app</a></p>', page, count=1)
+    if not changed:
+        raise RuntimeError("the report does not say that the businesses are invented")
+    (docs / "index.html").write_text(page, encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", nargs="?", default=HERE / "docs" / "demo")
     parser.add_argument("root", nargs="?", default=ROOT)
     args = parser.parse_args()
     print(f"Wrote {build(args.folder, args.root)} pages to {args.folder}")
+    if args.folder == HERE / "docs" / "demo":
+        build_report(HERE / "docs")

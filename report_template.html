@@ -176,7 +176,7 @@ function show() {
     addStatus(email, place.email_status);
     const links = add(row, "td");
     if (place.website) { addLink(links, "Website", place.website, `Website of ${place.name}`); links.append(" "); }
-    addLink(links, "Map", place.map_link, `${place.name} on the map`);
+    if (place.map_link) addLink(links, "Map", place.map_link, `${place.name} on the map`);
   }
   $("more").hidden = found.length <= limit;
 }
