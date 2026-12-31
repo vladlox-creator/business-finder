@@ -4,10 +4,9 @@ from contextlib import closing
 import pytest
 from test_finder import BERLIN, result
 
-import background
-import finder
-from appdata import get_search, open_app_db, places_of, save_website
-from background import Background
+from business_finder import background, finder
+from business_finder.appdata import get_search, open_app_db, places_of, save_website
+from business_finder.background import Background
 
 ELEMENTS = [{"type": "node", "id": number, "lat": 52.5 + number, "lon": 13.4, "tags": {
     "name": f"Dentist {number}", "website": f"https://{number}.example"}} for number in range(3)]

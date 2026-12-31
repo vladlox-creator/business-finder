@@ -1,8 +1,8 @@
 import pytest
 
-import places
-from overture import CATEGORIES, is_inside, is_own_name, make_row, merge, newest_release
-from places import KINDS, border
+from business_finder import places
+from business_finder.overture import CATEGORIES, is_inside, is_own_name, make_row, merge, newest_release
+from business_finder.places import KINDS, border
 
 SQUARE = [(0, 0), (10, 0), (10, 10), (0, 10), (0, 0)]
 LAKE = [(4, 4), (6, 4), (6, 6), (4, 6), (4, 4)]

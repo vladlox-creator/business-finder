@@ -4,10 +4,9 @@ import ssl
 import pytest
 import requests
 
-import emails
-import websites
-from emails import choose_email, is_business_email, main_domain, map_email
-from websites import read_page, visit, visit_all
+from business_finder import emails, websites
+from business_finder.emails import choose_email, is_business_email, main_domain, map_email
+from business_finder.websites import read_page, visit, visit_all
 
 
 @pytest.mark.parametrize("email", [

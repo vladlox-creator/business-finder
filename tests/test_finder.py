@@ -5,12 +5,12 @@ import re
 import pytest
 from openpyxl import load_workbook
 
-import finder
-from export import csv_safe, save_csv, save_excel, save_html
-from finder import check_websites, drop_repeats, report, summarize
-from places import parse_place
-from score import by_group, lead
-from storage import known_check, open_db, save
+from business_finder import finder
+from business_finder.export import csv_safe, save_csv, save_excel, save_html
+from business_finder.finder import check_websites, drop_repeats, report, summarize
+from business_finder.places import parse_place
+from business_finder.score import by_group, lead
+from business_finder.storage import known_check, open_db, save
 
 
 def test_a_point_and_a_building_become_one_business(place):
@@ -299,7 +299,7 @@ def test_an_old_answer_from_overture_is_asked_again(place, monkeypatch):
     monkeypatch.setattr(finder, "find_cities", lambda name: [BERLIN])
     monkeypatch.setattr(finder, "find_places", lambda area, tags: [
         {"type": "node", "id": 1, "lat": 52.5, "lon": 13.4, "tags": {"name": "A"}}])
-    monkeypatch.setattr("overture.find_more", lambda *args: [{**old, "chain": False}])
+    monkeypatch.setattr("business_finder.overture.find_more", lambda *args: [{**old, "chain": False}])
     _, places = finder.find_businesses(db, "Berlin", "dentist", ["amenity=dentist"], with_overture=True)
     assert [row["name"] for row in places] == ["A", "New Smile"]
 

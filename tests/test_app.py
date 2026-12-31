@@ -10,8 +10,8 @@ from openpyxl import load_workbook
 from test_finder import BERLIN, result
 from werkzeug.test import Client
 
-from app import ERRORS, create_app, day, in_folder, when
-from appdata import my_list, open_app_db, own_websites, save_search
+from business_finder.app import ERRORS, create_app, day, in_folder, when
+from business_finder.appdata import my_list, open_app_db, own_websites, save_search
 
 
 @pytest.fixture
@@ -213,7 +213,7 @@ def test_a_website_that_you_found(client, tmp_path, place, monkeypatch):
     def visit_all(websites):
         checked.extend(websites)
         return ((website, [result(problems=["no version for phones"])]) for website in websites)
-    monkeypatch.setattr("finder.visit_all", visit_all)
+    monkeypatch.setattr("business_finder.finder.visit_all", visit_all)
     row = {**place(website="", website_check="no website known"), "other_names": []}
     with closing(open_app_db(tmp_path / "app.db")) as db:
         save_search(db, BERLIN, "dentist", [row], finished=True)
@@ -260,7 +260,8 @@ def test_others_start_with_small_fixes_and_a_chain_is_your_decision(client, tmp_
 
 
 def test_a_wrong_website_can_be_taken_back(client, tmp_path, place, monkeypatch):
-    monkeypatch.setattr("finder.visit_all", lambda websites: ((website, [result()]) for website in websites))
+    monkeypatch.setattr("business_finder.finder.visit_all", lambda websites: (
+        (website, [result()]) for website in websites))
     with closing(open_app_db(tmp_path / "app.db")) as db:
         save_search(db, BERLIN, "dentist", [{**place(), "other_names": []}], finished=True)
     for website in "wrong.example", "wrong-too.example":
@@ -280,7 +281,8 @@ def test_a_wrong_website_can_be_taken_back(client, tmp_path, place, monkeypatch)
     ({"phone": "", "phone_status": "", "address": "Side Street 9", "address_status": "from the website"}, False),
     ({"read": False, "note": "the website did not answer"}, False)])
 def test_a_website_of_somebody_else(client, tmp_path, place, monkeypatch, found, asks):
-    monkeypatch.setattr("finder.visit_all", lambda websites: ((website, [result(**found)]) for website in websites))
+    monkeypatch.setattr("business_finder.finder.visit_all", lambda websites: (
+        (website, [result(**found)]) for website in websites))
     with closing(open_app_db(tmp_path / "app.db")) as db:
         save_search(db, BERLIN, "dentist", [{**place(), "other_names": []}], finished=True)
     answer = post(client, "/business/node/1/website", website="other.example")

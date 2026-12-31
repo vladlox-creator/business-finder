@@ -5,8 +5,17 @@ from pathlib import Path
 
 import pytest
 
-import places
-from places import KINDS, clean_phone, clean_website, fill_empty_cells, find_cities, find_places, is_clear, parse_place
+from business_finder import places
+from business_finder.places import (
+    KINDS,
+    clean_phone,
+    clean_website,
+    fill_empty_cells,
+    find_cities,
+    find_places,
+    is_clear,
+    parse_place,
+)
 
 NODE = {"type": "node", "id": 7, "lat": 52.5, "lon": 13.4, "tags": {
     "name": "Praxis  am Park", "addr:street": "Parkweg", "addr:housenumber": "34a", "addr:postcode": "13353",
@@ -231,8 +240,8 @@ def test_all_kinds_have_correct_tags(monkeypatch):
     ("", "", ["https://nominatim.openstreetmap.org", "https://overpass-api.de/api/interpreter"])])
 def test_the_servers_can_be_changed_without_changing_the_program(nominatim, overpass, expected):
     answer = subprocess.run(
-        [sys.executable, "-c", "import places; print(places.NOMINATIM, places.OVERPASS)"],
-        cwd=Path(places.__file__).parent, capture_output=True, text=True, check=True,
+        [sys.executable, "-c", "from business_finder import places; print(places.NOMINATIM, places.OVERPASS)"],
+        cwd=Path(places.__file__).parents[1], capture_output=True, text=True, check=True,
         env={**os.environ, "NOMINATIM_URL": nominatim, "OVERPASS_URL": overpass})
     assert answer.stdout.split() == expected
 

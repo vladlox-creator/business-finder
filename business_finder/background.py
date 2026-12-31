@@ -4,13 +4,13 @@ import threading
 from contextlib import closing
 from pathlib import Path
 
-from appdata import open_app_db, own_websites, save_search
-from check import TAKEN
-from emails import website_of
-from finder import SearchError, check_websites, find_businesses
-from places import KINDS
-from storage import forget_check, open_db
-from web import robots
+from business_finder.appdata import open_app_db, own_websites, save_search
+from business_finder.check import TAKEN
+from business_finder.emails import website_of
+from business_finder.finder import SearchError, check_websites, find_businesses
+from business_finder.places import KINDS
+from business_finder.storage import forget_check, open_db
+from business_finder.web import robots
 
 SAVE_EVERY = 10  # websites
 
