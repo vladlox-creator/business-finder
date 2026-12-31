@@ -7,10 +7,10 @@ import sqlite3
 from datetime import date
 from urllib.parse import urlsplit
 
-from check import simplify
-from overture import keys
-from places import meters, title_of
-from storage import days_ago
+from business_finder.check import simplify
+from business_finder.overture import keys
+from business_finder.places import meters, title_of
+from business_finder.storage import days_ago
 
 STATUSES = ("new", "contacted", "interested", "won", "not interested", "do not contact")
 

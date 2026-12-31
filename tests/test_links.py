@@ -1,6 +1,6 @@
 import pytest
 
-from links import call_links, search_link, write_link
+from business_finder.links import call_links, search_link, write_link
 
 
 @pytest.mark.parametrize("phone, links", [

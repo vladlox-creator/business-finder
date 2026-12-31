@@ -8,6 +8,8 @@
 
 ## Options
 
+If you installed the program with `pip`, type `business-finder` instead of `python finder.py`.
+
 ```
 python finder.py Berlin dentist
 python finder.py "Bristol, UK" cafe          # add the country if there are several

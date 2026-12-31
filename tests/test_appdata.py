@@ -3,7 +3,7 @@ from datetime import date
 
 import pytest
 
-from appdata import (
+from business_finder.appdata import (
     add_project,
     all_projects,
     all_searches,

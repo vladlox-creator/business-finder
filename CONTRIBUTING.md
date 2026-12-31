@@ -5,8 +5,8 @@ Thank you for helping! Small changes are very welcome, and you don't need to ask
 ## The easiest ways to help
 
 - **Tell me about a wrong result.** Use the [form](https://github.com/vladlox-creator/business-finder/issues/new/choose) and add the city and the kind of business
-- **Add words of your language.** `words.py` has the lists, for example what a business email starts with
-- **Add a kind of business.** It needs one line in `places.py`, and one in `overture.py` if Overture Maps knows it too
+- **Add words of your language.** `business_finder/words.py` has the lists, for example what a business email starts with
+- **Add a kind of business.** It needs one line in `business_finder/places.py`, and one in `overture.py` if Overture Maps knows it too
 - **Something is missing on the map?** Add it to [OpenStreetMap](https://www.openstreetmap.org) itself, then everybody has it
 
 ## Change the code
@@ -24,6 +24,8 @@ city name -> its border (Nominatim) -> businesses inside it (Overpass, Overture)
           -> compare with their websites -> Excel, CSV, web page
 ```
 
+The code is in the folder `business_finder`. `app.py` and `finder.py` next to it only start it.
+
 | File | What it does |
 |---|---|
 | `finder.py` | Starts everything, removes repeats, prints the report |
@@ -37,6 +39,7 @@ city name -> its border (Nominatim) -> businesses inside it (Overpass, Overture)
 | `links.py` | Makes safe links to call and to write |
 | `web.py` | Downloads pages politely and safely |
 | `app.py`, `templates`, `static` | The app in the browser |
+| `desktop.py` | The window and the icon on the desktop |
 | `jobs.py` | Reads the open jobs of Job Scraper |
 | `demo.py` | Builds the public demo in `docs/demo`. Run it again after changing a page |
 | `background.py` | Runs a search for the app, one at a time |

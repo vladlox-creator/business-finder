@@ -7,7 +7,7 @@ from pathlib import Path
 
 def jobs_file():
     """Job Scraper is usually in the folder next to this one. If not, set JOBS_DB to its jobs.db."""
-    return Path(os.environ.get("JOBS_DB") or Path(__file__).parent.parent / "job-scraper" / "jobs.db")
+    return Path(os.environ.get("JOBS_DB") or Path(__file__).parents[2] / "job-scraper" / "jobs.db")
 
 
 def find_jobs(words="", remote=False, limit=50):

@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from jobs import find_jobs
+from business_finder.jobs import find_jobs
 
 
 @pytest.fixture

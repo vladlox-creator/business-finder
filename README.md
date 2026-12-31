@@ -31,7 +31,17 @@ It is one program, and both ways do the same search:
 
 ## Run it
 
-You need Python 3.11 or newer.
+You need [Python](https://www.python.org/downloads/) 3.11 or newer. Install the newest release:
+
+```
+pip install https://github.com/vladlox-creator/business-finder/releases/download/v1.1/business_finder-1.1-py3-none-any.whl
+python -m business_finder.desktop --shortcut    # Windows: puts an icon on your desktop
+python -m business_finder.desktop               # or start it like this
+```
+
+It opens in its own window, and on Linux in your browser. Your lists are in the folder `Business Finder` in your home folder: copy the file `app.db` there to keep a backup.
+
+Or run the newest code:
 
 ```
 git clone https://github.com/vladlox-creator/business-finder.git
@@ -48,7 +58,7 @@ python app.py                   # then open http://127.0.0.1:5000
 - **My list:** each business has a page for your status, notes and the date of the next contact
 - **Work:** links to your freelance projects. If [Job Scraper](https://github.com/vladlox-creator/job-scraper) is in the folder next to this one, you see its open jobs there too
 
-The app runs only on your computer. Your lists are in `app.db`: copy that file to keep a backup. To use it on a web server, read the first lines of `app.py`: it needs a password in front of it.
+The app runs only on your computer. If you start it with `python app.py`, your lists are in the folder where you are. To use it on a web server, read the first lines of `business_finder/app.py`: it needs a password in front of it.
 
 Tests need no internet: `pip install -r requirements-dev.txt`, then `python -m pytest`.
 

@@ -8,7 +8,7 @@ import re
 import time
 from urllib.parse import parse_qs, urlsplit
 
-from web import api
+from business_finder.web import api
 
 BORDERS = {"relation": 3_600_000_000, "way": 2_400_000_000}  # how Overpass numbers the areas inside them
 CITIES = {"city", "town", "village", "municipality", "hamlet"}

@@ -5,8 +5,8 @@ a person's (anna.schmidt@) is never saved, even if it is the only one on the pag
 """
 import re
 
-from check import simplify
-from words import (
+from business_finder.check import simplify
+from business_finder.words import (
     ARTICLES,
     BUSINESS_PARTS,
     BUSINESS_WORDS,

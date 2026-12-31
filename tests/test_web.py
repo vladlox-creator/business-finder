@@ -4,7 +4,7 @@ import pytest
 from requests import Response
 from requests.structures import CaseInsensitiveDict
 
-import web
+from business_finder import web
 
 
 def answer(status=200, text="", **headers):

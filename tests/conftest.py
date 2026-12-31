@@ -25,8 +25,8 @@ def place():
 @pytest.fixture(autouse=True)
 def no_overture(monkeypatch):
     """Every search asks Overture. A test that needs it gives its own answer."""
-    monkeypatch.setattr("finder.border", lambda where: [])
-    monkeypatch.setattr("overture.find_more", lambda *args: [])
+    monkeypatch.setattr("business_finder.finder.border", lambda where: [])
+    monkeypatch.setattr("business_finder.overture.find_more", lambda *args: [])
 
 
 @pytest.fixture(autouse=True)

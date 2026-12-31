@@ -11,10 +11,20 @@ from urllib.parse import unquote, urljoin, urlsplit
 import requests
 from bs4 import BeautifulSoup
 
-from check import CONFIRMED, DIFFERENT, MAP_ONLY, TAKEN, check_address, check_phone, phone_key, simplify, structured
-from emails import EMAIL, choose_email, is_named_after, main_domain, map_email
-from places import meters
-from score import (
+from business_finder.check import (
+    CONFIRMED,
+    DIFFERENT,
+    MAP_ONLY,
+    TAKEN,
+    check_address,
+    check_phone,
+    phone_key,
+    simplify,
+    structured,
+)
+from business_finder.emails import EMAIL, choose_email, is_named_after, main_domain, map_email
+from business_finder.places import meters
+from business_finder.score import (
     NOT_FOUND,
     PLACEHOLDER,
     PROBLEMS,
@@ -26,8 +36,8 @@ from score import (
     may_have_form,
     shows_phone,
 )
-from web import get_page
-from words import CONTACT_LINKS, is_directory
+from business_finder.web import get_page
+from business_finder.words import CONTACT_LINKS, is_directory
 
 logging.getLogger("bs4.dammit").setLevel(logging.ERROR)  # one strange letter on a page is not worth a message
 WORKERS = 8  # websites read at the same time. One website always gets one visitor

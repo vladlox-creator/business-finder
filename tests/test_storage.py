@@ -1,4 +1,4 @@
-from storage import check_name, days_ago, known_check, open_db, remember, save
+from business_finder.storage import check_name, days_ago, known_check, open_db, remember, save
 
 
 def test_a_question_is_asked_once_a_week():

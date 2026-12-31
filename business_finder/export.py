@@ -9,8 +9,8 @@ from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Font
 
-from links import call_links, write_link
-from score import explain, lead
+from business_finder.links import call_links, write_link
+from business_finder.score import explain, lead
 
 FIELDS = ["name", "address", "postcode", "city", "phone", "email", "website", "contact", "reason", "opening_hours",
           "address_status", "phone_status", "email_status", "checked_on", "remarks", "note",

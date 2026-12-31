@@ -1,7 +1,7 @@
 import pytest
 from bs4 import BeautifulSoup
 
-import score
+from business_finder import score
 
 
 def soup(html):

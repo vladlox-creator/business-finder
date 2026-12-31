@@ -10,11 +10,11 @@ from urllib.parse import urlsplit
 
 import duckdb
 
-from check import simple_street, simplify
-from emails import main_domain
-from places import clean_website, fill_empty_cells, meters
-from web import api
-from words import GENERAL_WORDS, NOT_A_NAME, is_directory
+from business_finder.check import simple_street, simplify
+from business_finder.emails import main_domain
+from business_finder.places import clean_website, fill_empty_cells, meters
+from business_finder.web import api
+from business_finder.words import GENERAL_WORDS, NOT_A_NAME, is_directory
 
 BUCKET = "https://overturemaps-us-west-2.s3.amazonaws.com/"
 FOOD = {"bar", "bistro", "cafe", "restaurant", "restaurante", "ristorante"}

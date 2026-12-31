@@ -11,11 +11,11 @@ from contextlib import closing
 from datetime import date
 from pathlib import Path
 
-from app import create_app
-from appdata import add_project, change_project, open_app_db, save_search, save_to_list
-from export import save_csv, save_excel, save_html
-from finder import summarize
-from score import WARNING, by_group, rate
+from business_finder.app import create_app
+from business_finder.appdata import add_project, change_project, open_app_db, save_search, save_to_list
+from business_finder.export import save_csv, save_excel, save_html
+from business_finder.finder import summarize
+from business_finder.score import WARNING, by_group, rate
 
 HERE = Path(__file__).parent
 ROOT = "/business-finder/demo"  # where the demo is on the web
@@ -127,7 +127,7 @@ def build(target, root=ROOT):
             file = target / address.strip("/") / "index.html"
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text(page.text, encoding="utf-8", newline="\n")
-        shutil.copytree(HERE / "static", target / "static")
+        shutil.copytree(HERE / "business_finder" / "static", target / "static")
     return len(addresses)
 
 
