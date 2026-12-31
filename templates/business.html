@@ -22,12 +22,12 @@
           {%- elif place.website_check == "gone" %}The address{% if place.website %} {{ place.website }}{% endif %} does not exist any more. The business can be closed too, so check that first.
           {%- else %}{{ reason[2] }}{% endif %}</span></li>{% endfor %}
       </ul>
-      {% if place.checked_on %}<p class="muted">Checked on {{ place.checked_on | day }}</p>{% endif %}
+      {% if place.checked_on %}<p class="muted" id="checked">Checked on {{ place.checked_on | day }}</p>{% endif %}
       <p class="acts">
         {% if place.website_check != "gone" %}{{ link(place.website, "Open the website", "open") }}{% endif %}
         {% if place.namesake %}{{ link(place.namesake, "Open that website", "open") }}{% endif %}
         {% if look_first and not demo %}{{ link(place | look, "Search the web", "search") }}{% endif %}
-        {% if problems %}<button id="copy" class="button" type="button">Copy the facts</button>{% endif %}
+        {% if facts %}<button id="copy" class="button" type="button" data-website="{{ place.website }}">Copy the facts</button>{% endif %}
       </p>
       {% if not demo %}
       <details class="paste"{% if look_first %} open{% endif %}><summary>Did you find another website?</summary>

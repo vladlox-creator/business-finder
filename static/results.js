@@ -65,9 +65,9 @@ function addPlace(place) {
   add(who, "span", [place.address, place.postcode].filter(Boolean).join(", "), "muted");
   const why = add(row, "td", undefined, place.tone);
   add(why, "b", place.reason);
-  add(why, "span", place.detail, "muted").after(" ");
-  if (place.link) {
-    const [text, address] = place.link;
+  add(why, "span", place.detail, "muted");
+  for (const [text, address] of place.links) {
+    why.append(" ");
     Object.assign(add(why, "a", text), { href: address, target: "_blank", rel: "noopener noreferrer" })
       .setAttribute("aria-label", `${text}: ${place.name}`);
   }

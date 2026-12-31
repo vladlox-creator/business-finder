@@ -31,7 +31,8 @@ status?.addEventListener("change", () => { // suggest a date, so nobody is forgo
 
 const copy = document.getElementById("copy");
 copy?.addEventListener("click", async () => {
-  const facts = [...document.querySelectorAll(".proof li")].map(item => [...item.children].map(part => part.textContent).join(". "));
+  const facts = [copy.dataset.website, ...[...document.querySelectorAll(".proof li")].map(item => [...item.children].map(part => part.textContent.trim()).join(". ")),
+    document.getElementById("checked")?.textContent].filter(Boolean);
   try {
     await navigator.clipboard.writeText([document.querySelector("h1").textContent, ...facts].join("\n"));
     copy.textContent = "Copied";

@@ -63,7 +63,7 @@ def test_every_detail_gets_a_status(place, monkeypatch):
     assert places[3]["phone_status"] == "not checked"
     assert [row["note"] for row in places] == ["", "", "", "no website known"]
     assert [row["remarks"] for row in places] == ["", "", "possibly closed", "also called Dr. Schmidt"]
-    assert [bool(row["checked_on"]) for row in places] == [True, True, False, False]
+    assert [bool(row["checked_on"]) for row in places] == [True, True, True, False]
     assert [row["website_check"] for row in places] == [
         "no problem found", "no problem found", "gone", "no website known"]
     assert visited == ["https://smile.example", "https://b.example"]  # each website once
