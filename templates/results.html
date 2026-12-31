@@ -12,7 +12,7 @@
   <h1>{{ search.title }}</h1>
   <div class="acts">
     <button id="show-map" class="button" type="button" aria-expanded="false" aria-controls="map">{{ icon("map") }}<span>Map</span></button>
-    {% if not demo %}<a class="button" href="{{ url_for('excel', number=search.id) }}">{{ icon("download") }}<span>Excel</span></a>{% endif %}
+    {% if not demo %}<form action="{{ url_for('excel', number=search.id) }}" method="post"><input type="hidden" name="ids" id="ids"><button id="export" class="button">{{ icon("download") }}<span>Export</span></button></form>{% endif %}
   </div>
 </div>
 {% if running %}<p class="notice">The websites are still being checked. Load this page again to see the newest results.</p>
@@ -42,6 +42,19 @@
 </table>
 <button id="more" class="button" type="button" hidden>Show more</button>
 <p id="said" role="status"></p>
+{% if not demo and not running %}
+<details class="end"><summary>Check again or delete</summary>
+  <p class="muted">"Check again" opens every website again. "Delete" removes this search. My list and your notes stay.</p>
+  <div class="acts">
+    <form action="{{ url_for('start_search') }}" method="post">
+      <input type="hidden" name="city" value="{{ search.city }}"><input type="hidden" name="kind" value="{{ search.kind }}"><input type="hidden" name="again" value="on">
+      {% if with_overture %}<input type="hidden" name="overture" value="on">{% endif %}
+      <button class="button">Check again</button>
+    </form>
+    <form action="{{ url_for('remove_search', number=search.id) }}" method="post"><button class="button danger">Delete</button></form>
+  </div>
+</details>
+{% endif %}
 <noscript><p>This list needs JavaScript.</p></noscript>
 <template id="status">{{ choose() }}</template>
 <script type="application/json" id="data">{{ places | tojson }}</script>

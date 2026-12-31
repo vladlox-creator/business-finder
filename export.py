@@ -62,9 +62,10 @@ def save_excel(places, summary, path):
     book = Workbook()
     sheet = book.active
     sheet.title = "Businesses"
-    add_table(sheet, FIELDS, [[place[field] for field in FIELDS] for place in places])
-    for cell in sheet[1]:
-        sheet.column_dimensions[cell.column_letter].width = WIDTHS.get(cell.value, 13)
+    add_table(sheet, [field.replace("_", " ").capitalize() for field in FIELDS],
+              [[place[field] for field in FIELDS] for place in places])
+    for cell, field in zip(sheet[1], FIELDS, strict=True):
+        sheet.column_dimensions[cell.column_letter].width = WIDTHS.get(field, 13)
     sheet.auto_filter.ref = sheet.dimensions
 
     sheet = book.create_sheet("Summary")

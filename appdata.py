@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 
 from check import simplify
 from overture import keys
-from places import meters
+from places import meters, title_of
 from storage import days_ago
 
 STATUSES = ("new", "contacted", "interested", "won", "not interested", "do not contact")
@@ -29,18 +29,21 @@ def open_app_db(path):
         CREATE TABLE IF NOT EXISTS projects (
             id INTEGER PRIMARY KEY, title, link UNIQUE, price, status, note, next_step, changed_at);
     """)
-    if not db.execute("PRAGMA user_version").fetchone()[0]:  # older versions called it "fine"
+    if db.execute("PRAGMA user_version").fetchone()[0] < 2:  # older versions said "fine" and "Cafe in Bristol"
         with db:
+            for row in db.execute("SELECT id, kind, title FROM searches").fetchall():
+                name, country = row["title"].split(" in ", 1)[1].rsplit(", ", 1)
+                db.execute("UPDATE searches SET title = ? WHERE id = ?",
+                           (title_of(row["kind"], {"name": name, "country_name": country}), row["id"]))
             for table in "places", "my_list":
                 db.execute(f"UPDATE {table} SET data = json_set(data, '$.website_check', 'no problem found') "
                            "WHERE json_extract(data, '$.website_check') = 'fine'")
-            db.execute("PRAGMA user_version = 1")
+            db.execute("PRAGMA user_version = 2")
     return db
 
 
 def save_search(db, city, kind, places, finished):
     """Save a search and its businesses. The same search again replaces the old one. Return its number."""
-    title = f"{kind.capitalize()} in {city['name']}, {city['country_name']}"
     with db:
         db.executemany("INSERT OR REPLACE INTO places VALUES (?, ?)",
                        [(place["id"], json.dumps(place)) for place in places])
@@ -48,7 +51,8 @@ def save_search(db, city, kind, places, finished):
             "INSERT INTO searches (kind, city, title, place_ids, finished, saved_at) VALUES (?, ?, ?, ?, ?, ?) "
             "ON CONFLICT (kind, city) DO UPDATE SET title = excluded.title, place_ids = excluded.place_ids, "
             "finished = excluded.finished, saved_at = excluded.saved_at RETURNING id",
-            (kind, city["full_name"], title, json.dumps([place["id"] for place in places]), finished, days_ago(0))
+            (kind, city["full_name"], title_of(kind, city), json.dumps([place["id"] for place in places]), finished,
+             days_ago(0))
         ).fetchone()
     return number
 
@@ -62,6 +66,13 @@ def all_searches(db):
 
 def get_search(db, number):
     return db.execute("SELECT * FROM searches WHERE id = ?", (number,)).fetchone()
+
+
+def delete_search(db, number):
+    """Forget a search and its businesses. Your list keeps its own copy."""
+    with db:
+        db.execute("DELETE FROM searches WHERE id = ?", (number,))
+        db.execute("DELETE FROM places WHERE id NOT IN (SELECT one.value FROM searches, json_each(place_ids) AS one)")
 
 
 def places_of(db, search):

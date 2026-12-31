@@ -8,6 +8,7 @@ from appdata import (
     all_projects,
     all_searches,
     change_project,
+    delete_search,
     get_place,
     get_search,
     group_of,
@@ -32,7 +33,7 @@ def db(tmp_path):
 def test_a_search_keeps_its_order(db, place):
     number = save_search(db, BERLIN, "dentist", [place(id="b", name="B"), place(id="a", name="A")], finished=True)
     search = get_search(db, number)
-    assert search["title"] == "Dentist in Berlin, Germany"
+    assert search["title"] == "Dentists in Berlin, Germany"
     assert [found["name"] for found in places_of(db, search)] == ["B", "A"]
     assert get_search(db, 99) is None
 
@@ -44,7 +45,7 @@ def test_the_same_search_again_replaces_the_old_one(db, place):
     assert first == again
     assert [found["name"] for found in places_of(db, get_search(db, first))] == ["New", "Smile Dental"]
     assert sorted((search["title"], search["businesses"]) for search in all_searches(db)) == [
-        ("Dentist in Berlin, Germany", 2), ("Vet in Berlin, Germany", 1)]
+        ("Dentists in Berlin, Germany", 2), ("Vets in Berlin, Germany", 1)]
 
 
 def test_my_list(db, place):
@@ -108,8 +109,20 @@ def test_an_older_file_gets_the_new_words(tmp_path, place):
     with closing(open_app_db(tmp_path / "old.db")) as db:
         save_search(db, BERLIN, "dentist", [
             place(id="a", website_check="fine"), place(id="b", website_check="gone")], finished=True)
+        db.execute("UPDATE searches SET title = 'Dentist in Berlin, Germany'")
         save_to_list(db, place(id="a", website_check="fine"), "new")
         db.execute("PRAGMA user_version = 0")
     with closing(open_app_db(tmp_path / "old.db")) as db:
         assert [get_place(db, name)["website_check"] for name in "ab"] == ["no problem found", "gone"]
         assert my_list(db)[0]["website_check"] == "no problem found"
+        assert all_searches(db)[0]["title"] == "Dentists in Berlin, Germany"
+
+
+def test_deleting_a_search(db, place):
+    first = save_search(db, BERLIN, "dentist", [place(id="a"), place(id="b")], finished=True)
+    second = save_search(db, BERLIN, "vet", [place(id="b")], finished=True)
+    save_to_list(db, place(id="a"), "new", "Call Kim")
+    delete_search(db, first)
+    assert [search["id"] for search in all_searches(db)] == [second]
+    assert get_place(db, "a") is None and get_place(db, "b")  # the other search still needs b
+    assert my_list(db)[0]["note_of_mine"] == "Call Kim"

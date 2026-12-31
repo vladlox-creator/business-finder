@@ -1,5 +1,6 @@
 import json
 import re
+from collections import Counter
 
 import pytest
 
@@ -26,7 +27,10 @@ def test_the_demo_has_every_kind_of_result(tmp_path):
         "gone", "needs work", "only social media", "small fixes", "no problem found", "no website known",
         "could not check"}
     assert all(place["email"].endswith(".example") for place in places if place["email"])
-    assert {place["group"] for place in places} == {"ready", "no contact", "skipped"}
+    groups = Counter(place["group"] for place in places)
+    # A real search for cafes in Norwich: 14 ready, 60 without a contact and 94 skipped
+    for group, share in ("ready", 0.08), ("no contact", 0.36), ("skipped", 0.56):
+        assert abs(groups[group] / len(places) - share) < 0.06, group
     assert {place["name"]: place["status"] for place in places}["Velvet Crumpet"] == "do not contact"
 
 

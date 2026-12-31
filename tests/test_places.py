@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 import places
-from places import clean_phone, clean_website, find_cities, find_places, is_clear, parse_place
+from places import KINDS, clean_phone, clean_website, find_cities, find_places, is_clear, parse_place
 
 NODE = {"type": "node", "id": 7, "lat": 52.5, "lon": 13.4, "tags": {
     "name": "Praxis  am Park", "addr:street": "Parkweg", "addr:housenumber": "34a", "addr:postcode": "13353",
@@ -181,6 +181,15 @@ def test_a_half_finished_answer_is_an_error(monkeypatch):
     monkeypatch.setattr(places.api, "post", lambda *args, **kwargs: Answer(answer))
     with pytest.raises(ValueError, match="too big"):
         find_places("area:5", ["shop=bakery"])
+
+
+def test_all_kinds_have_a_plural():
+    city = {"name": "Bristol", "country_name": "United Kingdom"}
+    assert [places.title_of(kind, city).removesuffix(" in Bristol, United Kingdom") for kind in KINDS] == [
+        "Bakeries", "Bars", "Beauty salons", "Bicycle shops", "Bookshops", "Cafes", "Car dealers", "Car repair shops",
+        "Clothes shops", "Dentists", "Doctors", "Driving schools", "Electricians", "Estate agents", "Florists", "Gyms",
+        "Hairdressers", "Hotels", "Language schools", "Lawyers", "Opticians", "Pharmacies", "Photographers",
+        "Physiotherapists", "Plumbers", "Restaurants", "Tattoo studios", "Toy shops", "Vets"]
 
 
 def test_all_kinds_have_correct_tags(monkeypatch):

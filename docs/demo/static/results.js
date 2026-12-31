@@ -90,8 +90,33 @@ function show() {
   found = places.filter(matches);
   $("found").textContent = found.length ? `${number(found.length)} business${found.length > 1 ? "es" : ""}` : "No business matches. Try fewer filters";
   showRows();
+  if ($("export")) {
+    $("ids").value = found.map(place => place.id).join(" ");
+    $("export").lastElementChild.textContent = `Export ${number(found.length)} row${found.length === 1 ? "" : "s"}`;
+    $("export").disabled = !found.length;
+  }
+  remember();
   if (map) drawMap();
 }
+
+// The filters are in the address, so they are still there when you come back
+function remember() {
+  const filters = new URLSearchParams({ tab: group() || "all" });
+  for (const id of ["words", "reason", "contact"]) if ($(id).value) filters.set(id, $(id).value);
+  if ($("new").checked) filters.set("new", "1");
+  history.replaceState(null, "", `?${filters}`);
+}
+
+function recall() {
+  const filters = new URLSearchParams(location.search);
+  const tab = [...document.getElementsByName("group")].find(one => (one.value || "all") === filters.get("tab"));
+  if (tab) tab.checked = true;
+  fillReasons();
+  for (const id of ["words", "reason", "contact"]) $(id).value = filters.get(id) || "";
+  for (const id of ["reason", "contact"]) if (!$(id).value) $(id).value = "";  // an unknown choice in the address
+  $("new").checked = filters.has("new");
+}
+addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
 
 // The map loads from another website, so it waits for a click
 const COLORS = { bad: "#a5280f", warn: "#b06f00" };
@@ -145,8 +170,8 @@ document.addEventListener("saved", event => {
 $("places").addEventListener("click", event => {
   if (!event.target.closest("a.name")) return;
   try {
-    sessionStorage.setItem("list", JSON.stringify({ title: document.title, back: location.pathname, ids: found.map(place => place.id) }));
+    sessionStorage.setItem("list", JSON.stringify({ title: document.title, back: location.pathname + location.search, ids: found.map(place => place.id) }));
   } catch { /* too long for this browser: then there is no previous and next */ }
 });
-fillReasons();
+recall();
 show();

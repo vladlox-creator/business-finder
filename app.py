@@ -24,6 +24,7 @@ from appdata import (
     all_projects,
     all_searches,
     change_project,
+    delete_search,
     get_place,
     get_search,
     group_of,
@@ -37,16 +38,17 @@ from background import Background
 from check import simplify
 from export import save_excel
 from finder import summarize
-from jobs import find_jobs
+from jobs import find_jobs, jobs_file
 from links import call_links, write_link
 from places import KINDS
-from score import SENTENCES, explain, lead, order
+from score import LEADS, SENTENCES, explain, lead, order
 
 # What the list shows of every business
 SHOWN = ("id", "name", "address", "postcode", "phone", "email", "latitude", "longitude", "website_check")
 ERRORS = {
     400: "The app does not understand this. Go back and check what you typed.",
     403: "The app only answers its own pages. Open it again from the start.",
+    409: "This search is still running. Stop it first.",
     404: "This page does not exist. The business or the search is not saved here any more.",
 }
 
@@ -75,6 +77,8 @@ def add_headers(response):
     response.headers["Content-Security-Policy"] = POLICY
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"  # the map wants to know who asks
+    if response.mimetype == "text/html":
+        response.headers["Cache-Control"] = "no-store"  # when you go back, the list shows the new status
     return response
 
 
@@ -103,6 +107,11 @@ def create_app(folder=".", demo=False, today=date.today):
     app.jinja_env.filters.update(day=lambda text: day(text, today()), when=lambda text: when(text, today()),
                                  calls=call_links, write=write_link)
     app.before_request(protect)
+
+    @app.context_processor
+    def menu():  # without Job Scraper and without projects, the page Work has nothing to show
+        return {"has_work": jobs_file().is_file() or bool(all_projects(db()))}
+
     app.after_request(add_headers)
     background = Background(folder)
     app.extensions["background"] = background
@@ -127,7 +136,8 @@ def create_app(folder=".", demo=False, today=date.today):
         find = list_finder(my_list(db()))
         ready = {search["id"]: sum(lead(place) == "ready" and not is_refused(find(place))
                                    for place in places_of(db(), search)) for search in searches}
-        return render_template("find.html", kinds=KINDS, searches=searches, ready=ready, state=background.now())
+        return render_template("find.html", kinds=KINDS, searches=searches, ready=ready, state=background.now(),
+                               typed=request.args)
 
     def find_search(number):
         return get_search(db(), number) or abort(404)
@@ -137,7 +147,8 @@ def create_app(folder=".", demo=False, today=date.today):
         search = find_search(number)
         find = list_finder(my_list(db()))
         places = []
-        for place in sorted(places_of(db(), search), key=order):
+        found = places_of(db(), search)
+        for place in sorted(found, key=order):
             tone, reason, detail = explain(place)
             mine = find(place)
             phone, call = next(iter(call_links(place["phone"])), ("", ""))
@@ -145,14 +156,32 @@ def create_app(folder=".", demo=False, today=date.today):
                            "write": write_link(place["email"]), "tone": tone, "reason": reason, "detail": detail,
                            "group": "skipped" if is_refused(mine) else lead(place),
                            "status": mine["status"] if mine else ""})
-        state = background.now()
-        return render_template("results.html", search=search, places=places,
-                               running=state["running"] and state["search"] == number)
+        places.sort(key=lambda place: LEADS.index(place["group"]))
+        return render_template("results.html", search=search, places=places, running=is_running(number),
+                               with_overture=any(place["id"].startswith("overture/") for place in found))
 
-    @app.get("/search/<int:number>/excel")
+    def is_running(number):
+        state = background.now()
+        return state["running"] and state["search"] == number
+
+    @app.post("/search/<int:number>/delete")
+    def remove_search(number):
+        find_search(number)
+        if is_running(number):
+            abort(409)
+        delete_search(db(), number)
+        if background.now()["search"] == number:
+            background.show(search=None, message="")
+        return redirect(url_for("start_page"))
+
+    @app.post("/search/<int:number>/excel")
     def excel(number):
-        search = find_search(number)
-        places, file = places_of(db(), search), io.BytesIO()
+        """Save the rows that the page shows, in the same order."""
+        search, file = find_search(number), io.BytesIO()
+        saved = {place["id"]: place for place in places_of(db(), search)}
+        places = [saved[name] for name in request.form.get("ids", "").split() if name in saved]
+        if not places:
+            abort(400)
         save_excel(places, summarize(search["title"], places), file)
         file.seek(0)
         name = simplify(search["title"]).replace(" ", "-")
@@ -229,7 +258,8 @@ def create_app(folder=".", demo=False, today=date.today):
         city, kind = " ".join(request.form.get("city", "").split())[:200], request.form.get("kind")
         if not city or kind not in KINDS:
             abort(400)
-        background.start(city, kind, "overture" in request.form)  # if one is running, the page shows that one
+        if not background.start(city, kind, "overture" in request.form, "again" in request.form):
+            return redirect(url_for("start_page", city=city, kind=kind))  # the page says why, and keeps what you typed
         return redirect(url_for("start_page"))
 
     @app.post("/stop")

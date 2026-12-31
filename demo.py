@@ -23,28 +23,44 @@ YEAR, TITLE, DESCRIPTION = "old copyright year", "no useful title", "no descript
 GONE, SOCIAL = "the website no longer exists", "the link is a social network or a directory"
 NO_WEBSITE, NO_ANSWER = "no website known", "the website did not answer"
 
-# Invented names, with the problems of the website, or with the reason why there is nothing to check
+# Invented names, with the problems of the website, or with the reason why there is nothing to check.
+# The shares are like in a real search: most businesses have no problem, or no website and no contact on the map
 CAFES = [
     ("The Paper Kettle", [PHONES, SECURE, YEAR]), ("Biscuit & Bolt", [PHONES, CONTACT]), ("Nine Teaspoons", GONE),
-    ("Lantern Yard Coffee", [SECURE, DESCRIPTION]), ("Marmalade Junction", SOCIAL), ("The Quiet Whisk", []),
-    ("Pigeon & Plum Cafe", [CONTACT, TITLE]), ("Crumbs on Canvas", [DESCRIPTION]), ("Oat Street Social", NO_WEBSITE),
-    ("The Upside Down Mug", []), ("Bramble Desk Cafe", [YEAR]), ("Toast Harbour Rooms", NO_WEBSITE),
-    ("Copper Spoon Lane", SOCIAL), ("Second Cup Library", [TITLE, DESCRIPTION]), ("Velvet Crumpet", NO_ANSWER),
-    ("Fox Under Table", []), ("Sunday Saucer", GONE), ("The Folded Napkin", NO_WEBSITE),
+    ("Marmalade Junction", SOCIAL), ("Oat Street Social", NO_WEBSITE), ("Sunday Saucer", GONE),
+    ("Copper Spoon Lane", SOCIAL), ("Lantern Yard Coffee", [DESCRIPTION]), ("Crumbs on Canvas", [DESCRIPTION]),
+    ("Second Cup Library", [TITLE, DESCRIPTION]), ("Bramble Desk Cafe", [YEAR]), ("Velvet Crumpet", NO_ANSWER),
+    ("Gravel & Cream", NO_ANSWER), ("The Borrowed Ladle", NO_ANSWER), ("The Upside Down Mug", []),
+    *((name, []) for name in (
+        "The Quiet Whisk", "Pigeon & Plum Cafe", "Fox Under Table", "Teapot Parliament", "The Mended Saucepan",
+        "Clementine Shelf", "Porridge & Prose", "The Polite Badger", "Window Seat Eleven", "Thimble & Toast",
+        "Cardigan Coffee Rooms", "The Slow Umbrella", "Pocketful of Scones", "Harbour Button Cafe", "The Tin Elephant",
+        "Rhubarb Post Office")),
+    *((name, NO_WEBSITE) for name in (
+        "Toast Harbour Rooms", "The Folded Napkin", "Butter Lane Bench", "The Spare Teacup", "Mustard Door Cafe",
+        "Jam Before Noon", "The Crooked Croissant", "Lemon Ladder", "Buttonhole Brunch", "The Second Sandwich",
+        "Walnut Whistle", "Corner of Cocoa", "The Rainy Muffin", "Paperclip Pantry",
+        "Turnip & Tea", "Doormat Deli Cafe")),
 ]
 HAIRDRESSERS = [
-    ("Comb & Compass", [PHONES, SECURE, CONTACT, YEAR]), ("The Tidy Fringe", []), ("Snip Lantern", NO_WEBSITE),
-    ("Curl Observatory", SOCIAL), ("Parting Words Hair", [SECURE, YEAR]), ("Ribbon & Razor Room", [DESCRIPTION]),
-    ("Loose Ends Studio", GONE), ("Halo Street Hair", []), ("The Patient Scissors", [CONTACT]),
-    ("Bob & Weave Parlour", NO_WEBSITE),
+    ("Comb & Compass", [PHONES, SECURE, CONTACT, YEAR]), ("Curl Observatory", SOCIAL), ("Loose Ends Studio", GONE),
+    ("Ribbon & Razor Room", [DESCRIPTION]), ("Parting Words Hair", [YEAR]), ("The Patient Scissors", NO_ANSWER),
+    *((name, []) for name in (
+        "The Tidy Fringe", "Halo Street Hair", "Mirror & Marigold", "The Calm Clipper", "Ponytail Bureau",
+        "Velcro & Vanity", "The Feather Desk", "Tangle Town Hall")),
+    *((name, NO_WEBSITE) for name in (
+        "Snip Lantern", "Bob & Weave Parlour", "The Left Parting", "Hairpin Harbour", "Rinse & Rhyme",
+        "The Wooden Comb Club", "Shampoo Semaphore", "The Copper Curler", "Split Ends Society")),
 ]
 CHAINS = {"The Upside Down Mug"}
+# Without a website, few businesses have a phone on the map
+PHONES_ON_THE_MAP = {"Nine Teaspoons", "Marmalade Junction", "Oat Street Social", "Curl Observatory", "Velvet Crumpet"}
 MY_LIST = {
     "The Paper Kettle": ("contacted", "Showed them a first sketch. They want to think about it.", "2026-12-30"),
     "Biscuit & Bolt": ("interested", "Needs a menu and a booking form.", "2026-12-28"),
     "Nine Teaspoons": ("new", "Is it still open? Walk past and look.", "2026-12-31"),
     "Marmalade Junction": ("new", "", ""),
-    "Lantern Yard Coffee": ("contacted", "Sent an email with two pictures.", "2027-01-08"),
+    "Lantern Yard Coffee": ("contacted", "Sent an email with two ideas.", "2027-01-08"),
     "Curl Observatory": ("contacted", "", ""),
     "Comb & Compass": ("won", "Five pages, starts in February.", ""),
     "Velvet Crumpet": ("do not contact", "Asked me not to write again.", ""),
@@ -64,15 +80,16 @@ def invent(kind, number, name, website):
     """
     address = "".join(letter for letter in name.lower() if letter.isalpha()) + ".example"
     read = isinstance(website, list)
+    shown = read and CONTACT not in website  # then the website also shows the phone, and sometimes an email
     result = {"note": "" if read else website, "remarks": [], **({"problems": website} if read else {})}
-    phone = f"+44 117 496 {len(kind) * 40 + number:04}" if number % 5 != 4 else ""
+    phone = f"+44 117 496 {len(kind) * 40 + number:04}" if read or name in PHONES_ON_THE_MAP else ""
     return {
         "id": f"{kind}/{number + 1}", "name": name, "kind": kind, "address": f"{number * 7 + 3} Example Street",
-        "postcode": "", "city": "Bristol", "phone": phone, "email": f"hello@{address}" if read and number % 3 else "",
+        "postcode": "", "city": "Bristol", "phone": phone, "email": f"hello@{address}" if shown and number % 3 else "",
         "website": "", "opening_hours": "Mo-Sa 09:00-17:00" if number % 2 else "",
         "chain": name in CHAINS, "address_status": "",
-        "email_status": "from the website" if read and number % 3 else "",
-        "phone_status": "confirmed on the website" if read and phone else "", "map_link": "",
+        "email_status": "from the website" if shown and number % 3 else "",
+        "phone_status": "confirmed on the website" if shown else "from the map only" if phone else "", "map_link": "",
         "checked_on": TODAY.isoformat() if read else "", "note": result["note"], "remarks": "",
         "latitude": 51.4545 + (number * 37 % 23 - 11) / 900, "longitude": -2.5879 + (number * 53 % 29 - 14) / 600,
         **rate(result)}
