@@ -87,7 +87,8 @@ CONTACT_LINKS = (
 
 # Links where customers can write or book. The first group is part of an address: smile.example/book-now
 BOOKING_LINKS = (
-    "afspraak", "appointment", "book", "buch", "cita", "prenot", "reserv", "rezerw", "rezerv", "termin", "wizyt",
+    "afspraak", "appointment", "bestell", "book", "buch", "cita", "commande", "order", "prenot",
+    "reserv", "rezerv", "rezerw", "termin", "wizyt",
     "booksy.com", "calendly.com", "deliveroo.", "doctolib.", "forms.gle", "fresha.com", "jameda.de", "just-eat.",
     "lieferando.", "opentable.", "quandoo.", "setmore.com", "simplybook.", "thefork.", "treatwell.", "ubereats.com",
     "wa.me", "whatsapp.com",

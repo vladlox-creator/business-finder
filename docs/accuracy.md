@@ -102,3 +102,13 @@ The mapper 9_tab wrote [how they updated the hotels in Geneva](https://www.opens
 - **Closed for now** (`disused=yes`): such a hotel is not a lead anymore
 - **Brands** (`brand`): a hotel with a brand that is not its own name belongs to a group. In Geneva, Salzburg, York and Lisbon, 838 hotels, 16 are not offered as leads anymore because of these two details
 - **Old names** (`old_name`): I don't use them. They matched one more hotel in Geneva, and its website was from before the hotel changed its name
+
+## Six new cities
+
+On 31 December 2026, I searched six places that I had never used before: hotels in Innsbruck, restaurants in Tartu and Galway, cafes in Utrecht, dentists in Verona and florists in Leipzig. Together 517 businesses. The app said about 31 of the possible contacts that their website is gone, broken, only a placeholder or needs work. I opened every website in a browser with the size of a phone, and asked two name servers about the ones that are gone.
+
+- **29 of 31 were right**
+- One website had a big button "Order online", but the app said that there is no way to order. This is corrected
+- One hotel shows a small page to choose the language first. Only this page has no version for phones, the pages behind it have one. The app still gets this wrong
+
+In nine other cities I looked at the websites that only Overture knows and that don't work anymore. Some belonged to somebody else, for example to a band with nearly the same name as a restaurant. Now such a website only counts if its address has the name of the business. Without it, the list says "No website on the map". This changed 9 of 2,184 businesses.

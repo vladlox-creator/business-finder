@@ -65,6 +65,7 @@ def test_copyright_year(text, year):
     ("<form><textarea></textarea></form>", True),
     ('<input type="email">', True),
     ('<a href="/book-now">Book</a>', True),
+    ('<a href="https://menu.example/order-online">Order online</a>', True),
     ('<a href="https://wa.me/4930123456">WhatsApp</a>', True),
     ('<iframe src="https://www.opentable.com/widget"></iframe>', True),
     ('<form><input type="search"></form><a href="/team">Team</a>', False),
