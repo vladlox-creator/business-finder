@@ -125,6 +125,7 @@ NOT_READ = {  # why a website was not read -> what the list says
 CHECKS = ("broken", "needs work", "gone", "only on another platform", "no website known", "small fixes",
           "could not check", "not checked", "no problem found")
 REASONS = CHECKS[:5]  # good reasons to contact a business
+LOOK_FIRST = tuple(check for check in REASONS if check != "needs work")  # there can be a better website somewhere
 NEEDS_WORK = 20  # points: one big problem is enough
 
 
@@ -141,7 +142,7 @@ def explain(place):
         "broken": ("bad", "Website is broken", failed.capitalize()),
         "gone": ("warn", "Website is gone", "It may be closed, or have a new website"),
         "only on another platform": ("warn", "Only on another platform", "The map has no website of its own"),
-        "no website known": ("", "No website on the map", "It can still have one. Look first"),
+        "no website known": ("", "No website on the map", "It can still have one"),
         "not checked": ("", "Not checked yet", ""),
         "no problem found": ("", "No problem found", "The app does not look at speed or design"),
     }.get(check, ("", "Could not check the website", failed.capitalize()))

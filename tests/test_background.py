@@ -1,11 +1,12 @@
 import threading
+from contextlib import closing
 
 import pytest
 from test_finder import BERLIN, result
 
 import background
 import finder
-from appdata import get_search, open_app_db, places_of
+from appdata import get_search, open_app_db, places_of, save_website
 from background import Background
 
 ELEMENTS = [{"type": "node", "id": number, "lat": 52.5 + number, "lon": 13.4, "tags": {
@@ -49,6 +50,17 @@ def test_check_again_opens_every_website_again(runner, monkeypatch):
         assert runner.start("Berlin", "dentist", again=again)
         finish(runner)
         assert len(visited) == count
+
+
+def test_a_website_that_you_found_stays(runner, tmp_path):
+    with closing(open_app_db(tmp_path / "app.db")) as db:
+        save_website(db, {"id": "node/1", "website": "https://found.example"})
+    for again in False, True:
+        assert runner.start("Berlin", "dentist", again=again)
+        number = finish(runner)["search"]
+        with closing(open_app_db(tmp_path / "app.db")) as db:
+            websites = [place["website"] for place in places_of(db, get_search(db, number))]
+        assert websites == ["https://0.example", "https://found.example", "https://2.example"]
 
 
 def test_only_one_search_at_a_time_and_stop(runner, monkeypatch, tmp_path):

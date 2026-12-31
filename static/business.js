@@ -16,6 +16,11 @@ if (index >= 0) {
   document.getElementById("pager").hidden = false;
 }
 
+document.querySelector(".paste form")?.addEventListener("submit", event => { // it opens several pages of the website
+  event.target.lastElementChild.textContent = "Checking...";
+  event.target.lastElementChild.disabled = true;
+});
+
 const copy = document.getElementById("copy");
 copy?.addEventListener("click", async () => {
   const facts = [...document.querySelectorAll(".proof li")].map(item => [...item.children].map(part => part.textContent).join(". "));

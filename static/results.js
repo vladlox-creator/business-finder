@@ -65,7 +65,11 @@ function addPlace(place) {
   add(who, "span", [place.address, place.postcode].filter(Boolean).join(", "), "muted");
   const why = add(row, "td", undefined, place.tone);
   add(why, "b", place.reason);
-  add(why, "span", place.detail, "muted");
+  add(why, "span", place.detail, "muted").after(" ");
+  if (place.look && place.group !== "skipped") {
+    Object.assign(add(why, "a", "Search the web"), { href: place.look, target: "_blank", rel: "noopener noreferrer" })
+      .setAttribute("aria-label", `Search the web for ${place.name}`);
+  }
   const contact = add(row, "td", undefined, "contact");
   if (place.status !== "do not contact") {
     addContact(contact, "phone", place.phone, "Call", place.call);

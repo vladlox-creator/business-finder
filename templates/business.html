@@ -24,8 +24,17 @@
       {% if place.checked_on %}<p class="muted">Checked on {{ place.checked_on | day }}</p>{% endif %}
       <p class="acts">
         {% if place.website_check != "gone" %}{{ link(place.website, "Open the website", "open") }}{% endif %}
+        {% if look_first and not demo %}{{ link(place | look, "Search the web", "search") }}{% endif %}
         {% if problems %}<button id="copy" class="button" type="button">Copy the facts</button>{% endif %}
       </p>
+      {% if not demo %}
+      <details class="paste"{% if look_first %} open{% endif %}><summary>Did you find another website?</summary>
+        <form action="{{ url_for('change_website', place_id=place.id) }}" method="post">
+          <label class="hidden" for="website">Address of the website</label><input id="website" name="website" maxlength="2000" placeholder="www.example.com" autocomplete="off" inputmode="url">
+          <button class="button">Check it</button>
+        </form>
+      </details>
+      {% endif %}
     </section>
     <section>
       <h2>Contact</h2>

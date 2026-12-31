@@ -2,14 +2,16 @@ import io
 import json
 import re
 import sqlite3
+from contextlib import closing
 from datetime import date
 
 import pytest
 from openpyxl import load_workbook
+from test_finder import BERLIN, result
 from werkzeug.test import Client
 
 from app import ERRORS, create_app, day, in_folder, when
-from appdata import open_app_db, save_search
+from appdata import open_app_db, own_websites, save_search
 
 
 @pytest.fixture
@@ -178,6 +180,31 @@ def test_one_business(client, number):
     assert '"status": "interested"' in client.get(f"/search/{number}").text
     post(client, "/business/node/1", status="")
     assert "Call Kim" not in client.get("/business/node/1").text
+
+
+def test_a_website_that_you_found(client, tmp_path, place, monkeypatch):
+    checked = []
+
+    def visit_all(websites):
+        checked.extend(websites)
+        return ((website, [result(problems=["no version for phones"])]) for website in websites)
+    monkeypatch.setattr("finder.visit_all", visit_all)
+    row = {**place(website="", website_check="no website known"), "other_names": []}
+    with closing(open_app_db(tmp_path / "app.db")) as db:
+        save_search(db, BERLIN, "dentist", [row], finished=True)
+    page = client.get("/business/node/1").text
+    assert "https://www.google.com/search?q=Smile+Dental" in page and "Did you find another website?" in page
+    post(client, "/business/node/1", status="new", note="Call Kim")
+    assert post(client, "/business/node/1/website", website="smile.example").status_code == 302
+    page = client.get("/business/node/1").text
+    assert checked == ["https://smile.example"] and "No version for phones" in page and "Call Kim" in page
+    with closing(open_app_db(tmp_path / "app.db")) as db:
+        assert own_websites(db) == {"node/1": "https://smile.example"}
+    assert post(client, "/business/node/1/website", website="not a website").status_code == 400
+    post(client, "/business/node/1/website", website="")
+    assert "No website on the map" in client.get("/business/node/1").text
+    client.application.extensions["background"].show(running=True)
+    assert post(client, "/business/node/1/website", website="smile.example").status_code == 409
 
 
 def test_my_list(client, number):

@@ -26,6 +26,7 @@ def open_app_db(path):
         CREATE TABLE IF NOT EXISTS searches (
             id INTEGER PRIMARY KEY, kind, city, title, place_ids, finished, saved_at, UNIQUE (kind, city));
         CREATE TABLE IF NOT EXISTS my_list (id PRIMARY KEY, data, status, note, next_contact, changed_at);
+        CREATE TABLE IF NOT EXISTS own_websites (id PRIMARY KEY, website);
         CREATE TABLE IF NOT EXISTS projects (
             id INTEGER PRIMARY KEY, title, link UNIQUE, price, status, note, next_step, changed_at);
     """)
@@ -91,6 +92,19 @@ def places_of(db, search):
 def get_place(db, place_id):
     row = db.execute("SELECT data FROM places WHERE id = ?", (place_id,)).fetchone()
     return row and json.loads(row["data"])
+
+
+def save_website(db, place):
+    """Remember the website that you found yourself, also for the next search. An empty one is forgotten."""
+    with db:
+        db.execute("DELETE FROM own_websites WHERE id = ?", (place["id"],))
+        if place["website"]:
+            db.execute("INSERT INTO own_websites VALUES (?, ?)", (place["id"], place["website"]))
+        db.execute("UPDATE places SET data = ? WHERE id = ?", (json.dumps(place), place["id"]))
+
+
+def own_websites(db):
+    return dict(map(tuple, db.execute("SELECT id, website FROM own_websites")))
 
 
 def save_to_list(db, place, status, note="", next_contact=""):

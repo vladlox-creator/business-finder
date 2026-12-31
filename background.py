@@ -4,7 +4,8 @@ import threading
 from contextlib import closing
 from pathlib import Path
 
-from appdata import open_app_db, save_search
+from appdata import open_app_db, own_websites, save_search
+from check import TAKEN
 from emails import website_of
 from finder import SearchError, check_websites, find_businesses
 from places import KINDS
@@ -54,6 +55,17 @@ class Background:
     def stop(self):
         self.stopping.set()
 
+    def check_one(self, place, website):
+        """Check a website that you found yourself. Return the business with its new details."""
+        place = {**place, "website": website}
+        for field in "phone", "address":  # these came from the old website, not from the map
+            if place[f"{field}_status"] == TAKEN:
+                place[field] = ""
+        with closing(open_db(self.folder / "finder.db")) as db:
+            forget_check(db, place)
+            check_websites(db, [place], progress=lambda *numbers: None)
+        return place
+
     def run(self, city, kind, with_overture, again):
         try:
             with (closing(open_db(self.folder / "finder.db")) as db,
@@ -71,6 +83,9 @@ class Background:
     def search(self, db, app_db, city_name, kind, with_overture, again):
         city, places = find_businesses(db, city_name, kind, KINDS[kind], with_overture,
                                        say=lambda text: self.show(message=text))
+        own = own_websites(app_db)
+        for place in places:
+            place["website"] = own.get(place["id"], place["website"])
         if again:
             for place in places:
                 for website in place["website"], website_of(place["map_email"]):
