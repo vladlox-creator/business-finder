@@ -1,6 +1,6 @@
 # Business Finder
 
-[![Tests](https://github.com/vladlox-creator/business-finder/actions/workflows/tests.yml/badge.svg)](https://github.com/vladlox-creator/business-finder/actions/workflows/tests.yml)
+[![Tests](https://github.com/vladlox-creator/business-finder/actions/workflows/tests.yml/badge.svg)](https://github.com/vladlox-creator/business-finder/actions/workflows/tests.yml) [![PyPI](https://img.shields.io/pypi/v/business-finder)](https://pypi.org/project/business-finder/)
 
 **In one sentence:** you type a city and a kind of business, for example "Graz, restaurant", and get an Excel list with phones, public emails, and which of them have no website or a broken one.
 
