@@ -25,6 +25,7 @@ It is one program, and both ways do the same search:
 - **It checks each row.** It opens the website of the business and compares the phone, address and email. Next to each one you see "confirmed on the website", "different on the website" or "not checked"
 - **It finds missing emails and phones.** For dentists in Berlin, the list went from 141 emails to 356, and got 62 more phone numbers
 - **It looks for websites that are not on the map.** It tries likely names, and takes a website only if it shows the phone or address of the business
+- **It helps if something is missing.** Without an email, you get a link to the contact form of the website. Without an address, you see the nearest one on the map, marked as "near"
 - **It saves businesses, not people.** `info@` is saved, `anna.schmidt@` never is
 - **It checks the websites too.** Does the website still exist, does it open without a warning, and is it more than a page like "This domain is for sale"? Is there a version for phones, a secure connection, a way to write or call? You see every problem with an explanation. It says "no problem found" and not "good", because it doesn't look at speed or design
 - **It shows who to contact first.** "Ready to contact" has the businesses with a reason and a phone or email. The most common reason is that the map has no website, so there is a button to search the web first. If you find one, paste it and the app checks it at once. Chains are skipped, because a branch doesn't buy a website

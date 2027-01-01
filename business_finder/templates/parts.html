@@ -18,4 +18,4 @@
 
 {# On a computer you see the number, on a phone a button #}
 {% macro contact(place) %}{% for number, link in (place.phone | calls)[:1] %}{% if link %}<a href="{{ link }}">{{ icon("phone") }}<span class="wide">{{ number }}</span><span class="short">Call</span></a>{% else %}<span>{{ number }}</span>{% endif %}{% endfor %}
-{% if place.email | write %}<a href="{{ place.email | write }}">{{ icon("mail") }}<span class="wide">{{ place.email }}</span><span class="short">Write</span></a>{% elif place.email %}<span>{{ place.email }}</span>{% endif %}{% endmacro %}
+{% if place.email | write %}<a href="{{ place.email | write }}">{{ icon("mail") }}<span class="wide">{{ place.email }}</span><span class="short">Write</span></a>{% elif place.email %}<span>{{ place.email }}</span>{% endif %}{% if place | form and not place.email %}<a href="{{ place | form }}" target="_blank" rel="noopener noreferrer">{{ icon("open") }}<span class="wide">Contact form</span><span class="short">Form</span></a>{% endif %}{% endmacro %}

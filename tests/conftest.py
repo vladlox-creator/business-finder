@@ -36,6 +36,12 @@ def no_guesses(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_neighbours(monkeypatch):
+    """No place has another address close by. A test that needs one gives its own answer."""
+    monkeypatch.setattr("business_finder.finder.nearest_addresses", lambda places, country: [""] * len(places))
+
+
+@pytest.fixture(autouse=True)
 def no_internet(monkeypatch):
     """A test that forgets to replace the network fails instead of visiting real sites."""
     def refuse(*args, **kwargs):

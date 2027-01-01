@@ -189,3 +189,20 @@ def test_a_closed_business_is_no_lead(place):
 def test_every_result_has_a_place_in_the_order():
     others = {"needs work", "small fixes", "no problem found", "could not check"}
     assert set(score.NOT_READ.values()) | others == set(score.CHECKS)
+
+
+@pytest.mark.parametrize("page, found", [
+    ('<form action="/send"><input name="email"><textarea name="message"></textarea></form>', True),
+    ('<form id="commentform"><textarea name="comment"></textarea></form>', False),
+    ('<form class="review-form"><textarea></textarea></form>', False),
+    ('<form><input type="email"><button>Get the newsletter</button></form>', False),
+    ('<textarea class="g-recaptcha-response"></textarea>', False),
+])
+def test_a_form_to_write_a_message(page, found):
+    assert score.has_message_form(BeautifulSoup(page, "html.parser")) is found
+
+
+def test_a_business_with_only_a_contact_form_can_be_contacted(place):
+    here = place(phone="", email="", website_check="needs work")
+    assert score.lead(here) == "no contact"
+    assert score.lead({**here, "contact_form": "https://smile.example/contact"}) == "ready"

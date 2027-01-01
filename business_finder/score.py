@@ -24,6 +24,7 @@ SENTENCES = {
 }
 OLD = 4  # years
 FORM_WORD = re.compile(r"(?<![a-z])forms?(?![a-z])|hsforms|jotform|typeform")
+NO_MESSAGE = re.compile(r"comment|review|g-recaptcha|search|checkout|cart|guestbook")
 SCRIPT_ROOTS = ["root", "app", "__next", "__nuxt", "___gatsby", "SITE_CONTAINER"]  # a script writes the page in here
 YEAR = r"((?:19|20)\d\d)"
 # "© 2019", "© Smile Dental 2015-2019", "2019 ©". The dash is kept, see copyright_year
@@ -93,6 +94,19 @@ def has_form(soup):
         return True
     links = [link.get("href") or link.get("src") or "" for link in soup.find_all(["a", "iframe"])]
     return any(word in link.lower() for link in links if "facebook." not in link for word in BOOKING_LINKS)
+
+
+def has_message_form(soup):
+    """A form to write a message to the business. A comment, a review or a newsletter is something else."""
+    for text in soup.find_all("textarea"):
+        form = text.find_parent("form")
+        if not form:
+            continue
+        names = [word for tag in (form, text) for word in (*tag.get("class", []), *(tag.get(name, "") for name in
+                                                                                 ("id", "name", "action")))]
+        if not NO_MESSAGE.search(" ".join(names).lower()):
+            return True
+    return False
 
 
 def may_have_form(soup):
@@ -181,7 +195,7 @@ def lead(place):
     """Return the group of a business: can you contact it, and is there a reason to?"""
     if place["website_check"] not in REASONS or place.get("chain") or place.get("namesake") or place.get("closed"):
         return "skipped"  # a branch of a chain does not buy a website
-    return "ready" if place["phone"] or place["email"] else "no contact"
+    return "ready" if place["phone"] or place["email"] or place.get("contact_form") else "no contact"
 
 
 def order(place):

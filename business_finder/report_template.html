@@ -163,6 +163,7 @@ function show() {
     const address = add(row, "td", [place.address, `${place.postcode} ${place.city}`.trim()].filter(Boolean).join(", "));
     address.dataset.name = "Address";
     addStatus(address, place.address_status);
+    if (!place.address && place.nearest_address) addStatus(address, `near ${place.nearest_address}`);
     const phone = add(row, "td");
     phone.dataset.name = "Phone";
     place.calls.forEach(([shown, call], index) => {
@@ -174,6 +175,7 @@ function show() {
     email.dataset.name = "Email";
     if (place.email) addLink(email, place.email, place.write);
     addStatus(email, place.email_status);
+    if (!place.email && place.form) addLink(email, "Contact form", place.form, `Contact form of ${place.name}`);
     const links = add(row, "td");
     if (place.website) { addLink(links, "Website", place.website, `Website of ${place.name}`); links.append(" "); }
     if (place.map_link) addLink(links, "Map", place.map_link, `${place.name} on the map`);

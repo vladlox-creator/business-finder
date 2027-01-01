@@ -30,7 +30,7 @@ const simplify = text => text.toLowerCase().normalize("NFKD").replace(/\p{M}/gu,
 
 function matches(place) {
   const words = simplify($("words").value).split(/\s+/).filter(Boolean);
-  const text = simplify(`${place.name} ${place.address} ${place.postcode}`);
+  const text = simplify(`${place.name} ${place.address} ${place.nearest_address} ${place.postcode}`);
   return inGroup(place) && words.every(word => text.includes(word))
     && (!$("reason").value || place.website_check === $("reason").value)
     && !($("new").checked && place.status)
@@ -65,7 +65,8 @@ function addPlace(place) {
   row.dataset.id = place.id;
   const who = add(row, "td");
   add(who, "a", place.name, "name").href = page(place);
-  add(who, "span", [place.address, place.postcode].filter(Boolean).join(", "), "muted");
+  add(who, "span", [place.address || (place.nearest_address && `near ${place.nearest_address}`), place.postcode]
+    .filter(Boolean).join(", "), "muted");
   const why = add(row, "td", undefined, place.tone);
   add(why, "b", place.reason);
   add(why, "span", place.detail, "muted");
@@ -78,6 +79,7 @@ function addPlace(place) {
   if (place.status !== "do not contact") {
     addContact(contact, "phone", place.phone, "Call", place.call);
     addContact(contact, "mail", place.email, "Write", place.write);
+    addContact(contact, "open", place.form && "Contact form", "Form", place.form);
   }
   const status = $("status").content.firstElementChild.cloneNode(true);
   Object.assign(status.dataset, { place: place.id, name: place.name, saved: place.status });
