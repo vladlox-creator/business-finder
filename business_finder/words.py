@@ -29,6 +29,8 @@ BUSINESS_WORDS = {
     "sekretariat", "sklep",
     # Czech
     "penzion", "rezervace",
+    # Romanian, Estonian and others
+    "bakkerij", "cazare", "customercare", "kohvik", "pizzeria", "pub", "restoran", "rezervari", "ufficio",
 }
 # People also write such words together with others: zahnarztpraxis-mitte@
 BUSINESS_PARTS = (
@@ -69,13 +71,16 @@ FREE_MAIL = re.compile(
 # Social networks and directories: not the business's own website, and most of them ban programs.
 # A name that ends with a dot has many endings: tripadvisor.com, tripadvisor.co.uk
 DIRECTORIES = (
-    "alihuaren.com", "bedsandhotels.com", "booking.com", "booksy.com", "deliveroo.", "doctolib.", "facebook.com",
-    "fb.com", "fb.me", "fresha.com", "g.page", "goo.gl", "google.", "hotelplanner.com", "instagram.com", "jameda.de",
-    "just-eat.", "lieferando.de", "linkedin.com", "linktr.ee", "myspace.com", "nordqr.com", "opentable.",
-    "pagesjaunes.fr", "petitfute.com", "phorest.com", "planity.com", "privateaser.com", "quandoo.",
-    "restaurantsnapshot.com", "salonized.com", "salonkee.", "thefork.", "tiktok.com", "treatwell.", "tripadvisor.",
-    "twitter.com", "ubereats.com", "wa.me", "whatsapp.com", "x.com", "yell.com", "yelp.", "youtu.be", "youtube.be",
-    "youtube.com", "zenchef.com",
+    "abnb.me", "airbnb.", "alihuaren.com", "bedsandhotels.com", "bio.site", "book.app", "booking.com", "booksy.",
+    "calendly.com", "deliveroo.", "doctolib.", "facebook.com", "fb.com", "fb.me", "forms.gle", "fresha.com", "g.co",
+    "g.page", "gmaps.top", "goo.gl", "google.", "hotelplanner.com", "iabilet.ro", "instagram.com", "jameda.de",
+    "jany.io", "just-eat.", "lieferando.de", "linkedin.com", "linktr.ee", "lnk.bio", "myspace.com", "nearcut.com",
+    "nordqr.com", "opentable.", "pagesjaunes.fr", "petitfute.com", "phorest.com", "placestars.com", "placeweb.site",
+    "planity.com", "privateaser.com", "quandoo.", "restaurantsnapshot.com", "salonized.com", "salonkee.",
+    "setmore.com", "share.google", "simplybook.it", "sumupbookings.com", "t.me", "tableonline.fi", "thefork.",
+    "tiktok.com", "treatwell.", "tripadvisor.", "twitter.com", "ubereats.com", "wa.me", "whatsapp.com",
+    "wikipedia.org", "x.com", "yell.com", "yelp.", "ymaps.top", "youtu.be", "youtube.be", "youtube.com",
+    "zenchef.com",
 )
 
 # Words in links to a contact page, the best ones first

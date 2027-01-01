@@ -352,3 +352,25 @@ def test_a_page_that_asks_if_you_are_a_person(sites, ask):
     pages["https://smile.example"] = "<title>Just a moment...</title>Checking your browser"
     found = ask("https://smile.example")
     assert not found["read"] and found["note"] == "the website only opens for people"
+
+
+@pytest.mark.parametrize("name, kind, domain, email, taken", [
+    ("Sangria", "restaurant", "sangriagalway.com", "sangriagalway@gmail.com", True),
+    ("Hotel Silva", "hotel", "hotelsilva.ro", "silva@hotelsilva.ro", True),
+    ("Art Floral", "florist", "hochzeitsfloristik.de", "info@art-floral.de", True),
+    ("Hotel Eden", "hotel", "eden.ro", "cazare@eden.ro", True),
+    ("Sangria", "restaurant", "sangria.ie", "maria.sangria@gmail.com", False),
+    ("Anna Schmidt", "restaurant", "annaschmidt.de", "anna@annaschmidt.de", False),
+    ("Zahnarztpraxis Schmidt", "dentist", "zahnarzt-schmidt.de", "schmidt@zahnarzt-schmidt.de", False),
+    ("Sangria", "restaurant", "sangria.ie", "info@webdesigner.ie", False),
+    ("Hotel Kaden", "hotel", "hotel-kaden.de", "f.kaden@t-online.de", False),
+])
+def test_more_addresses_with_the_name(place, name, kind, domain, email, taken):
+    here = place(name=name, kind=kind, city="Galway", address="Middle Street 19")
+    assert choose_email([email], {domain}, here) == (email if taken else "")
+
+
+def test_the_branch_in_this_city_is_better(place):
+    here = place(name="Cocoon Hotel Hauptbahnhof", kind="hotel", city="Salzburg")
+    emails = ["hauptbahnhof@cocoon.de", "salzburg@cocoon.de"]
+    assert choose_email(emails, {"cocoon.de"}, here) == "salzburg@cocoon.de"

@@ -10,6 +10,9 @@ DIFFERENT = "different on the website"
 NOT_CHECKED = "not checked"  # there is no website, or it could not be read
 
 NUMBER = re.compile(r"\+?\(?\d[\d\s()./\u2010-\u2013-]{5,24}\d")
+# "Tel.: +43 316 123456" in the text. A number without such a word can be anything
+WITH_LABEL = re.compile(r"\b(?:tel|telefon|telefono|telefone|telephone|phone|mobil|mobile|call us)\b[^\d+(\n]{0,12}"
+                        r"(\+?\(?\d[\d\s()./\u2010-\u2013-]{5,24}\d)", re.I)
 # People write one street in several ways
 STREETS = {"str": "strasse", "st": "street", "saint": "street", "rd": "road", "ave": "avenue", "av": "avenue",
            "sq": "square", "ln": "lane", "dr": "drive", "hwy": "highway", "blvd": "boulevard", "bd": "boulevard",
@@ -79,6 +82,61 @@ def structured(soup):
     return emails, phones, addresses
 
 
+DAYS = {"monday": "Mo", "tuesday": "Tu", "wednesday": "We", "thursday": "Th", "friday": "Fr", "saturday": "Sa",
+        "sunday": "Su"}
+# What some website builders write if the owner fills in nothing
+NO_REAL_HOURS = re.compile(r"[a-z,; -]*(?:0?9:00-17:00|00:00-23:59)(?:[a-z,; -]+(?:0?9:00-17:00|00:00-23:59))*", re.I)
+CLOCK = re.compile(r"([01]?\d|2[0-4]):([0-5]\d)")
+
+
+def opening_hours(soup):
+    """Return the opening hours that a page gives to search engines, like the map writes them: Mo-Fr 09:00-18:00.
+
+    If a page has several, for example of every branch, nobody can say which ones are right.
+    """
+    found = set()
+
+    def times(node):
+        rows: dict[str, list[str]] = {}
+        for one in node if isinstance(node, list) else [node]:
+            if not isinstance(one, dict) or one.get("validFrom"):  # only for some days of the year
+                return ""
+            clock = [CLOCK.match(str(one.get(key) or "")) for key in ("opens", "closes")]
+            if not all(clock):
+                return ""
+            span = "-".join(f"{int(part[1]):02}:{part[2]}" for part in clock)
+            days = one.get("dayOfWeek") or []
+            for day in days if isinstance(days, list) else [days]:
+                name = DAYS.get(str(day).rsplit("/", 1)[-1].casefold())
+                if name and span != "00:00-00:00":  # this is how many write closed
+                    rows.setdefault(name, []).append(span)
+        lines: list[list] = []  # the days with the same hours, one after the other
+        for day in DAYS.values():
+            spans = ",".join(sorted(rows.get(day, [])))
+            if lines and lines[-1][2] == spans:
+                lines[-1][1] = day
+            else:
+                lines.append([day, day, spans])
+        return "; ".join(f"{first}{f'-{last}' * (first != last)} {spans}" for first, last, spans in lines if spans)
+
+    def walk(node):
+        for child in node if isinstance(node, list) else node.values() if isinstance(node, dict) else []:
+            walk(child)
+        if isinstance(node, dict):
+            if text := times(node["openingHoursSpecification"]) if node.get("openingHoursSpecification") else "":
+                found.add(text)
+            plain = node.get("openingHours")
+            plain = "; ".join(map(str, plain)) if isinstance(plain, list) else plain
+            if isinstance(plain, str) and re.match(r"(Mo|Tu|We|Th|Fr|Sa|Su)\b.*\d:\d\d", plain.strip()):
+                found.add(" ".join(plain.split())[:200])
+    for script in soup.find_all("script", type="application/ld+json"):
+        try:
+            walk(json.loads(script.string or ""))
+        except (ValueError, RecursionError):
+            continue
+    return "" if len(found) != 1 or NO_REAL_HOURS.fullmatch(min(found)) else found.pop()
+
+
 def check_phone(phone, site, chain):
     """Return the phone and its status. If the map has none, take it from a website that shows only one."""
     numbers = "|".join(re.sub(r"\D", "", number) for number in NUMBER.findall(site["text"]) + site["phones"])
@@ -86,8 +144,10 @@ def check_phone(phone, site, chain):
         if any(key and key in numbers for key in map(phone_key, phone.split(","))):
             return phone, CONFIRMED
         return phone, DIFFERENT if site["phones"] and not chain else MAP_ONLY
-    if not chain and len(set(map(phone_key, site["phones"]))) == 1:
-        return site["phones"][0], TAKEN
+    # A number in the text is good enough to fill the gap, but no reason to say that another one is wrong
+    shown = site["phones"] or [" ".join(number.split()) for number in WITH_LABEL.findall(site["text"])]
+    if not chain and len(set(map(phone_key, shown))) == 1 and phone_key(shown[0]):
+        return shown[0], TAKEN
     return "", ""
 
 
