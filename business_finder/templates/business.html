@@ -53,7 +53,8 @@
       <dl class="details">
         {% if place.phone %}<dt>Phone</dt><dd>{% for number, call in place.phone | calls %}{% if call %}<a href="{{ call }}">{{ number }}</a>{% else %}{{ number }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %} <span class="muted">{{ place.phone_status }}</span></dd>{% endif %}
         {% if place.email %}<dt>Email</dt><dd>{% if place.email | write %}<a href="{{ place.email | write }}">{{ place.email }}</a>{% else %}{{ place.email }}{% endif %} <span class="muted">{{ place.email_status }}</span></dd>{% endif %}
-        {% for name, value, status in (("Address", place.address, place.address_status), ("Opening hours", place.opening_hours, ""), ("Remarks", place.remarks, "")) if value %}
+        {% if place | form and not place.email %}<dt>Form</dt><dd><a href="{{ place | form }}" target="_blank" rel="noopener noreferrer">Contact form on the website</a></dd>{% endif %}
+        {% for name, value, status in (("Address", place.address, place.address_status), ("Nearest address", "" if place.address else place.nearest_address, "on the map, maybe the house next door"), ("Opening hours", place.opening_hours, ""), ("Remarks", place.remarks, "")) if value %}
         <dt>{{ name }}</dt><dd>{{ value }} <span class="muted">{{ status }}</span></dd>
         {% endfor %}
       </dl>

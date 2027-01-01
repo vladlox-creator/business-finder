@@ -9,13 +9,15 @@ from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Font
 
-from business_finder.links import call_links, write_link
+from business_finder.links import call_links, form_link, write_link
 from business_finder.score import explain, lead
 
-FIELDS = ["name", "address", "postcode", "city", "phone", "email", "website", "contact", "reason", "opening_hours",
-          "address_status", "phone_status", "email_status", "checked_on", "remarks", "note",
-          "website_check", "website_points", "website_problems", "latitude", "longitude", "map_link", "source"]
-WIDTHS = {"name": 40, "address": 32, "phone": 24, "email": 34, "website": 40, "opening_hours": 30, "note": 34,
+FIELDS = ["name", "address", "nearest_address", "postcode", "city", "phone", "email", "contact_form", "website",
+          "contact", "reason", "opening_hours", "address_status", "phone_status", "email_status", "checked_on",
+          "remarks", "note", "website_check", "website_points", "website_problems", "latitude", "longitude",
+          "map_link", "source"]
+WIDTHS = {"name": 40, "address": 32, "nearest_address": 32, "contact_form": 40,
+          "phone": 24, "email": 34, "website": 40, "opening_hours": 30, "note": 34,
           "contact": 18, "reason": 50,
           "address_status": 24, "phone_status": 24, "email_status": 24, "remarks": 44,
           "website_check": 20, "website_problems": 60,
@@ -28,7 +30,8 @@ FONT = Path(__file__).with_name("static") / "fonts" / "overpass-latin.woff2"
 def with_reason(place):
     """Add what the app shows: if you can contact the business, and why. "Others" can be a chain, or closed."""
     _, reason, detail = explain(place)
-    return {**place, "contact": GROUPS[lead(place)], "reason": ". ".join(filter(None, (reason, detail)))}
+    return {"nearest_address": "", "contact_form": "", **place, "contact": GROUPS[lead(place)],
+            "reason": ". ".join(filter(None, (reason, detail)))}
 
 
 def csv_safe(value):
@@ -97,10 +100,11 @@ def save_excel(places, summary, path):
 def save_html(places, summary, path):
     """One file that works without the internet. The page builds itself from the data inside."""
     shown = ["name", "address", "postcode", "city", "phone", "email", "website", "map_link",
-             "address_status", "phone_status", "email_status", "remarks"]
+             "address_status", "phone_status", "email_status", "remarks", "nearest_address"]
     data = {"summary": summary, "places": [
-        {**{key: place[key] for key in shown}, "group": lead(place), "reason": explain(place),
-         "calls": call_links(place["phone"]), "write": write_link(place["email"])} for place in places]}
+        {**{key: place.get(key, "") for key in shown}, "group": lead(place), "reason": explain(place),
+         "calls": call_links(place["phone"]), "write": write_link(place["email"]),
+         "form": form_link(place)} for place in places]}
     # "<" could end the script block early, so a name like "</script>" would break the page
     text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     font = base64.b64encode(FONT.read_bytes()).decode()

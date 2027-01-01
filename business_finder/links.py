@@ -23,6 +23,12 @@ def write_link(email):
     return f"mailto:{email}" if re.fullmatch(r"[\w.+-]+@[\w-]+(\.[\w-]+)+", email, re.ASCII) else ""
 
 
+def form_link(place):
+    """Where to write to a business that shows no email. Lists from older versions don't have this yet."""
+    address = place.get("contact_form") or ""
+    return address if address.startswith(("http://", "https://")) else ""
+
+
 def search_link(place):
     """Search the web for a business. Nothing is sent until you click."""
     words = " ".join(filter(None, (place["name"], place["address"], place["city"])))

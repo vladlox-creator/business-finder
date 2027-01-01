@@ -1,8 +1,10 @@
 import csv
 import json
 import re
+from contextlib import closing
 
 import pytest
+import requests
 from openpyxl import load_workbook
 
 from business_finder import finder
@@ -346,3 +348,26 @@ def test_the_files_say_who_is_closed(place, tmp_path):
     assert [cell.value for cell in sheet[3]][column:column + 2] == [
         "Others", "Closed now. The map says so. It may open again"]
     assert "Closed now" in (tmp_path / "a.csv").read_text(encoding="utf-8-sig")
+
+
+def test_the_nearest_address_is_only_a_hint(tmp_path, place, monkeypatch):
+    asked = []
+    monkeypatch.setattr("business_finder.finder.nearest_addresses",
+                        lambda some, country: asked.append(len(some)) or ["Main Street 2"] * len(some))
+    places = [place(id="a"), place(id="b", address="", latitude=52.6)]
+    with closing(open_db(tmp_path / "finder.db")) as db:
+        for _ in range(2):  # the second time, the answer is saved
+            finder.add_nearest(db, places, "de")
+    found = [(one["address"], one["nearest_address"]) for one in places]
+    assert found == [("Main Street 1", ""), ("", "Main Street 2")]
+    assert asked == [1]
+
+
+def test_the_search_goes_on_without_the_nearest_address(tmp_path, place, monkeypatch):
+    def busy(*args):
+        raise requests.ConnectionError("busy")
+    monkeypatch.setattr("business_finder.finder.nearest_addresses", busy)
+    here = place(address="")
+    with closing(open_db(tmp_path / "finder.db")) as db:
+        finder.add_nearest(db, [here], "de")
+    assert here["nearest_address"] == ""

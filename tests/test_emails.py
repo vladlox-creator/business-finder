@@ -374,3 +374,15 @@ def test_the_branch_in_this_city_is_better(place):
     here = place(name="Cocoon Hotel Hauptbahnhof", kind="hotel", city="Salzburg")
     emails = ["hauptbahnhof@cocoon.de", "salzburg@cocoon.de"]
     assert choose_email(emails, {"cocoon.de"}, here) == "salzburg@cocoon.de"
+
+
+def test_the_contact_form(sites, ask):
+    """Only if there is no email, and not on a website that may belong to somebody else."""
+    pages, _ = sites
+    form = "We are glad to help you. " * 5 + '<form><input name="name"><textarea name="message"></textarea></form>'
+    pages["https://a.example/"] = '<a href="/kontakt">Kontakt</a>'
+    pages["https://a.example/kontakt"] = form
+    assert ask("https://a.example/")["contact_form"] == "https://a.example/kontakt"
+    pages["https://b.example/"] = form + '<a href="tel:+4930999999">Call</a>'
+    assert ask("https://b.example/")["contact_form"] == "https://b.example/"
+    assert ask("https://b.example/", phone="+49 30 123456")["contact_form"] == ""

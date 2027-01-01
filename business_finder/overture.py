@@ -13,7 +13,7 @@ import duckdb
 
 from business_finder.check import simple_street, simplify
 from business_finder.emails import is_made_of, main_domain
-from business_finder.places import clean_website, fill_empty_cells, meters
+from business_finder.places import clean_website, fill_empty_cells, is_inside, meters
 from business_finder.web import api
 from business_finder.words import GENERAL_WORDS, is_directory
 
@@ -56,16 +56,6 @@ def newest_release():
     if not releases:
         raise ValueError("cannot find the Overture data")
     return max(releases)
-
-
-def is_inside(east, north, rings):
-    """Draw a line from the point to the east. If it crosses the border an odd number of times, we are inside."""
-    inside = False
-    for ring in rings:
-        for (x1, y1), (x2, y2) in itertools.pairwise(ring):
-            if (y1 > north) != (y2 > north) and east < (x2 - x1) * (north - y1) / (y2 - y1) + x1:
-                inside = not inside
-    return inside
 
 
 def find_more(kind, rings, city):

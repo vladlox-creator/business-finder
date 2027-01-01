@@ -32,6 +32,7 @@ from business_finder.score import (
     WARNING,
     find_problems,
     has_form,
+    has_message_form,
     is_placeholder,
     is_robot_check,
     may_have_form,
@@ -92,6 +93,7 @@ def read_page(page, address):
     found, phones, addresses = structured(soup)
     hours = opening_hours(soup)
     form, hidden_form = has_form(soup), may_have_form(soup)
+    contact_form = address if has_message_form(soup) else ""
     for tag in soup(["script", "style", "noscript", "template"]):
         tag.decompose()
     links, others = [], set()
@@ -109,7 +111,8 @@ def read_page(page, address):
     text = soup.get_text(" ")
     links.sort(key=lambda link: link[0])
     return {"text": text, "placeholder": is_placeholder(soup, text), "robot_check": is_robot_check(soup),
-            "form": form, "hidden_form": hidden_form, "problems": find_problems(soup, text, address, date.today().year),
+            "form": form, "hidden_form": hidden_form, "contact_form": contact_form,
+            "problems": find_problems(soup, text, address, date.today().year),
             "emails": [email.lower() for part in [*found, text] for email in EMAIL.findall(part)],
             "phones": phones, "addresses": addresses, "hours": hours, "others": others - {None},
             "links": list(dict.fromkeys(url for _, url in links))}
@@ -169,6 +172,7 @@ def compare(place, site, domains, chain):
         remarks.append("the email is for the head office or for several places")
     return {"email": email, "phone": phone, "address": address, "postcode": postcode, "email_status": email_status,
             "phone_status": phone_status, "address_status": address_status, "remarks": remarks, "read": True,
+            "contact_form": "" if stranger else site["contact_form"],
             "site_hours": "" if stranger or chain else site["hours"],
             "note": "" if email else why_no_email(site, stranger)}
 
@@ -277,7 +281,7 @@ def visit(website, places, chain=False):
             continue
         read |= {page_name(link), page_name(page.url)}
         site["others"] |= more["others"]
-        for form in "form", "hidden_form":
+        for form in "form", "hidden_form", "contact_form":
             site[form] = site[form] or more[form]
         site["text"] += " " + more["text"]
         site["hours"] = site["hours"] or more["hours"]

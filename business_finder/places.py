@@ -2,6 +2,7 @@
 
 Two public services answer: Nominatim finds the city, Overpass lists the businesses inside it.
 """
+import itertools
 import math
 import os
 import re
@@ -13,6 +14,7 @@ from business_finder.web import api
 BORDERS = {"relation": 3_600_000_000, "way": 2_400_000_000}  # how Overpass numbers the areas inside them
 CITIES = {"city", "town", "village", "municipality", "hamlet"}
 SAME_CITY = 40_000  # meters
+NEAR = 25  # meters to the nearest address
 CIRCLE = 10_000  # meters around a city that has no border on the map
 # The rules of Nominatim: people must be able to switch to another server without changing the program
 NOMINATIM = (os.environ.get("NOMINATIM_URL") or "https://nominatim.openstreetmap.org").rstrip("/")
@@ -209,6 +211,52 @@ def fill_empty_cells(place, other):
         place["closed"] = other.get("closed", True)
 
 
+def is_inside(east, north, rings):
+    """Draw a line from the point to the east. If it crosses the border an odd number of times, we are inside."""
+    inside = False
+    for ring in rings:
+        for (x1, y1), (x2, y2) in itertools.pairwise(ring):
+            if (y1 > north) != (y2 > north) and east < (x2 - x1) * (north - y1) / (y2 - y1) + x1:
+                inside = not inside
+    return inside
+
+
+def how_far(place, element):
+    """Return the meters from a business to something on the map: 0 inside a building, or else to its nearest wall."""
+    points = [(one["lon"], one["lat"]) for one in element.get("geometry", [element]) if one]
+    if is_inside(place["longitude"], place["latitude"], [points]):
+        return 0.0
+    east = 111_000 * math.cos(math.radians(place["latitude"]))
+    flat = [((x - place["longitude"]) * east, (y - place["latitude"]) * 111_000) for x, y in points]
+    best = min(math.hypot(x, y) for x, y in flat)
+    for (x1, y1), (x2, y2) in itertools.pairwise(flat):
+        if length := (x2 - x1) ** 2 + (y2 - y1) ** 2:
+            along = min(1, max(0, -(x1 * (x2 - x1) + y1 * (y2 - y1)) / length))
+            best = min(best, math.hypot(x1 + along * (x2 - x1), y1 + along * (y2 - y1)))
+    return best
+
+
+def nearest_addresses(places, country):
+    """Return the nearest address on the map for each place, or "" if there is none close by.
+
+    It is often the house next door, so never use it as the address of the business.
+    """
+    wanted = "".join(f'nwr["addr:housenumber"](around:{NEAR},{place["latitude"]:.6f},{place["longitude"]:.6f});'
+                     for place in places)
+    response = api.post(OVERPASS, timeout=200, data={"data": f"[out:json][timeout:180];({wanted});out tags geom;"})
+    response.raise_for_status()
+    answer = response.json()
+    if "error" in answer.get("remark", ""):
+        raise ValueError("the map service gave up")
+    known = [(element, address) for element in answer["elements"]
+             if element["type"] != "relation" and (address := street_address(element["tags"], country))]
+    result = []
+    for place in places:
+        found = [(how_far(place, element), address) for element, address in known]
+        result.append(min((one for one in found if one[0] <= NEAR), default=(0, ""))[1])
+    return result
+
+
 def is_branded(name, tags):
     """The map knows the brand. It must be in the name, because a pub can also show the brand of its beer.
 
@@ -226,6 +274,12 @@ def is_closed(tags):
     return "yes" in (tags.get("disused"), tags.get("abandoned")) or bool(re.fullmatch(r'(closed|off)( *".*")?', hours))
 
 
+def street_address(tags, country):
+    """Return the street and the number in the order of the country, or "" without a street."""
+    street, number = first_value(tags, "addr:street", "addr:place"), first_value(tags, "addr:housenumber")
+    return (f"{number} {street}" if country in NUMBER_FIRST else f"{street} {number}").strip() if street else ""
+
+
 def parse_place(element, city, country):
     """Turn one thing on the map into a row. Raise ValueError if it has no name."""
     tags = element["tags"]
@@ -233,17 +287,15 @@ def parse_place(element, city, country):
     if not name:
         raise ValueError("a place without a name")
     where = element.get("center", element)
-    street, number = first_value(tags, "addr:street", "addr:place"), first_value(tags, "addr:housenumber")
-    address = f"{number} {street}" if country in NUMBER_FIRST else f"{street} {number}"
     # Japan has no street names: the address is a quarter, a block and a house number
-    block = "-".join(filter(None, (first_value(tags, "addr:block_number"), number)))
+    block = "-".join(filter(None, (first_value(tags, "addr:block_number"), first_value(tags, "addr:housenumber"))))
     area = " ".join(filter(None, (first_value(tags, "addr:quarter"), first_value(tags, "addr:neighbourhood"), block)))
-    if not street:
-        address = first_value(tags, "addr:full") or (area if block and area != block else "")
+    address = (street_address(tags, country) or first_value(tags, "addr:full")
+               or (area if block and area != block else ""))
     return {
         "id": f"{element['type']}/{element['id']}",
         "name": name,
-        "address": address.strip(),
+        "address": address,
         "postcode": first_value(tags, "addr:postcode"),
         "city": first_value(tags, "addr:city") or city,
         "phone": clean_phone(first_value(tags, "phone", "contact:phone", "contact:mobile", "mobile")),

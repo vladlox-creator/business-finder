@@ -26,6 +26,7 @@ from business_finder.places import (
     find_places,
     is_clear,
     meters,
+    nearest_addresses,
     parse_place,
     title_of,
 )
@@ -183,6 +184,9 @@ def check_websites(db, places, visit_websites=True, progress=show_progress):
         place.update(result)
         place.update(rate(result))
         place["opening_hours"] = place["opening_hours"] or result.get("site_hours", "")
+        place["contact_form"] = "" if place["email"] else result.get("contact_form", "")
+        if place["address"]:
+            place["nearest_address"] = ""
         place["checked_on"] = when[:10] if result["read"] or place["website_check"] in OPENED else ""
         place["note"] = "" if place["email"] else result["note"]
         names = [f"also called {', '.join(place['other_names'])}"] if place["other_names"] else []
@@ -299,6 +303,24 @@ def add_overture(db, city, kind, places, only_fill, say=print):
     return together
 
 
+def add_nearest(db, places, country, say=print):
+    """For a business without an address, remember the nearest one on the map. It is only a hint where to look."""
+    questions = {id(place): f"nearest 1 {place['latitude']} {place['longitude']}" for place in places
+                 if not place["address"]}
+    new = [place for place in places if id(place) in questions and not saved(db, questions[id(place)], days=30)]
+    try:
+        for start in range(0, len(new), 300):
+            some = new[start:start + 300]
+            say("Looking for the nearest addresses")
+            for place, address in zip(some, nearest_addresses(some, country), strict=True):
+                save(db, questions[id(place)], address)
+    except (requests.RequestException, ValueError, KeyError) as problem:
+        say(f"Going on without the nearest addresses: {problem}")
+    for place in places:
+        known = id(place) in questions and saved(db, questions[id(place)], days=30)
+        place["nearest_address"] = known[0] if known else ""
+
+
 def find_businesses(db, city_name, kind, tags, with_overture=False, say=print, fill=True):
     """Return the city and its businesses of one kind, sorted by name. The websites are not checked yet.
 
@@ -316,6 +338,7 @@ def find_businesses(db, city_name, kind, tags, with_overture=False, say=print, f
     if not places:
         raise SearchError(f"There is no {kind} in {city['full_name']} on the map")
     mark_chains(places)
+    add_nearest(db, places, city["country"], say)
     for place in places:
         place["kind"], place["country"] = kind, city["country"]
     return city, sorted(places, key=lambda place: simplify(place["name"]))

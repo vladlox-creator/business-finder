@@ -42,7 +42,7 @@ def check_name(place):
 
     With better rules, change the number: then every website is checked again.
     """
-    return "check 6 " + json.dumps([place[key] for key in ("website", "name", "address", "phone", "map_email")])
+    return "check 7 " + json.dumps([place[key] for key in ("website", "name", "address", "phone", "map_email")])
 
 
 def forget_check(db, place):

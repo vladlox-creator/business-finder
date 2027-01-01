@@ -41,7 +41,7 @@ from business_finder.check import CONFIRMED, DIFFERENT, MAP_ONLY, simplify
 from business_finder.export import save_excel
 from business_finder.finder import summarize
 from business_finder.jobs import find_jobs, jobs_file
-from business_finder.links import call_links, search_link, write_link
+from business_finder.links import call_links, form_link, search_link, write_link
 from business_finder.places import KINDS, clean_website
 from business_finder.score import LEADS, LOOK_FIRST, OPENED, SENTENCES, explain, lead, order
 
@@ -114,7 +114,7 @@ def create_app(folder=".", demo=False, today=date.today):
     app = Flask(__name__)
     app.jinja_env.globals.update(demo=demo, statuses=STATUSES)
     app.jinja_env.filters.update(day=lambda text: day(text, today()), when=lambda text: when(text, today()),
-                                 calls=call_links, write=write_link, look=search_link)
+                                 calls=call_links, write=write_link, form=form_link, look=search_link)
     app.before_request(protect)
 
     @app.context_processor
@@ -172,7 +172,8 @@ def create_app(folder=".", demo=False, today=date.today):
             mine = find(place)
             phone, call = next(iter(call_links(place["phone"])), ("", ""))
             places.append({**{key: place[key] for key in SHOWN}, "phone": phone, "call": call,
-                           "write": write_link(place["email"]),
+                           "write": write_link(place["email"]), "form": form_link(place),
+                           "nearest_address": place.get("nearest_address", ""),
                            "links": row_links(place),
                            "tone": tone, "reason": reason, "detail": detail,
                            "group": "skipped" if is_refused(mine) else lead(place),

@@ -145,6 +145,26 @@ Links to social networks and directories don't count as a website here. Business
 
 **Why not 100%?** I took 16 random businesses that still had no website, and searched the web for each, with AI assistance. I found no website of their own for any of them: only directories, delivery services and booking pages, or nothing at all. 16 is a small sample, and a search can miss one. But most of the missing websites probably don't exist.
 
+## The nearest address and the contact form
+
+Later on 1 January 2027, I added two details for gaps that nothing else fills. The same eight cities, 1,003 businesses:
+
+| | Before | With the new detail |
+|---|---|---|
+| A real address, or else the nearest one on the map | 85% | 96% |
+| An email, or else a contact form | 36% | 38% |
+
+**The nearest address is only a hint where to look.** I tested it with businesses that have an address on the map: I hid it, and looked for the nearest one.
+
+| The business is | Tested | The street is right | The house number is right too |
+|---|---|---|---|
+| inside a building with an address | 137 | 85% | 71% |
+| next to one, up to 25 meters away | 230 | 85% | 25% |
+
+So it has its own column and never counts as the address. The app writes "near Theodorstraße 2". Don't send a letter there without checking.
+
+**The contact form** is only shown if the website has no email, and if the form on the page has a field for a message. A newsletter, a comment or a search doesn't count. Of 111 websites without an email, 25 had one. Forms that a script adds later are missing, because the program can't see them.
+
 ## More limits
 
 - Very big searches can be too much for the free map service. Then it says so, and you can search one district

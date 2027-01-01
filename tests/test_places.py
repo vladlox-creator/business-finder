@@ -259,3 +259,32 @@ def test_both_questions_go_to_the_chosen_server(monkeypatch):
     places.search("Berlin")
     places.border("area:3600062422")
     assert asked == ["https://search.example/search", "https://search.example/lookup"]
+
+
+def house(number, east, north, street="Main Street", size=0.0001):
+    corners = [(east, north), (east + size, north), (east + size, north + size), (east, north + size), (east, north)]
+    return {"type": "way", "id": number, "tags": {"addr:street": street, "addr:housenumber": str(number)},
+            "geometry": [{"lon": x, "lat": y} for x, y in corners]}
+
+
+@pytest.mark.parametrize("latitude, country, nearest", [
+    (52.50005, "de", "Main Street 1"),  # inside the building
+    (52.50005, "gb", "1 Main Street"),
+    (52.50018, "de", "Main Street 1"),  # 9 meters from its wall, and 24 from the next house
+    (52.50038, "de", "Main Street 2"),
+    (52.5010, "de", ""),  # too far from everything
+])
+def test_the_nearest_address(monkeypatch, place, latitude, country, nearest):
+    nameless = {"type": "node", "id": 9, "lon": 13.40005, "lat": latitude, "tags": {"addr:housenumber": "9"}}
+    asked = []
+
+    class Answer:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"elements": [house(1, 13.4, 52.5), house(2, 13.4, 52.5004), nameless]}
+    monkeypatch.setattr(places.api, "post", lambda url, **kwargs: asked.append(kwargs["data"]["data"]) or Answer())
+    here = place(address="", latitude=latitude, longitude=13.40005)
+    assert places.nearest_addresses([here], country) == [nearest]
+    assert f"(around:25,{latitude:.6f},13.400050)" in asked[0]
