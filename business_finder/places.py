@@ -159,14 +159,30 @@ def find_places(where, tags):
         if not re.fullmatch(r"[\w:]+=[\w:;-]+", tag):
             raise ValueError(f"a tag looks like shop=bakery, not {tag!r}")
         key, value = tag.split("=")
-        wanted += f'nwr["{key}"="{value}"]({where});'
-    response = api.post(OVERPASS, timeout=200, data={"data": f"[out:json][timeout:180];({wanted});out center tags;"})
+        wanted += f'nwr["{key}"="{value}"]({where});nwr["disused:{key}"="{value}"]({where});'
+    response = api.post(OVERPASS, timeout=200, data={"data": f"[out:json][timeout:180];({wanted});out center meta;"})
     response.raise_for_status()
     answer = response.json()
     if "error" in answer.get("remark", ""):  # the service says 200 even when it gave up halfway
         raise ValueError("this search is too big for the free map service. Try one district, for example "
                          '"Brooklyn, New York"')
-    return answer["elements"]
+    # The answer also has the names of the mappers. Nobody needs them here
+    return [{name: element[name] for name in ("type", "id", "lat", "lon", "center", "tags", "timestamp")
+             if name in element} for element in answer["elements"]]
+
+
+def is_former(element, tags):
+    """disused:tourism=hotel was a hotel, and is none anymore."""
+    def has(start):
+        return any(element["tags"].get(start + key) == value for key, value in (tag.split("=") for tag in tags))
+    return has("disused:") and not has("")
+
+
+def last_edit(element):
+    """Return the day when somebody last changed the place on the map, or looked at it there."""
+    days = [element.get("timestamp", ""), *(element["tags"].get(tag, "") for tag in (
+        "check_date", "check_date:opening_hours", "survey:date"))]
+    return max((day[:10] for day in days if re.match(r"20\d\d-\d\d-\d\d", day)), default="")
 
 
 def first_value(tags, *names):
@@ -307,5 +323,6 @@ def parse_place(element, city, country):
         "map_link": f"https://www.openstreetmap.org/{element['type']}/{element['id']}",
         "chain": is_branded(name, tags),
         "closed": is_closed(tags),
+        "edited": last_edit(element),
         "source": "OpenStreetMap contributors, ODbL",
     }

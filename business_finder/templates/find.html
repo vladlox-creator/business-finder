@@ -13,7 +13,6 @@
     </select></label>
     <button class="button main"{% if demo %} disabled{% endif %}>Search</button>
   </div>
-  <label class="check"><input type="checkbox" name="overture"> Add a second source: more businesses, but more of them are closed</label>
 </form>
 <section id="progress" class="progress" {% if state.running %}data-running{% elif not state.error and not state.message %}hidden{% endif %}>
   {% if state.running and typed.city %}<p class="notice" role="alert">The search for {{ state.city }} is still running. Stop it or wait.</p>{% endif %}

@@ -1,6 +1,7 @@
 """Look at the first page of a website and find what is wrong with it."""
 import re
 
+from business_finder.trust import RANK, UNSURE, trust
 from business_finder.words import BOOKING_LINKS, HOST_PAGES, ROBOT_CHECKS, UNFINISHED_PAGES
 
 # Titles that a website program writes when nobody changed them
@@ -188,20 +189,24 @@ def explain(place):
     }.get(check, ("", "Could not check the website", failed.capitalize()))
 
 
-LEADS = ("ready", "no contact", "skipped")
+LEADS = ("ready", "no contact", "not sure", "skipped")
 
 
 def lead(place):
     """Return the group of a business: can you contact it, and is there a reason to?"""
     if place["website_check"] not in REASONS or place.get("chain") or place.get("namesake") or place.get("closed"):
         return "skipped"  # a branch of a chain does not buy a website
+    if trust(place)[0] == UNSURE:
+        return "not sure"  # it may be closed, so look first
     return "ready" if place["phone"] or place["email"] or place.get("contact_form") else "no contact"
 
 
 def order(place):
     """Sort with this: the most useful businesses first, and chains last."""
     last = bool(place.get("chain")), bool(place.get("namesake"))
-    return *last, CHECKS.index(place["website_check"]), -(place["website_points"] or 0), place["name"].casefold()
+    sure = RANK.index(trust(place)[0])
+    return (*last, CHECKS.index(place["website_check"]), sure, -(place["website_points"] or 0),
+            place["name"].casefold())
 
 
 def by_group(place):

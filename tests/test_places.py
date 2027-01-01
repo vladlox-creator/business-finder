@@ -208,7 +208,8 @@ def test_the_question_to_the_map(monkeypatch):
         return Answer({"elements": [NODE]})
     monkeypatch.setattr(places.api, "post", post)
     assert find_places("area:5", ["amenity=dentist", "healthcare=dentist"]) == [NODE]
-    assert '(nwr["amenity"="dentist"](area:5);nwr["healthcare"="dentist"](area:5););' in asked[0]
+    assert ('(nwr["amenity"="dentist"](area:5);nwr["disused:amenity"="dentist"](area:5);'
+            'nwr["healthcare"="dentist"](area:5);nwr["disused:healthcare"="dentist"](area:5););') in asked[0]
     with pytest.raises(ValueError):
         find_places("area:5", ['shop"];node(1'])  # nothing else can be put into the question
 
@@ -288,3 +289,20 @@ def test_the_nearest_address(monkeypatch, place, latitude, country, nearest):
     here = place(address="", latitude=latitude, longitude=13.40005)
     assert places.nearest_addresses([here], country) == [nearest]
     assert f"(around:25,{latitude:.6f},13.400050)" in asked[0]
+
+
+@pytest.mark.parametrize("tags, former", [
+    ({"disused:tourism": "hotel"}, True),
+    ({"tourism": "hotel"}, False),
+    ({"disused:tourism": "hotel", "tourism": "motel"}, False),  # it is still one
+    ({"disused:amenity": "cafe", "tourism": "motel"}, False),
+])
+def test_a_former_hotel(tags, former):
+    assert places.is_former({"tags": tags}, ["tourism=hotel", "tourism=motel"]) is former
+
+
+def test_the_last_edit():
+    """Who changed the place is not saved, only when."""
+    element = {"type": "node", "id": 1, "timestamp": "2024-03-01T10:00:00Z", "tags": {"check_date": "2026-02-03"}}
+    assert places.last_edit(element) == "2026-02-03"
+    assert places.last_edit({"tags": {"check_date": "last summer"}}) == ""

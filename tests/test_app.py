@@ -55,8 +55,7 @@ def test_a_search_from_the_form(client, monkeypatch):
     background, started = client.application.extensions["background"], []
     monkeypatch.setattr(background, "start", lambda *words: started.append(words) or True)
     assert post(client, "/search", city="  Leeds,  UK ", kind="vet").status_code == 302
-    assert post(client, "/search", city="Leeds", kind="vet", overture="on").status_code == 302
-    assert started == [("Leeds, UK", "vet", False, False), ("Leeds", "vet", True, False)]
+    assert started == [("Leeds, UK", "vet", False)]
     assert post(client, "/search", city=" ", kind="vet").status_code == 400
     assert post(client, "/search", city="Leeds", kind="spaceship").status_code == 400
 
@@ -75,9 +74,9 @@ def test_check_again_and_delete(client, number, monkeypatch):
     background, started = client.application.extensions["background"], []
     monkeypatch.setattr(background, "start", lambda *words: started.append(words) or True)
     page = client.get(f"/search/{number}").text
-    form = dict(re.findall(r'type="hidden" name="(city|kind|again|overture)" value="([^"]*)"', page))
+    form = dict(re.findall(r'type="hidden" name="(city|kind|again)" value="([^"]*)"', page))
     post(client, "/search", **form)
-    assert started == [("Berlin, Germany", "dentist", False, True)]
+    assert started == [("Berlin, Germany", "dentist", True)]
     background.show(running=True, search=number)
     assert post(client, f"/search/{number}/delete").status_code == 409
     background.show(running=False)

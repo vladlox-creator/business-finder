@@ -20,6 +20,7 @@
 <form id="filters">
   {{ tabs("group", (("ready", "Ready to contact", places | selectattr("group", "equalto", "ready") | list | length),
                     ("no contact", "No contact yet", places | selectattr("group", "equalto", "no contact") | list | length),
+                    ("not sure", "Not sure if open", places | selectattr("group", "equalto", "not sure") | list | length),
                     ("skipped", "Others", places | selectattr("group", "equalto", "skipped") | list | length),
                     ("", "All", places | length)), "Which businesses") }}
   <div class="filters">
@@ -48,7 +49,6 @@
   <div class="acts">
     <form action="{{ url_for('start_search') }}" method="post">
       <input type="hidden" name="city" value="{{ search.city }}"><input type="hidden" name="kind" value="{{ search.kind }}"><input type="hidden" name="again" value="on">
-      {% if with_overture %}<input type="hidden" name="overture" value="on">{% endif %}
       <button class="button">Check again</button>
     </form>
     <form action="{{ url_for('remove_search', number=search.id) }}" method="post"><button class="button danger">Delete</button></form>

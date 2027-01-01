@@ -51,6 +51,7 @@
     <section>
       <h2>Contact</h2>
       <dl class="details">
+        {% set sure, proof = place | trust %}{% if sure %}<dt>Open?</dt><dd><span{% if sure == "confirmed open" %} class="open"{% endif %}>{{ sure | capitalize }}</span> <span class="muted">{{ proof }}</span></dd>{% endif %}
         {% if place.phone %}<dt>Phone</dt><dd>{% for number, call in place.phone | calls %}{% if call %}<a href="{{ call }}">{{ number }}</a>{% else %}{{ number }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %} <span class="muted">{{ place.phone_status }}</span></dd>{% endif %}
         {% if place.email %}<dt>Email</dt><dd>{% if place.email | write %}<a href="{{ place.email | write }}">{{ place.email }}</a>{% else %}{{ place.email }}{% endif %} <span class="muted">{{ place.email_status }}</span></dd>{% endif %}
         {% if place | form and not place.email %}<dt>Form</dt><dd><a href="{{ place | form }}" target="_blank" rel="noopener noreferrer">Contact form on the website</a></dd>{% endif %}
@@ -59,7 +60,7 @@
         {% endfor %}
       </dl>
       {% if place.chain %}<p class="muted chain">Part of a chain, so the list shows it under Others.</p>{% endif %}
-      <div class="acts">{{ link(place.map_link, "Show on the map", "map") }}
+      <div class="acts">{{ link(place.map_link, "Show on the map", "map") }}{% if not demo %}{{ link(place | google_maps, "Look on Google Maps", "open") }}{% endif %}
         {% if not demo %}<form action="{{ url_for('change_chain', place_id=place.id) }}" method="post">{% if not place.chain %}<input type="hidden" name="chain" value="on">{% endif %}<button class="button">{{ "This is not a chain" if place.chain else "This is a chain" }}</button></form>{% endif %}
       </div>
     </section>

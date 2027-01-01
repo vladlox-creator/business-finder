@@ -13,7 +13,7 @@ If you installed the program with `pip`, type `business-finder` instead of `pyth
 ```
 python finder.py Berlin dentist
 python finder.py "Bristol, UK" cafe          # add the country if there are several
-python finder.py Nairobi hotel --overture    # add the businesses that only the second source has
+python finder.py Nairobi hotel --overture    # add the businesses that only the second source has (many are closed)
 python finder.py Berlin dentist --with-email     # only businesses with an email
 python finder.py Leeds "car repair" --limit 20   # a quick try
 python finder.py Vienna --tag shop=pet       # any other kind from the map
@@ -59,7 +59,7 @@ Dentists, 29 December 2026, only what is on the maps, before the second source f
 
 In a small test with 40 businesses per city, both sources and the websites together gave an email for 65% in Nairobi, 42% in Belgrade and New York, 32% in Berlin, 28% in São Paulo and only 10% in Tokyo.
 
-More is not always better: Overture has more old entries. For a short, clean list, leave `--overture` out. Then Overture only fills empty cells, and adds no businesses.
+More is not always better: many entries that only Overture has are closed, so they are marked "not sure". For a short, clean list, leave `--overture` out. Then Overture only fills empty cells, and adds no businesses.
 
 ## Other servers
 

@@ -67,6 +67,9 @@ function addPlace(place) {
   add(who, "a", place.name, "name").href = page(place);
   add(who, "span", [place.address || (place.nearest_address && `near ${place.nearest_address}`), place.postcode]
     .filter(Boolean).join(", "), "muted");
+  const [sure, proof] = place.open;
+  if (sure && group() === "not sure") add(who, "span", proof, "muted");
+  else if (sure) add(who, "span", sure, sure === "confirmed open" ? "open" : "muted").title = proof;
   const why = add(row, "td", undefined, place.tone);
   add(why, "b", place.reason);
   add(why, "span", place.detail, "muted");
@@ -109,7 +112,7 @@ function countReasons() {
 function show() {
   limit = PAGE;
   found = places.filter(matches);
-  const reasons = group() === "ready" || group() === "no contact" ? countReasons() : "";
+  const reasons = group() === "ready" || group() === "no contact" || group() === "not sure" ? countReasons() : "";
   $("found").textContent = !found.length ? "No business matches. Try fewer filters"
     : reasons || `${number(found.length)} business${found.length > 1 ? "es" : ""}`;
   showRows();

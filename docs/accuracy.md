@@ -165,6 +165,32 @@ So it has its own column and never counts as the address. The app writes "near T
 
 **The contact form** is only shown if the website has no email, and if the form on the page has a field for a message. A newsletter, a comment or a search doesn't count. Of 111 websites without an email, 25 had one. Forms that a script adds later are missing, because the program can't see them.
 
+## Is the business still open?
+
+On 1 January 2027, I compared the lists with the [official register of food businesses in the UK](https://ratings.food.gov.uk/open-data). Every cafe and restaurant must be in it. First I looked at cafes in two cities:
+
+| In the register | Nottingham | Bristol |
+|---|---|---|
+| Cafes on OpenStreetMap | 64% | 68% |
+| Cafes that only Overture Maps has | 22% | 27% |
+
+Often the register has another business at the address of the missing one. So the app doesn't offer to add the businesses from Overture anymore. In the UK, it adds only those that are in the register too. The command line still has `--overture`.
+
+Then I made rules for "confirmed open", "probably open" and "not sure", and tested them in three cities that I had never used: cafes in Sheffield, restaurants in Cardiff and bars in Exeter. Here the rules did not use the register:
+
+| The sign | Businesses | In the register |
+|---|---|---|
+| Its own website shows the same address: "confirmed open" | 196 | 92% |
+| Two map sources know it: "probably open" | 303 | 71% |
+| Its own website shows the same phone: "probably open" | 82 | 70% |
+| Only one map source knows it: "not sure" | 257 | 49% |
+
+- The first version called the same phone "confirmed" too. This test showed that it is not enough, so I changed it. I also compare the names better now if the address is the same. So the numbers are not completely independent of these cities
+- Some businesses are in the register under another name, or without a position. So the real numbers are a bit higher
+- For food in the UK, the register itself decides: what is in it is "confirmed open". If it has another business at the address, the app says "not sure", even if the old website still works
+- I only tested food businesses in the UK. Other kinds and countries can be different
+- A place that the map calls former, like `disused:tourism=hotel`, is never added from another source. The mapper 9_tab told me about this tag
+
 ## More limits
 
 - Very big searches can be too much for the free map service. Then it says so, and you can search one district

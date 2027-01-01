@@ -41,9 +41,10 @@ from business_finder.check import CONFIRMED, DIFFERENT, MAP_ONLY, simplify
 from business_finder.export import save_excel
 from business_finder.finder import summarize
 from business_finder.jobs import find_jobs, jobs_file
-from business_finder.links import call_links, form_link, search_link, write_link
+from business_finder.links import call_links, form_link, google_maps_link, search_link, write_link
 from business_finder.places import KINDS, clean_website
 from business_finder.score import LEADS, LOOK_FIRST, OPENED, SENTENCES, explain, lead, order
+from business_finder.trust import trust
 
 # What the list shows of every business
 SHOWN = ("id", "name", "address", "postcode", "phone", "email", "latitude", "longitude", "website_check")
@@ -114,7 +115,8 @@ def create_app(folder=".", demo=False, today=date.today):
     app = Flask(__name__)
     app.jinja_env.globals.update(demo=demo, statuses=STATUSES)
     app.jinja_env.filters.update(day=lambda text: day(text, today()), when=lambda text: when(text, today()),
-                                 calls=call_links, write=write_link, form=form_link, look=search_link)
+                                 calls=call_links, write=write_link, form=form_link, look=search_link,
+                                 google_maps=google_maps_link, trust=trust)
     app.before_request(protect)
 
     @app.context_processor
@@ -159,6 +161,8 @@ def create_app(folder=".", demo=False, today=date.today):
             links = [("Open the website", place["website"])] if place["website_check"] != "gone" else []
             if place["website_check"] in LOOK_FIRST and not demo:
                 links.append(("Search the web", search_link(place)))
+        if lead(place) == "not sure" and not demo:
+            links.append(("Look on Google Maps", google_maps_link(place)))
         return [(text, link) for text, link in links if link.lower().startswith(("http://", "https://"))]
 
     @app.get("/search/<int:number>")
@@ -175,12 +179,12 @@ def create_app(folder=".", demo=False, today=date.today):
                            "write": write_link(place["email"]), "form": form_link(place),
                            "nearest_address": place.get("nearest_address", ""),
                            "links": row_links(place),
+                           "open": trust(place),
                            "tone": tone, "reason": reason, "detail": detail,
                            "group": "skipped" if is_refused(mine) else lead(place),
                            "status": mine["status"] if mine else ""})
         places.sort(key=lambda place: (LEADS.index(place["group"]), is_refused(place)))
-        return render_template("results.html", search=search, places=places, running=is_running(number),
-                               with_overture=any(place["id"].startswith("overture/") for place in found))
+        return render_template("results.html", search=search, places=places, running=is_running(number))
 
     def is_running(number):
         state = background.now()
@@ -319,7 +323,7 @@ def create_app(folder=".", demo=False, today=date.today):
         city, kind = " ".join(request.form.get("city", "").split())[:200], request.form.get("kind")
         if not city or kind not in KINDS:
             abort(400)
-        if not background.start(city, kind, "overture" in request.form, "again" in request.form):
+        if not background.start(city, kind, "again" in request.form):
             return redirect(url_for("start_page", city=city, kind=kind))  # the page says why, and keeps what you typed
         return redirect(url_for("start_page"))
 
