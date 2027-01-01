@@ -189,7 +189,37 @@ Then I made rules for "confirmed open", "probably open" and "not sure", and test
 - Some businesses are in the register under another name, or without a position. So the real numbers are a bit higher
 - For food in the UK, the register itself decides: what is in it is "confirmed open". If it has another business at the address, the app says "not sure", even if the old website still works
 - I only tested food businesses in the UK. Other kinds and countries can be different
+- If the French register says that a business closed, it only counts if nobody changed it on the map after that. A new owner gets a new number
 - A place that the map calls former, like `disused:tourism=hotel`, is never added from another source. The mapper 9_tab told me about this tag
+
+### France, Denmark and Norway
+
+On 2 January 2027, I added three more registers. First I checked if they show the same as the one in the UK:
+
+| In the register | Two maps know it | Only one map | Only Overture Maps |
+|---|---|---|---|
+| Restaurants in Nantes | 74% | 39% | 32% |
+| Hairdressers in Nantes | 65% | 41% | 17% |
+| Dentists in Nantes | 77% | 25% | 36% |
+| Restaurants in Aarhus | 70% | 9% | 41% |
+| Cafes in Aarhus | 79% | 5% | 29% |
+| Restaurants in Bergen | 70% | 15% | 37% |
+
+They do. But a business that is missing there is not always closed: in France, many shops are only known by the name of the company, and the lists of Denmark and Norway have no positions. So outside the UK, these registers only prove that a business is open. I don't read the names of people who own a French business alone, so some are not found.
+
+Then I searched other cities. The websites were not read for this:
+
+| | On the map | In the register | Added from the register |
+|---|---|---|---|
+| Restaurants in Toulouse | 871 | 526 | 314 |
+| Bakeries in Dijon | 98 | 45 | 13 |
+| Florists in Lille | 25 | 14 | 3 |
+| Restaurants in Odense | 102 | 69 | 138 |
+| Bars in Aalborg | 89 | 46 | 14 |
+| Restaurants in Trondheim | 171 | 79 | 44 |
+| Cafes in Stavanger | 44 | 17 | 3 |
+
+I read 5 of the added ones in each city or fewer, 31 together. All looked like real businesses of this kind, but I did not check them anywhere else. I found no free list of shops for Germany, Austria, the Netherlands, Belgium, Ireland, Italy or Portugal.
 
 ## More limits
 

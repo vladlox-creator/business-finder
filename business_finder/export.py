@@ -96,6 +96,10 @@ def save_excel(places, summary, path):
                  ["Details from", "Overture Maps, https://docs.overturemaps.org/attribution/", None],
                  ["UK food register", "Food Standards Agency, Open Government Licence v3.0, "
                                       "https://ratings.food.gov.uk/open-data", None],
+                 ["French register", "Sirene, INSEE, Licence Ouverte 2.0, "
+                                     "https://recherche-entreprises.api.gouv.fr", None],
+                 ["Danish register", "Fødevarestyrelsen, https://www.findsmiley.dk", None],
+                 ["Norwegian register", "Mattilsynet, NLOD, https://smilefjes.mattilsynet.no", None],
                  ["License", "Open Database License (ODbL)", None]])
     for letter, width in zip("ABC", (18, 60, 12)):
         sheet.column_dimensions[letter].width = width

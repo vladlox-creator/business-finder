@@ -11,6 +11,7 @@ from collections import Counter
 from contextlib import closing
 from pathlib import Path
 from urllib.parse import urlsplit
+from xml.etree import ElementTree
 
 import requests
 
@@ -31,6 +32,7 @@ from business_finder.places import (
     parse_place,
     title_of,
 )
+from business_finder.registers import REGISTERS
 from business_finder.score import NOT_READ, OPENED, by_group, rate
 from business_finder.storage import check_name, known_check, open_db, remember, save, saved
 from business_finder.websites import SOCIAL, visit_all
@@ -305,20 +307,25 @@ def add_overture(db, city, kind, places, former=(), say=print):
 
 
 def add_register(db, city, kind, places, others, say=print):
-    """Look for every business in the official list of the UK. Return the places, and the others that are in it too."""
-    if city["country"] != "gb" or kind not in trust.REGISTERED or not places + others:
+    """Look for every business in the official list of its country. Return the places, and the others that are in it."""
+    official = REGISTERS.get(city["country"])
+    if not official or kind not in official.kinds or not places + others:
         return places, []
-    say("Reading the official UK food register")
+    say(f"Reading {official.name}")
+    where = city["country"] if official.whole_country else f"{city['inside']} {kind if city['country'] == 'fr' else ''}"
     try:
-        register = remember(db, f"register 1 {city['inside']}", lambda: trust.read_register(places + others), days=7)
-    except (requests.RequestException, ValueError, KeyError) as problem:
-        say(f"Going on without the register: {problem}")
+        register = remember(db, f"register 2 {where}", lambda: official.read(places + others, kind, say), days=7)
+    except (requests.RequestException, ValueError, KeyError, TypeError, ElementTree.ParseError) as problem:
+        say(f"Going on without {official.name}: {problem}")
         return places, []
     trust.look_up(places + others, register, city["name"])
+
+    def proved(place):
+        return "id" in place["register"] and not place["register"]["closed"]
     known = {place["register"].get("id") for place in places}
-    new = {place["register"]["id"]: place for place in others if "id" in place["register"]}
+    new = {place["register"]["id"]: place for place in others if proved(place)}
     new = [place for number, place in new.items() if number not in known]
-    say(f"In the official register: {sum('id' in place['register'] for place in places)} of {len(places)}, "
+    say(f"In {official.name}: {sum(map(proved, places))} of {len(places)}, "
         f"and {len(new)} more that the map does not have")
     return places, new
 
