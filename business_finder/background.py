@@ -7,7 +7,7 @@ from pathlib import Path
 from business_finder.appdata import open_app_db, own_websites, save_search
 from business_finder.check import TAKEN
 from business_finder.emails import website_of
-from business_finder.finder import SearchError, check_websites, find_businesses
+from business_finder.finder import SearchError, check_websites, find_businesses, find_websites
 from business_finder.places import KINDS
 from business_finder.storage import forget_check, open_db
 from business_finder.web import robots
@@ -107,16 +107,19 @@ class Background:
             check_websites(db, ready, visit_websites=False)
             return save_search(app_db, city, kind, ready, finished=False)
 
-        def progress(number, total):
-            if self.stopping.is_set():
-                raise Stopped
-            self.show(message="Checking websites", done=number, total=total)
-            if number and number % SAVE_EVERY == 0:
-                save_ready()
+        def progress(message):
+            def step(number, total):
+                if self.stopping.is_set():
+                    raise Stopped
+                self.show(message=message, done=number, total=total)
+                if number and number % SAVE_EVERY == 0:
+                    save_ready()
+            return step
 
         self.show(search=save_ready())
         try:
-            check_websites(db, places, progress=progress)
+            find_websites(db, places, progress("Looking for websites that are not on the map"), again)
+            check_websites(db, places, progress=progress("Checking websites"))
         except Stopped:
             save_ready()
             self.show(message="Stopped. Search again to go on")

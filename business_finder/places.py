@@ -200,7 +200,7 @@ def fill_empty_cells(place, other):
         place["unsure_website"] = other.get("unsure_website", False) and (
             not place["website"] or place.get("unsure_website", False))
     for field, value in other.items():
-        if value and field not in ("closed", "unsure_website") and not place[field]:
+        if value and field in place and field not in ("closed", "unsure_website") and not place[field]:
             place[field] = value
             copied = True
     if copied and other["source"] not in place["source"]:

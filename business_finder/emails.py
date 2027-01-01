@@ -11,6 +11,7 @@ from business_finder.words import (
     BUSINESS_PARTS,
     BUSINESS_WORDS,
     FREE_MAIL,
+    GENERAL_WORDS,
     NAMED_AFTER_PEOPLE,
     NOT_A_NAME,
     NOT_FOR_CUSTOMERS,
@@ -69,6 +70,37 @@ def is_named_after(email, place):
     return place["kind"] not in NAMED_AFTER_PEOPLE and (len(full) != 2 or full[0] in ARTICLES)
 
 
+def is_made_of(text, place, other_letters=3):
+    """hotel-stein-graz has only words of Hotel Stein in Graz and general ones. stein-band has another one."""
+    own = {word for word in simplify(f"{place['name']} {place['city']} {place['address']}").split() if len(word) > 1}
+    general = {word for word in NOT_A_NAME | GENERAL_WORDS if len(word) > 3}  # a short one is in many others
+    text = re.sub(r"[\W\d_]", "", simplify(text))
+    for word in sorted(own | general, key=len, reverse=True):
+        text = text.replace(word, " ")
+    return len(text.replace(" ", "")) <= other_letters
+
+
+def name_words(place):
+    """The words of the name that are not general: sangria for the Restaurant Sangria."""
+    return [word for word in simplify(re.sub("['’]", "", place["name"])).split()
+            if word not in GENERAL_WORDS and len(word) > 2]
+
+
+def can_be_a_person(place):
+    """Anna Schmidt is a person, also when it is the name of a business. Gatto Rosso can't be told apart from that."""
+    words = simplify(re.sub("['’]", "", place["name"])).split()
+    return place["kind"] in NAMED_AFTER_PEOPLE or (len(words) == 2 and not set(words) & (NOT_A_NAME | ARTICLES)
+                                                   and all(map(str.isalpha, words)))
+
+
+def has_its_name(text, place, other_letters=3):
+    """sangriagalway and thepurpledooryork: the name of the business, the city and general words, but nothing else."""
+    plain = re.sub(r"[\W_]", "", simplify(text))
+    words = name_words(place)
+    return bool(words) and is_made_of(text, place, other_letters) and (
+        "".join(words) in plain or any(len(word) >= 5 and word in plain for word in words))
+
+
 def is_branch(email, place):
     """leeds@ is the Leeds branch of a chain."""
     return simplify(email.split("@")[0]) == simplify(place["city"])
@@ -84,14 +116,19 @@ def choose_email(emails, domains=(), place=None):
     for email in emails:
         email = email.lower()
         domain = email.split("@")[1]
-        own = same_owner(domain, domains)
-        if domains and not own and not FREE_MAIL.fullmatch(domain):
+        free = FREE_MAIL.fullmatch(domain)
+        own = same_owner(domain, domains) or bool(place and domains and not free and has_its_name(
+            main_domain(domain).split(".")[0], place))  # art-floral.de also belongs to Art Floral
+        if domains and not own and not free:
             continue
-        named = place is not None and (is_named_after(email, place) or (own and is_branch(email, place)))
+        named = place is not None and (is_named_after(email, place) or (own and is_branch(email, place)) or (
+            not can_be_a_person(place) and not NOT_FOR_CUSTOMERS & set(re.split(r"[\W\d_]+", email.split("@")[0]))
+            and has_its_name(email.split("@")[0], place, other_letters=0)))  # f.kaden@ is a person
         if not named and not is_business_email(email):
             continue
         # The own domain matters most, then the name of the business, then info@. The first one wins a draw
-        points = 1 + 4 * own + 2 * named + email.startswith("info@")
+        branch = own and place is not None and is_branch(email, place)  # salzburg@ is better than hauptbahnhof@
+        points = 1 + 4 * own + 2 * named + branch + email.startswith("info@")
         if points > best_points:
             best, best_points = email, points
     return best

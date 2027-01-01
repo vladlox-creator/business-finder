@@ -4,6 +4,7 @@ Run: python finder.py Berlin dentist
 """
 import argparse
 import io
+import json
 import re
 import sys
 from collections import Counter
@@ -13,7 +14,7 @@ from urllib.parse import urlsplit
 
 import requests
 
-from business_finder import overture
+from business_finder import guess, overture
 from business_finder.check import CONFIRMED, NOT_CHECKED, simple_street, simplify
 from business_finder.emails import main_domain, map_email, website_of
 from business_finder.export import save_csv, save_excel, save_html
@@ -29,7 +30,7 @@ from business_finder.places import (
     title_of,
 )
 from business_finder.score import NOT_READ, OPENED, by_group, rate
-from business_finder.storage import check_name, known_check, open_db, remember, save
+from business_finder.storage import check_name, known_check, open_db, remember, save, saved
 from business_finder.websites import SOCIAL, visit_all
 from business_finder.words import BUSINESS_PARTS, BUSINESS_WORDS, is_directory
 
@@ -115,7 +116,7 @@ def mark_namesakes(places):
 
 def show_progress(number, total):
     if number == 0:
-        print(f"Checking {total} websites, this takes about {total // 60 + 1} min. "
+        print(f"  {total} to go, this takes about {total // 60 + 1} min. "
               "You can stop with Ctrl+C and continue later.")
     elif number % 50 == 0 or number == total:
         print(f"  {number} of {total}")
@@ -124,6 +125,27 @@ def show_progress(number, total):
 def is_proved(check):
     """A website that we only guessed from the email must show the same email, phone or address."""
     return bool(check) and CONFIRMED in [check[0].get(f"{field}_status") for field in ("email", "phone", "address")]
+
+
+def find_websites(db, places, progress=show_progress, again=False):
+    """Look for the websites that no map knows. What was found, and that nothing was found, is remembered."""
+    missing = [place for place in places if (not place["website"] or overture.has_link_only(place))
+               and place.get("country") and guess.can_be_proved(place) and not is_general(simplify(place["name"]))]
+    questions = {id(place): "guess 1 " + json.dumps([place[key] for key in ("name", "address", "phone", "city")])
+                 for place in missing}
+    new = [place for place in missing if again or not saved(db, questions[id(place)], days=30)]
+    if new:
+        progress(0, len(new))
+    for number, (place, found) in enumerate(guess.find_all(new), start=1):
+        website, result = found or ("", None)
+        save(db, questions[id(place)], {"website": website})
+        if result:  # so this website is not read again
+            save(db, check_name({**place, "website": website}), result)
+        progress(number, len(new))
+    for place in missing:
+        if (known := saved(db, questions[id(place)], days=30)) and known[0]["website"]:
+            place["website"], place["unsure_website"] = known[0]["website"], False
+            place["found_by_name"] = True
 
 
 def check_websites(db, places, visit_websites=True, progress=show_progress):
@@ -160,9 +182,12 @@ def check_websites(db, places, visit_websites=True, progress=show_progress):
             place[f"{field}_status"] = NOT_CHECKED if place[field] else ""
         place.update(result)
         place.update(rate(result))
+        place["opening_hours"] = place["opening_hours"] or result.get("site_hours", "")
         place["checked_on"] = when[:10] if result["read"] or place["website_check"] in OPENED else ""
         place["note"] = "" if place["email"] else result["note"]
         names = [f"also called {', '.join(place['other_names'])}"] if place["other_names"] else []
+        if place.get("found_by_name"):
+            names.append("no map has this website, but it shows the same phone or address")
         place["remarks"] = "; ".join(names + place["remarks"])
     mark_namesakes(places)
 
@@ -257,7 +282,7 @@ def add_overture(db, city, kind, places, only_fill, say=print):
     say("Reading Overture Maps, this takes a minute or two the first time")
     try:
         # With other details in overture.py, change the number: then old answers are not used any more
-        more = remember(db, f"overture 3 {city['inside']} {kind}",
+        more = remember(db, f"overture 4 {city['inside']} {kind}",
                         lambda: overture.find_more(kind, border(city["inside"]), city["name"]), days=30)
     except (requests.RequestException, ValueError) as problem:
         say(f"Going on without Overture: {problem}")
@@ -292,7 +317,7 @@ def find_businesses(db, city_name, kind, tags, with_overture=False, say=print, f
         raise SearchError(f"There is no {kind} in {city['full_name']} on the map")
     mark_chains(places)
     for place in places:
-        place["kind"] = kind
+        place["kind"], place["country"] = kind, city["country"]
     return city, sorted(places, key=lambda place: simplify(place["name"]))
 
 
@@ -322,6 +347,10 @@ def main():
             sys.exit(str(problem))
         places = places[:args.limit]
         try:
+            if not args.no_websites:
+                print("Looking for websites that are not on the map")
+                find_websites(db, places)
+                print("Checking the websites")
             check_websites(db, places, not args.no_websites)
         except KeyboardInterrupt:
             print("Stopped. Saving what is ready, run the same command to continue.")

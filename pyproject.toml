@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "business-finder"
-version = "1.1"
+version = "1.2"
 description = "Find the businesses in any city that have no website, or a broken one"
 readme = "README.md"
 requires-python = ">=3.11"

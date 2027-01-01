@@ -1,6 +1,7 @@
 import pytest
+from bs4 import BeautifulSoup
 
-from business_finder.check import check_address, check_phone
+from business_finder.check import MAP_ONLY, TAKEN, check_address, check_phone, opening_hours
 from business_finder.websites import read_page
 
 PAGE = """<script type="application/ld+json">{"@graph": [{"@type": "Dentist", "telephone": "+49 30 123456",
@@ -61,3 +62,33 @@ def test_addresses(place, address, site, chain, status):
     found, postcode, result = check_address(row, site, chain)
     assert result == status
     assert (found, postcode) == (("Low Road 3", "10115") if status == "from the website" else (address, ""))
+
+
+MONDAY = '{"opens": "09:00", "closes": "18:00", "dayOfWeek": "https://schema.org/Monday"}'
+WEEK = ('{"openingHoursSpecification": [{"opens": "9:00", "closes": "18:00:00", "dayOfWeek": ["Monday", "Tuesday",'
+        ' "Wednesday"]}, {"opens": "10:00", "closes": "14:00", "dayOfWeek": "Saturday"}]}')
+
+
+@pytest.mark.parametrize("data, hours", [
+    (WEEK, "Mo-We 09:00-18:00; Sa 10:00-14:00"),
+    ('{"openingHoursSpecification": ' + MONDAY + "}", "Mo 09:00-18:00"),
+    ('{"@graph": [{"openingHours": ["Mo-Fr 09:00-18:00", "Sa 10:00-14:00"]}]}', "Mo-Fr 09:00-18:00; Sa 10:00-14:00"),
+    ('{"openingHoursSpecification": ' + MONDAY + ', "department": {"openingHours": "Tu 08:00-10:00"}}', ""),
+    ('{"openingHoursSpecification": {"opens": "09:00", "closes": "18:00", "validFrom": "2026-12-24"}}', ""),
+    ('{"openingHoursSpecification": {"opens": "soon"}}', ""),
+    ('{"openingHours": "call us"}', ""),
+    ("[1, null", ""),
+    ('{"openingHours": "Mo,Tu,We,Th,Fr,Sa,Su 09:00-17:00"}', ""),  # nobody filled it in
+    ('{"openingHours": "Mo-Fr 09:00-17:00; Sa 10:00-14:00"}', "Mo-Fr 09:00-17:00; Sa 10:00-14:00"),
+])
+def test_opening_hours(data, hours):
+    page = BeautifulSoup(f'<script type="application/ld+json">{data}</script>', "html.parser")
+    assert opening_hours(page) == hours
+
+
+def test_a_phone_number_without_a_link():
+    """It fills an empty cell, but it is no reason to say that the number on the map is wrong."""
+    site = make_site("Tel.: +49 30 123 456, VAT 999 888 777 666")
+    assert check_phone("", site, chain=False) == ("+49 30 123 456", TAKEN)
+    assert check_phone("+49 30 999999", site, chain=False) == ("+49 30 999999", MAP_ONLY)
+    assert check_phone("", make_site("Tel. 030 123456, Tel. 030 654321"), chain=False) == ("", "")

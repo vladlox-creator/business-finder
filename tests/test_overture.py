@@ -1,7 +1,7 @@
 import pytest
 
 from business_finder import places
-from business_finder.overture import CATEGORIES, is_inside, is_own_name, make_row, merge, newest_release
+from business_finder.overture import CATEGORIES, GROUPS, is_inside, is_own_name, make_row, merge, newest_release
 from business_finder.places import KINDS, border
 
 SQUARE = [(0, 0), (10, 0), (10, 10), (0, 10), (0, 0)]
@@ -41,7 +41,8 @@ def test_the_border_of_a_city(monkeypatch, where, asked, shape, rings):
 def overture_place(**changes):
     fields = {"id": "abc", "name": "Smile  Dental", "address": "Main St. 1", "postcode": None, "town": None,
               "phones": ["+254 30 123456"], "websites": ["smile.example"], "emails": ["info@smile.example"],
-              "longitude": 13.4001, "latitude": 52.5001, "company": "meta", "license": "CDLA-Permissive-2.0"}
+              "longitude": 13.4001, "latitude": 52.5001, "company": "meta", "license": "CDLA-Permissive-2.0",
+              "confidence": 0.9, "sure": True}
     return make_row(tuple({**fields, **changes}.values()), "Berlin")
 
 
@@ -136,3 +137,44 @@ def test_a_website_from_overture_is_unsure(place):
     assert filled["website"] and filled["unsure_website"]
     [same] = merge([place()], [more])
     assert not same.get("unsure_website")  # the map says it too
+
+
+@pytest.mark.parametrize("name, other, changes, same", [
+    ("Lokal Müller", "Lokal Mueller", {}, True),
+    ("Cafe Fontana", "Caffe Fontana", {}, True),
+    ("Sangria", "Sangria Tapas Restaurante", {"address": "Main Street 1"}, True),
+    ("Sangria", "Sangria Tapas Restaurante", {"address": "Side Street 5"}, False),
+    ("La Brasa", "L'Argada", {"address": "Main Street 1"}, False),
+])
+def test_names_that_are_written_in_another_way(place, name, other, changes, same):
+    here = place(name=name, phone="", website="")
+    [filled, *_] = merge([here], [overture_place(name=other, **changes)], "Galway")
+    assert bool(filled["website"]) is same
+
+
+def test_a_doubtful_row_only_fills_gaps(place):
+    """The bakery of Overture can be our cafe. But a row that is not sure never becomes a new business."""
+    here = place(name="Smile Dental", phone="", website="")
+    doubtful = overture_place(confidence=0.4, sure=False)
+    assert merge([here], [doubtful])[0]["website"]
+    assert len(merge([], [doubtful])) == 0
+    bar = overture_place(name="Gourmet Bar", phones=["+49 30 123456"], websites=["bar.example"], sure=False)
+    [hotel] = merge([place(name="Novotel", website="", phone="030 123456")], [bar])
+    assert not hotel["website"]  # the same phone, but the website of the bar
+
+
+def test_the_old_and_the_new_phone_number(place):
+    here = place(name="Zvezda", phone="+49 30 111111", website="")
+    assert merge([here], [overture_place(name="Zvezda", phones=["+49 30 999999"])])[0]["website"]
+    assert not merge([here], [overture_place(name="Hotel Zvezda", phones=["+49 30 999999"])])[0]["website"]
+
+
+def test_a_real_website_is_better_than_facebook(place):
+    here = place(name="Zvezda", phone="", website="https://facebook.com/zvezda")
+    rows = [overture_place(name="Zvezda", phones=[], websites=["instagram.com/zvezda"], confidence=1),
+            overture_place(name="Zvezda", phones=[], websites=["zvezda.example"], confidence=0.5)]
+    assert merge([here], rows)[0]["website"] == "https://zvezda.example"
+
+
+def test_every_kind_has_a_group():
+    assert {kind for kinds in GROUPS.values() for kind in kinds} == KINDS.keys()

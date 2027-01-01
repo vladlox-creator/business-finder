@@ -30,6 +30,12 @@ def no_overture(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_guesses(monkeypatch):
+    """Nobody has a website that no map knows. A test that needs one says which names exist."""
+    monkeypatch.setattr("business_finder.guess.exists", lambda host: False)
+
+
+@pytest.fixture(autouse=True)
 def no_internet(monkeypatch):
     """A test that forgets to replace the network fails instead of visiting real sites."""
     def refuse(*args, **kwargs):

@@ -18,6 +18,7 @@ from business_finder.check import (
     TAKEN,
     check_address,
     check_phone,
+    opening_hours,
     phone_key,
     simplify,
     structured,
@@ -89,6 +90,7 @@ def read_page(page, address):
     """
     soup = BeautifulSoup(page, "html.parser")
     found, phones, addresses = structured(soup)
+    hours = opening_hours(soup)
     form, hidden_form = has_form(soup), may_have_form(soup)
     for tag in soup(["script", "style", "noscript", "template"]):
         tag.decompose()
@@ -109,7 +111,7 @@ def read_page(page, address):
     return {"text": text, "placeholder": is_placeholder(soup, text), "robot_check": is_robot_check(soup),
             "form": form, "hidden_form": hidden_form, "problems": find_problems(soup, text, address, date.today().year),
             "emails": [email.lower() for part in [*found, text] for email in EMAIL.findall(part)],
-            "phones": phones, "addresses": addresses, "others": others - {None},
+            "phones": phones, "addresses": addresses, "hours": hours, "others": others - {None},
             "links": list(dict.fromkeys(url for _, url in links))}
 
 
@@ -167,6 +169,7 @@ def compare(place, site, domains, chain):
         remarks.append("the email is for the head office or for several places")
     return {"email": email, "phone": phone, "address": address, "postcode": postcode, "email_status": email_status,
             "phone_status": phone_status, "address_status": address_status, "remarks": remarks, "read": True,
+            "site_hours": "" if stranger or chain else site["hours"],
             "note": "" if email else why_no_email(site, stranger)}
 
 
@@ -277,6 +280,7 @@ def visit(website, places, chain=False):
         for form in "form", "hidden_form":
             site[form] = site[form] or more[form]
         site["text"] += " " + more["text"]
+        site["hours"] = site["hours"] or more["hours"]
         site["emails"] += more["emails"]
         site["phones"] += more["phones"]
         site["addresses"] += [item for item in more["addresses"] if item not in site["addresses"]]

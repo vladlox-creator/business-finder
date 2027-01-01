@@ -21,9 +21,10 @@ It is one program, and both ways do the same search:
 
 ## What it does
 
-- **It works for any city.** There are 29 kinds of business, from bakery to vet, and you can add others. The data comes from OpenStreetMap, the free map that anyone can edit. A second open source fills the gaps, and can add many more businesses: 181 dentists in Nairobi instead of 25
+- **It works for any city.** There are 29 kinds of business, from bakery to vet, and you can add others. The data comes from OpenStreetMap, the free map that anyone can edit. A second open source fills the gaps, and can also add many more businesses: 181 dentists in Nairobi instead of 25
 - **It checks each row.** It opens the website of the business and compares the phone, address and email. Next to each one you see "confirmed on the website", "different on the website" or "not checked"
 - **It finds missing emails and phones.** For dentists in Berlin, the list went from 141 emails to 356, and got 62 more phone numbers
+- **It looks for websites that are not on the map.** It tries likely names, and takes a website only if it shows the phone or address of the business
 - **It saves businesses, not people.** `info@` is saved, `anna.schmidt@` never is
 - **It checks the websites too.** Does the website still exist, does it open without a warning, and is it more than a page like "This domain is for sale"? Is there a version for phones, a secure connection, a way to write or call? You see every problem with an explanation. It says "no problem found" and not "good", because it doesn't look at speed or design
 - **It shows who to contact first.** "Ready to contact" has the businesses with a reason and a phone or email. The most common reason is that the map has no website, so there is a button to search the web first. If you find one, paste it and the app checks it at once. Chains are skipped, because a branch doesn't buy a website
@@ -79,6 +80,7 @@ I tested it with places that I had not used while building it, and opened the we
 | Websites called gone, broken or in need of work, and it was right | 29 of 31 |
 | Emails in the list that look like a person's | 0 of 46 |
 | Business emails on the websites that it finds | about half |
+| Businesses with a phone, an email or a website, in eight new cities | 71%, before version 1.2 it was 56% |
 
 It prefers a missing email to a wrong one. [All tests and mistakes](https://github.com/vladlox-creator/business-finder/blob/main/docs/accuracy.md)
 

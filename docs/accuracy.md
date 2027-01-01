@@ -113,6 +113,38 @@ On 31 December 2026, I searched six places that I had never used before: hotels 
 
 In nine other cities I looked at the websites that only Overture knows and that don't work anymore. Some belonged to somebody else, for example to a band with nearly the same name as a restaurant. Now such a website only counts if its address has the name of the business. Without it, the list says "No website on the map". This changed 9 of 2,184 businesses.
 
+## How complete is the list?
+
+On 1 January 2027, I looked for the reasons why details are missing, and changed four things:
+
+- **Overture Maps fills more gaps.** The same business can have another category there, for example our cafe is their bakery. Now that doesn't matter, if the name and the place are the same. To fill a gap, a less certain entry is enough too. To add a new business, it still isn't
+- **The app tries likely website names.** For the cafe Viet Cyclo it tries vietcyclo.co.uk. Such a website only counts if it shows the phone number or the address of the business
+- **More business emails are recognized,** for example a Gmail address with the name of the business and the city
+- **Opening hours** and phone numbers in the text of a website fill empty cells. Opening hours that look like the unchanged default of a website builder don't count
+
+Then I compared the version before with the new one in eight cities that I had never used. These are 1,003 businesses on the map, without adding others:
+
+| | Website | Phone | Email | Address | Opening hours |
+|---|---|---|---|---|---|
+| Hotels in Dresden (228) | 77% → 87% | 80% → 89% | 48% → 57% | 93% → 96% | 12% → 13% |
+| Dentists in Porto (39) | 44% → 67% | 46% → 72% | 28% → 44% | 59% → 79% | 36% → 41% |
+| Cafes in Nottingham (259) | 28% → 41% | 28% → 48% | 11% → 19% | 93% → 94% | 18% → 19% |
+| Hairdressers in Limerick (82) | 17% → 21% | 39% → 56% | 6% → 10% | 49% → 61% | 13% → 18% |
+| Restaurants in Maribor (135) | 57% → 62% | 68% → 78% | 33% → 39% | 84% → 87% | 62% → 63% |
+| Cafes in Cluj-Napoca (159) | 23% → 36% | 31% → 54% | 16% → 27% | 54% → 69% | 43% → 43% |
+| Florists in Haarlem (22) | 41% → 59% | 23% → 68% | 23% → 50% | 82% → 86% | 27% → 32% |
+| Bakeries in Linz (79) | 59% → 70% | 56% → 72% | 44% → 58% | 57% → 73% | 86% → 86% |
+| **All** | **45% → 55%** | **49% → 66%** | **27% → 36%** | **77% → 85%** | **32% → 34%** |
+
+Links to social networks and directories don't count as a website here. Businesses without any phone, email or website went from 446 to 293.
+
+- I read 80 random pairs that were joined, from the 16 searches that I used to build this. All were the same business
+- I read all new emails in the eight cities. One looked like a person's, so I made the rule stricter and searched all cities again
+- I corrected two more mistakes that I saw there: default opening hours, and booking pages that counted as websites. So the numbers are not completely independent of these cities
+- I did not open these websites in a browser
+
+**Why not 100%?** I took 16 random businesses that still had no website, and searched the web for each, with AI assistance. I found no website of their own for any of them: only directories, delivery services and booking pages, or nothing at all. 16 is a small sample, and a search can miss one. But most of the missing websites probably don't exist.
+
 ## More limits
 
 - Very big searches can be too much for the free map service. Then it says so, and you can search one district

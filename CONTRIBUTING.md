@@ -6,7 +6,7 @@ Thank you for helping! Small changes are very welcome, and you don't need to ask
 
 - **Tell me about a wrong result.** Use the [form](https://github.com/vladlox-creator/business-finder/issues/new/choose) and add the city and the kind of business
 - **Add words of your language.** `business_finder/words.py` has the lists, for example what a business email starts with
-- **Add a kind of business.** It needs one line in `business_finder/places.py`, and one in `overture.py` if Overture Maps knows it too
+- **Add a kind of business.** It needs one line in `business_finder/places.py`, and one in each list of `overture.py` if Overture Maps knows it too
 - **Something is missing on the map?** Add it to [OpenStreetMap](https://www.openstreetmap.org) itself, then everybody has it
 
 ## Change the code
@@ -31,6 +31,7 @@ The code is in the folder `business_finder`. `app.py` and `finder.py` next to it
 | `finder.py` | Starts everything, removes repeats, prints the report |
 | `places.py` | Asks OpenStreetMap. A new kind of business needs one line |
 | `overture.py` | Asks Overture Maps and joins both lists |
+| `guess.py` | Looks for websites that are not on the map |
 | `websites.py` | Reads the websites and compares them with the map |
 | `emails.py` | Decides which email belongs to the business |
 | `words.py` | Lists of words, for example what a business email starts with. Add your language here |
