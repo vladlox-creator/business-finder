@@ -3,9 +3,11 @@ import pytest
 from business_finder import trust
 from business_finder.check import CONFIRMED
 from business_finder.links import google_maps_link
-from business_finder.score import lead
+from business_finder.registers import entry
+from business_finder.score import explain, lead
 
-FOUND, MISSING = {"id": "7", "checked": "2026-05-03"}, {"other": "Pizza Palace"}
+FOUND = {"id": "7", "checked": "2026-05-03", "closed": "", "no_ads": False}
+CLOSED, MISSING = {**FOUND, "closed": "2025-01-01"}, {"other": "Pizza Palace"}
 
 
 @pytest.mark.parametrize("changes, level, reason", [
@@ -15,7 +17,7 @@ FOUND, MISSING = {"id": "7", "checked": "2026-05-03"}, {"other": "Pizza Palace"}
     ({"on_both_maps": False, "phone_status": CONFIRMED}, trust.PROBABLY, "Its own website shows the same phone"),
     ({"on_both_maps": False, "register": FOUND}, trust.OPEN,
      "It is in the official UK food register, and the last inspection was in May 2026"),
-    ({"register": {"id": "7", "checked": ""}}, trust.OPEN, "It is in the official UK food register"),
+    ({"register": {**FOUND, "checked": ""}}, trust.OPEN, "It is in the official UK food register"),
     ({"on_both_maps": True, "register": MISSING, "kind": "cafe"}, trust.UNSURE,
      "The official UK food register has Pizza Palace at this address"),
     ({"on_both_maps": True, "register": {"other": ""}, "kind": "cafe"}, trust.UNSURE,
@@ -27,6 +29,16 @@ FOUND, MISSING = {"id": "7", "checked": "2026-05-03"}, {"other": "Pizza Palace"}
     ({"register": MISSING, "kind": "cafe", "address_status": CONFIRMED}, trust.UNSURE,  # an old website
      "The official UK food register has Pizza Palace at this address"),
     ({"register": FOUND, "closed": True}, "", ""),
+    ({"on_both_maps": True, "register": CLOSED, "country": "fr"}, trust.UNSURE,
+     "The French company register says that it closed in January 2025"),
+    ({"on_both_maps": True, "register": CLOSED, "country": "fr", "edited": "2026-12-23"}, trust.PROBABLY,
+     "Two map sources know it, last edited in 2026"),  # a new owner has a new number
+    ({"on_both_maps": True, "register": {**CLOSED, "closed": "unknown"}, "country": "fr"}, trust.PROBABLY,
+     "Two map sources know it"),
+    ({"register": CLOSED, "country": "fr", "address_status": CONFIRMED}, trust.PROBABLY,
+     "Its own website shows the same address, but the French company register says that it closed in January 2025"),
+    ({"on_both_maps": True, "register": MISSING, "kind": "cafe", "country": "dk"}, trust.PROBABLY,
+     "Two map sources know it"),  # only the UK list is complete enough to doubt what is missing
 ])
 def test_how_sure_it_is(place, changes, level, reason):
     assert trust.trust(place(**changes)) == (level, reason)
@@ -50,36 +62,28 @@ def test_the_name_at_the_same_address(name, other, same):
     assert trust.is_same_name(name, other, "Leeds") is same
 
 
-def test_reading_the_official_list(place, monkeypatch):
-    asked = []
-
-    def entry(number, **changes):
-        return {"FHRSID": number, "BusinessName": "Smile Cafe", "AddressLine1": "5 High Street", "AddressLine2": None,
-                "AddressLine3": "Leeds", "RatingDate": "1901-01-01T00:00:00",
-                "geocode": {"latitude": "53.8", "longitude": "-1.5"}, **changes}
-
-    class Answer:
-        def __init__(self, entries):
-            self.entries = entries
-
-        def raise_for_status(self):
-            pass
-
-        def json(self):
-            return {"establishments": self.entries}
-
-    def get(url, params, **kwargs):
-        asked.append(params)
-        first = params["businessTypeId"] == 1 and params["pageNumber"] == 1
-        return Answer([entry(1), entry(2, geocode={"latitude": None, "longitude": None})] if first else [])
-    monkeypatch.setattr(trust.api, "get", get)
-    monkeypatch.setattr(trust, "PAGE", 2)
-    [found] = trust.read_register([place(latitude=53.8, longitude=-1.5), place(latitude=53.9, longitude=-1.5)])
-    assert (found["id"], found["address"], found["checked"]) == ("1", "5 High Street, Leeds", "")
-    assert len(asked) == len(trust.TYPES) + 1  # a full page means that there can be one more
-    assert asked[0]["maxDistanceLimit"] == 4  # 5.5 km around the middle
-
-
 def test_google_maps(place):
     link = google_maps_link(place(address="", nearest_address="Main Street 2"))
     assert link == "https://www.google.com/maps/search/?api=1&query=Smile+Dental+Main+Street+2+Berlin"
+
+
+def test_no_advertising(place):
+    """4 in 10 food businesses in the Danish register ask for this."""
+    here = place(website_check="no website known", on_both_maps=True, country="dk", register={**FOUND, "no_ads": True})
+    assert lead(here) == "skipped" and explain(here)[1] == "Wants no advertising"
+    assert trust.trust(here)[0] == trust.OPEN
+
+
+@pytest.mark.parametrize("name, address, postcode, found", [
+    ("KJ Minh", "Ny Banegårdsgade 53", "8000", True),
+    ("KJ Minh", "", "8000", True),  # the same name and postcode
+    ("KJ Minh", "", "", False),  # there can be another one in the city
+    ("Minh Restaurant", "Ny Banegårdsgade 53", "", True),
+    ("Minh Restaurant", "Ny Banegårdsgade 5", "", False),
+    ("Sushi Bar", "Ny Banegårdsgade 53", "8000", False),
+])
+def test_a_list_without_positions(place, name, address, postcode, found):
+    here = place(name=name, address=address, postcode=postcode, city="Aarhus")
+    line = entry("1", ["KJ Minh"], "Ny Banegårdsgade 53, st", postcode="8000", town="Aarhus C")
+    trust.look_up([here], [line], "Aarhus")
+    assert ("id" in here["register"]) is found

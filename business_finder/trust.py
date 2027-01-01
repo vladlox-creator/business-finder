@@ -3,58 +3,18 @@
 I compared 838 cafes, restaurants and bars in three UK cities with the official list of food businesses. If their own
 website shows the same address, 92% were in it. If two map sources know them, 71%. If only one does, 49%.
 """
+import itertools
 import re
 from datetime import date
 
 from business_finder.check import CONFIRMED, is_shown, simple_street, simplify
-from business_finder.overture import finder_for, likeness
+from business_finder.overture import likeness
 from business_finder.places import meters
-from business_finder.web import api
+from business_finder.registers import FOOD, REGISTERS
 from business_finder.words import GENERAL_WORDS, NOT_A_NAME
 
 OPEN, PROBABLY, UNSURE = "confirmed open", "probably open", "not sure"
 RANK = (OPEN, PROBABLY, "", UNSURE)
-
-# Every food business in the UK must be in this list: https://ratings.food.gov.uk/open-data
-REGISTER = "https://api.ratings.food.gov.uk/Establishments"
-FOOD = {"bakery", "bar", "cafe", "restaurant"}
-REGISTERED = FOOD | {"hotel"}  # a hotel without a restaurant is not in the list, so there it is only a good sign
-# Restaurants, shops, takeaways, bars, hotels, other caterers, vans and producers. Without schools and hospitals
-TYPES = (1, 4613, 7839, 7841, 7842, 7843, 7844, 7846)
-PAGE = 5000
-MILE = 1609
-
-
-def read_register(places):
-    """Return the official food businesses around these places."""
-    middle = {name: (min(place[name] for place in places) + max(place[name] for place in places)) / 2
-              for name in ("latitude", "longitude")}
-    miles = min(30, int(max(meters(middle, place) for place in places) / MILE) + 1)
-    found = []
-    for kind in TYPES:
-        page = 1
-        while True:
-            response = api.get(REGISTER, timeout=90, headers={"x-api-version": "2", "accept": "application/json"},
-                               params={**middle, "maxDistanceLimit": miles, "businessTypeId": kind, "pageSize": PAGE,
-                                       "pageNumber": page})
-            response.raise_for_status()
-            some = response.json()["establishments"]
-            found += map(parse_entry, some)
-            if len(some) < PAGE:
-                break
-            page += 1
-    return [entry for entry in found if entry]
-
-
-def parse_entry(entry):
-    where = entry.get("geocode") or {}
-    if not (where.get("latitude") and where.get("longitude") and entry.get("BusinessName")):
-        return None
-    day = (entry.get("RatingDate") or "")[:10]
-    return {"id": str(entry["FHRSID"]), "name": entry["BusinessName"], "phone": "", "website": "",
-            "address": ", ".join(filter(None, (entry.get(f"AddressLine{line}") for line in (1, 2, 3)))),
-            "latitude": float(where["latitude"]), "longitude": float(where["longitude"]),
-            "checked": day if day > "2000" else ""}  # 1901 means that nobody was there yet
 
 
 def is_same_name(name, other, city):
@@ -66,25 +26,62 @@ def is_same_name(name, other, city):
     return any(a == b or (min(len(a), len(b)) >= 4 and (a.startswith(b) or b.startswith(a))) for a in one for b in two)
 
 
+def house(address):
+    """Ny Banegårdsgade 53, st. tv. is in the house Ny Banegårdsgade 53."""
+    street = simple_street(address.split(",")[0])
+    found = re.match(r"\D+ \d+\w?\b", street)
+    return found[0] if found else street
+
+
+def finder_of(register):
+    """Return a function that lists the entries that could be a business: near it, or with its street or name."""
+    known: dict[tuple, list[dict]] = {}
+    for entry in register:
+        signs = [("name", simplify(name)) for name in entry["names"]]
+        if entry["latitude"] is None:
+            signs += [("street", house(entry["address"]))]
+        else:
+            signs += [(round(entry["latitude"], 2), round(entry["longitude"], 2))]
+        for sign in signs:
+            known.setdefault(sign, []).append(entry)
+
+    def candidates(place):
+        north, east = round(place["latitude"], 2), round(place["longitude"], 2)
+        steps = itertools.product((-0.01, 0, 0.01), repeat=2)
+        signs = [(round(north + up, 2), round(east + right, 2)) for up, right in steps]
+        signs += [("name", simplify(place["name"])), ("street", house(place["address"]))]
+        return {entry["id"]: entry for sign in signs for entry in known.get(sign, ())}.values()
+    return candidates
+
+
 def look_up(places, register, city):
     """Write into every place what the official list says: the entry, or who else is at this address."""
-    candidates = finder_for(register)
+    candidates = finder_of(register)
     for place in places:
         street = simple_street(place["address"].split(",")[0])
         street = street if any(map(str.isdigit, street)) else ""
         same, others = [], []
         for entry in candidates(place):
-            if (away := meters(place, entry)) > 300:
+            away = 0 if entry["latitude"] is None else meters(place, entry)
+            if away > 300:  # first, because comparing names takes much longer
                 continue
-            like = likeness(place["name"], entry["name"], city)
             here = bool(street) and is_shown(street, simple_street(entry["address"]))
-            if like == 3 or (like and away < 120) or (here and is_same_name(place["name"], entry["name"], city)):
-                same.append((like, here, -away, entry["id"], entry))
-            elif here:
-                others.append(entry["name"])
+            like = max(likeness(place["name"], name, city) for name in entry["names"])
+            if entry["latitude"] is not None:
+                enough = like == 3 or (like and away < 120)
+            else:  # without a position, the postcode or the town must be the same
+                postcode = bool(place["postcode"]) and place["postcode"] == entry["postcode"]
+                town = simplify(entry["town"])  # Aarhus C is a part of Aarhus
+                if not postcode and not any(town.startswith(simplify(name)) for name in (city, place["city"]) if name):
+                    continue
+                enough = like == 3 and (postcode or here)
+            if enough or (here and any(is_same_name(place["name"], name, city) for name in entry["names"])):
+                same.append((not entry["closed"], like, here, -away, entry["id"], entry))
+            elif here and not entry["closed"]:
+                others.append(entry["names"][0])
         if same:
             entry = max(same)[-1]
-            place["register"] = {"id": entry["id"], "checked": entry["checked"]}
+            place["register"] = {name: entry[name] for name in ("id", "checked", "closed", "no_ads")}
         else:
             place["register"] = {"other": min(others, default="")}
 
@@ -93,19 +90,28 @@ def trust(place):
     """Return how sure it is that a business is open, and the reason. An old list does not say it: then it is empty."""
     if place.get("closed"):
         return "", ""
-    register = place.get("register") or {}
-    if "id" in register:
-        day = register["checked"]
-        return OPEN, "It is in the official UK food register" + (
+    found = place.get("register") or {}
+    official = REGISTERS.get(place.get("country") or "gb", REGISTERS["gb"])
+    closed = found.get("closed", "")
+    if closed and not (place.get("edited") or "") < closed < "3":  # seen on the map after that: it has a new owner
+        found, closed = {}, ""
+    if "id" in found and not closed:
+        day = found["checked"]
+        return OPEN, f"It is in {official.name}" + (
             f", and the last inspection was in {date.fromisoformat(day):%B %Y}" if day else "")
-    if register.get("other") and place.get("kind") in FOOD:  # an old website can stay online for years
-        return UNSURE, f"The official UK food register has {register['other']} at this address"
-    missing = bool(register) and place.get("kind") in FOOD
+    complete = bool(found) and "id" not in found and official.complete and place.get("kind") in FOOD
+    if complete and found["other"]:  # an old website can stay online for years
+        return UNSURE, f"{official.name[0].upper()}{official.name[1:]} has {found['other']} at this address"
+    doubt = ""
+    if closed:
+        doubt = f"{official.name} says that it closed in {date.fromisoformat(closed):%B %Y}"
+    elif complete:
+        doubt = f"it is not in {official.name}"
     if place["address_status"] == CONFIRMED:
         proof = "Its own website shows the same address"
-        return (PROBABLY, f"{proof}, but it is not in the official UK food register") if missing else (OPEN, proof)
-    if missing:
-        return UNSURE, "It is not in the official UK food register"
+        return (PROBABLY, f"{proof}, but {doubt}") if doubt else (OPEN, proof)
+    if doubt:
+        return UNSURE, f"{doubt[0].upper()}{doubt[1:]}"
     if place["phone_status"] == CONFIRMED:
         return PROBABLY, "Its own website shows the same phone"
     if place.get("on_both_maps") is None:
@@ -114,3 +120,8 @@ def trust(place):
     if place["on_both_maps"]:
         return PROBABLY, f"Two map sources know it{edited}"
     return UNSURE, f"Only one map source knows it{edited}"
+
+
+def no_ads(place):
+    """Danish companies can say in the register that they want no advertising."""
+    return bool((place.get("register") or {}).get("no_ads"))

@@ -29,7 +29,7 @@ It is one program, and both ways do the same search:
 - **It saves businesses, not people.** `info@` is saved, `anna.schmidt@` never is
 - **It checks the websites too.** Does the website still exist, does it open without a warning, and is it more than a page like "This domain is for sale"? Is there a version for phones, a secure connection, a way to write or call? You see every problem with an explanation. It says "no problem found" and not "good", because it doesn't look at speed or design
 - **It shows who to contact first.** "Ready to contact" has the businesses with a reason and a phone or email. The most common reason is that the map has no website, so there is a button to search the web first. If you find one, paste it and the app checks it at once. Chains are skipped, because a branch doesn't buy a website
-- **It says how sure it is that a business is open,** and why: "confirmed open", "probably open" or "not sure". In the UK, it also looks for restaurants, cafes, bars and bakeries in the official food register. "Not sure" has its own tab and is never "ready to contact"
+- **It says how sure it is that a business is open,** and why: "confirmed open", "probably open" or "not sure". It also looks for the business in official registers: food in the UK, Denmark and Norway, and nearly every kind in France. Real businesses that the map misses are added from there. "Not sure" has its own tab and is never "ready to contact"
 - **It warns about old entries.** You see "possibly closed" if the website is gone, and "Closed now" if the map says so. If there is no email, the list says why
 
 ## Run it
@@ -91,7 +91,7 @@ It prefers a missing email to a wrong one. [All tests and mistakes](https://gith
 
 - **It knows only what is in the open data.** In some cities and kinds of business, many are missing
 - **"No website on the map" is no proof.** Search the web for the name before you contact a business
-- **"Probably open" is no promise.** Maps are never complete or quite up to date, and no list knows who closed yesterday. Outside the UK there is no official list yet
+- **"Probably open" is no promise.** Maps are never complete or quite up to date, and no list knows who closed yesterday. Only the UK, France, Denmark and Norway have an official list in the app
 - **Some websites can't be checked,** because they are slow, don't let programs in, or build their text in the browser. The list says "could not check"
 - **It finds more emails in some languages:** English, German, French, Spanish, Portuguese, Italian, Dutch and Polish
 - **A public address is not a permission to send advertising.** Check the rules of your country first, for example GDPR and the German UWG
@@ -102,7 +102,12 @@ It prefers a missing email to a wrong one. [All tests and mistakes](https://gith
 
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](https://opendatacommons.org/licenses/odbl/). If you publish a list made with this program, keep this credit and share the list under the same license. The list also has data from [Overture Maps](https://docs.overturemaps.org/attribution/) (Meta, Microsoft, Foursquare and others, under CDLA-Permissive-2.0, Apache-2.0 or CC0). Each row names its source and license.
 
-For food businesses in the UK: contains public sector information from the [Food Standards Agency](https://ratings.food.gov.uk/open-data), licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)
+The official registers, which say if a business is open:
+
+- UK: contains public sector information from the [Food Standards Agency](https://ratings.food.gov.uk/open-data), licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)
+- France: [Sirene](https://recherche-entreprises.api.gouv.fr) from INSEE, under the Licence Ouverte 2.0
+- Denmark: [findsmiley.dk](https://www.findsmiley.dk) from Fødevarestyrelsen. Companies that want no advertising are never "ready to contact"
+- Norway: [Smilefjes](https://smilefjes.mattilsynet.no) from Mattilsynet, under an open license
 
 The searches use the public [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) and [Overpass](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) services, which are for moderate use. You can also [use other servers](https://github.com/vladlox-creator/business-finder/blob/main/docs/command-line.md#other-servers).
 

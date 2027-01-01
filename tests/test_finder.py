@@ -1,4 +1,5 @@
 import csv
+import dataclasses
 import json
 import re
 from contextlib import closing
@@ -11,6 +12,7 @@ from business_finder import finder
 from business_finder.export import csv_safe, save_csv, save_excel, save_html
 from business_finder.finder import check_websites, drop_repeats, report, summarize
 from business_finder.places import parse_place
+from business_finder.registers import REGISTERS, entry
 from business_finder.score import by_group, lead
 from business_finder.storage import known_check, open_db, save
 
@@ -176,29 +178,35 @@ def test_overture_fills_the_gaps(place, monkeypatch):
 LEEDS = {"name": "Leeds", "country": "gb", "inside": "area:2"}
 
 
+def use_register(monkeypatch, country, read):
+    official = dataclasses.replace(REGISTERS[country], read=read)
+    monkeypatch.setitem(REGISTERS, country, official)
+
+
 def test_the_official_list_proves_businesses(place, monkeypatch):
     """What only Overture has is added if the official list has it too, but not twice under two names."""
-    def entry(number, name, **changes):
-        return {**place(id=number, name=name, phone="", website=""), "checked": "2026-05-03", **changes}
     here = [place(name="Blue Door"), place(id="node/2", name="Gone Cafe", address="High Street 5", phone="")]
     others = [place(id="o/1", name="New Cafe", address="High Street 7"), place(id="o/2", name="Old Cafe"),
-              place(id="o/3", name="The Blue Door")]
-    register = [entry("1", "Blue Door"), entry("2", "New Cafe"), entry("3", "Pizza Palace", address="5 High Street")]
+              place(id="o/3", name="The Blue Door"), place(id="o/4", name="Shut Cafe")]
+    register = [entry(number, [name], address, 52.5, 13.4, **more) for number, name, address, more in (
+        ("1", "Blue Door", "Main Street 1", {"checked": "2026-05-03"}), ("2", "New Cafe", "High Street 7", {}),
+        ("3", "Pizza Palace", "5 High Street", {}), ("4", "Shut Cafe", "Main Street 1", {"closed": "2025-01-01"}))]
     asked = []
-    monkeypatch.setattr(finder.trust, "read_register", lambda places: asked.append(len(places)) or register)
+    use_register(monkeypatch, "gb", lambda places, kind, say: asked.append(len(places)) or register)
     db = open_db(":memory:")
     for _ in range(2):  # the second time, the answer is saved
         places, new = finder.add_register(db, LEEDS, "cafe", here, others, lambda text: None)
-    assert [row["register"] for row in places] == [{"id": "1", "checked": "2026-05-03"}, {"other": "Pizza Palace"}]
-    assert [row["id"] for row in new] == ["o/1"] and asked == [5]
-    assert finder.add_register(db, BERLIN, "cafe", here, others) == (here, [])  # only for the UK...
-    assert finder.add_register(db, LEEDS, "dentist", here, others) == (here, [])  # ...and only for food
+    assert places[0]["register"] == {"id": "1", "checked": "2026-05-03", "closed": "", "no_ads": False}
+    assert places[1]["register"] == {"other": "Pizza Palace"}
+    assert [row["id"] for row in new] == ["o/1"] and asked == [6]
+    assert finder.add_register(db, {**LEEDS, "country": "de"}, "cafe", here, others) == (here, [])
+    assert finder.add_register(db, LEEDS, "dentist", here, others) == (here, [])  # the UK list has only food
 
 
 def test_the_search_goes_on_without_the_official_list(place, monkeypatch):
-    def busy(places):
+    def busy(*args):
         raise requests.ConnectionError("busy")
-    monkeypatch.setattr(finder.trust, "read_register", busy)
+    use_register(monkeypatch, "gb", busy)
     assert finder.add_register(open_db(":memory:"), LEEDS, "cafe", [place()], [], lambda text: None)[1] == []
 
 

@@ -31,6 +31,7 @@ The code is in the folder `business_finder`. `app.py` and `finder.py` next to it
 | `finder.py` | Starts everything, removes repeats, prints the report |
 | `places.py` | Asks OpenStreetMap. A new kind of business needs one line |
 | `overture.py` | Asks Overture Maps and joins both lists |
+| `registers.py` | Reads the official lists of the UK, France, Denmark and Norway. Another country needs one function there |
 | `trust.py` | Says how sure it is that a business is open |
 | `guess.py` | Looks for websites that are not on the map |
 | `websites.py` | Reads the websites and compares them with the map |

@@ -1,7 +1,7 @@
 """Look at the first page of a website and find what is wrong with it."""
 import re
 
-from business_finder.trust import RANK, UNSURE, trust
+from business_finder.trust import RANK, UNSURE, no_ads, trust
 from business_finder.words import BOOKING_LINKS, HOST_PAGES, ROBOT_CHECKS, UNFINISHED_PAGES
 
 # Titles that a website program writes when nobody changed them
@@ -172,6 +172,8 @@ def explain(place):
         return "", "Closed now", "The map says so. It may open again"
     if place.get("chain"):
         return "", explain({**place, "chain": False})[1], "Part of a chain"
+    if no_ads(place):
+        return "", "Wants no advertising", "The Danish register says so"
     if place.get("namesake"):
         return "", "A place with this name has a website", "It is probably the same business"
     first, *others = place["website_problems"].split("; ")
@@ -196,6 +198,8 @@ def lead(place):
     """Return the group of a business: can you contact it, and is there a reason to?"""
     if place["website_check"] not in REASONS or place.get("chain") or place.get("namesake") or place.get("closed"):
         return "skipped"  # a branch of a chain does not buy a website
+    if no_ads(place):
+        return "skipped"
     if trust(place)[0] == UNSURE:
         return "not sure"  # it may be closed, so look first
     return "ready" if place["phone"] or place["email"] or place.get("contact_form") else "no contact"
