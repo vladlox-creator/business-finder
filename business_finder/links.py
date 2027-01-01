@@ -29,6 +29,12 @@ def form_link(place):
     return address if address.startswith(("http://", "https://")) else ""
 
 
+def google_maps_link(place):
+    """Look at a business on Google Maps yourself. The app itself reads nothing there, because the rules forbid it."""
+    words = " ".join(filter(None, (place["name"], place["address"] or place.get("nearest_address"), place["city"])))
+    return "https://www.google.com/maps/search/?" + urlencode({"api": 1, "query": words})
+
+
 def search_link(place):
     """Search the web for a business. Nothing is sent until you click."""
     words = " ".join(filter(None, (place["name"], place["address"], place["city"])))

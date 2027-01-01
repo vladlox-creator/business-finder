@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 import requests
 
-from business_finder import guess, overture
+from business_finder import guess, overture, trust
 from business_finder.check import CONFIRMED, NOT_CHECKED, simple_street, simplify
 from business_finder.emails import main_domain, map_email, website_of
 from business_finder.export import save_csv, save_excel, save_html
@@ -25,6 +25,7 @@ from business_finder.places import (
     find_cities,
     find_places,
     is_clear,
+    is_former,
     meters,
     nearest_addresses,
     parse_place,
@@ -230,7 +231,7 @@ def read_arguments():
     parser.add_argument("--tag", action="append", metavar="KEY=VALUE",
                         help="any other kind from the map, for example shop=pet (see wiki.openstreetmap.org)")
     parser.add_argument("--overture", action="store_true",
-                        help="add the businesses that only Overture Maps has: many more, but less certain ones too")
+                        help="add the businesses that only Overture Maps has: many of them are closed")
     parser.add_argument("--no-websites", action="store_true", help="only use the map, visit no websites")
     parser.add_argument("--with-email", action="store_true", help="only businesses that have an email")
     parser.add_argument("--limit", type=int, help="only the first LIMIT businesses, for a quick try")
@@ -264,22 +265,23 @@ def choose_city(db, name, say=print):
 
 
 def search_map(db, city, tags, say=print):
-    """Return the businesses in OpenStreetMap, without repeats."""
-    found = remember(db, f"places {city['inside']} {' '.join(tags)}",
+    """Return the businesses in OpenStreetMap without repeats, and the ones that the map calls former."""
+    found = remember(db, f"places 2 {city['inside']} {' '.join(tags)}",
                      lambda: find_places(city["inside"], tags), days=7)
-    places, unnamed = [], 0
+    places, former, unnamed = [], [], 0
     for element in found:
         try:
-            places.append(parse_place(element, city["name"], city["country"]))
+            (former if is_former(element, tags) else places).append(parse_place(element, city["name"], city["country"]))
         except (KeyError, TypeError, ValueError):
             unnamed += 1  # one incomplete place must not stop the others
     unique = drop_repeats(places)
-    say(f"On the map: {len(found)}. Skipped: {unnamed} without a name, {len(places) - len(unique)} repeated")
-    return unique
+    say(f"On the map: {len(found) - len(former)}. Skipped: {unnamed} without a name, "
+        f"{len(places) - len(unique)} repeated")
+    return unique, former
 
 
-def add_overture(db, city, kind, places, only_fill, say=print):
-    """Fill the empty cells of the places from Overture Maps, and add its other businesses if you want them too.
+def add_overture(db, city, kind, places, former=(), say=print):
+    """Fill the empty cells of the places from Overture Maps. Return them, and the businesses that only Overture has.
 
     If Overture has a problem, go on without it.
     """
@@ -290,17 +292,35 @@ def add_overture(db, city, kind, places, only_fill, say=print):
                         lambda: overture.find_more(kind, border(city["inside"]), city["name"]), days=30)
     except (requests.RequestException, ValueError) as problem:
         say(f"Going on without Overture: {problem}")
-        return places
+        return places, []
     together = drop_repeats(overture.merge(places, more, city["name"]))
-    if only_fill:
-        full = {place["id"]: place for place in together}
-        result = [full.get(place["id"], place) for place in places]
-        websites, phones = (sum(new[field] != old[field] for new, old in zip(result, places, strict=True))
-                            for field in ("website", "phone"))
-        say(f"From Overture: {websites} missing websites and {phones} missing phones")
-        return result
-    say(f"From Overture: {len(more)}. New: {len(together) - len(places)}, the others were already there")
-    return together
+    full = {place["id"]: place for place in together}
+    result = [full.pop(place["id"], place) for place in places]
+    websites, phones = (sum(new[field] != old[field] for new, old in zip(result, places, strict=True))
+                        for field in ("website", "phone"))
+    say(f"From Overture: {websites} missing websites and {phones} missing phones")
+    closed = overture.finder_for(former)
+    return result, [place for place in full.values()
+                    if not any(overture.match(one, place, city["name"]) >= 2 for one in closed(place))]
+
+
+def add_register(db, city, kind, places, others, say=print):
+    """Look for every business in the official list of the UK. Return the places, and the others that are in it too."""
+    if city["country"] != "gb" or kind not in trust.REGISTERED or not places + others:
+        return places, []
+    say("Reading the official UK food register")
+    try:
+        register = remember(db, f"register 1 {city['inside']}", lambda: trust.read_register(places + others), days=7)
+    except (requests.RequestException, ValueError, KeyError) as problem:
+        say(f"Going on without the register: {problem}")
+        return places, []
+    trust.look_up(places + others, register, city["name"])
+    known = {place["register"].get("id") for place in places}
+    new = {place["register"]["id"]: place for place in others if "id" in place["register"]}
+    new = [place for number, place in new.items() if number not in known]
+    say(f"In the official register: {sum('id' in place['register'] for place in places)} of {len(places)}, "
+        f"and {len(new)} more that the map does not have")
+    return places, new
 
 
 def add_nearest(db, places, country, say=print):
@@ -324,17 +344,25 @@ def add_nearest(db, places, country, say=print):
 def find_businesses(db, city_name, kind, tags, with_overture=False, say=print, fill=True):
     """Return the city and its businesses of one kind, sorted by name. The websites are not checked yet.
 
-    Overture fills the gaps, if it knows this kind of business.
+    Overture fills the gaps, if it knows this kind of business. Its other businesses are often closed, so they are only
+    added if an official list has them too, or if you want them.
     """
     try:
         city = choose_city(db, city_name, say)
-        places = search_map(db, city, tags, say)
+        places, former = search_map(db, city, tags, say)
     except requests.RequestException as problem:
         raise SearchError(f"OpenStreetMap is busy or not reachable, try again in a few minutes: {problem}") from problem
     except ValueError as problem:
         raise SearchError(f"The search did not work: {problem}") from problem
+    others: list[dict] = []
     if (places and fill) or with_overture:
-        places = add_overture(db, city, kind, places, not with_overture, say)
+        places, others = add_overture(db, city, kind, places, former, say)
+    places, proved = add_register(db, city, kind, places, others, say)
+    if with_overture:
+        places += others
+        say(f"Only in Overture: {len(others)}")
+    else:
+        places += proved
     if not places:
         raise SearchError(f"There is no {kind} in {city['full_name']} on the map")
     mark_chains(places)

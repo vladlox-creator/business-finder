@@ -36,7 +36,7 @@ class Background:
         with self.lock:
             return dict(self.state)
 
-    def start(self, city, kind, with_overture=False, again=False):
+    def start(self, city, kind, again=False):
         """Start a search. Return False if another one is still running: the free map services allow no more.
 
         Again means that every website is opened again, also if its last check is new.
@@ -48,7 +48,7 @@ class Background:
                           "search": None, "error": "", "cities": [], "city": city, "kind": kind}
         self.stopping.clear()
         robots.cache_clear()  # the app can run for weeks, and websites change their rules
-        self.thread = threading.Thread(target=self.run, args=(city, kind, with_overture, again), daemon=True)
+        self.thread = threading.Thread(target=self.run, args=(city, kind, again), daemon=True)
         self.thread.start()
         return True
 
@@ -68,11 +68,11 @@ class Background:
             check_websites(db, [place], progress=lambda *numbers: None)
         return place
 
-    def run(self, city, kind, with_overture, again):
+    def run(self, city, kind, again):
         try:
             with (closing(open_db(self.folder / "finder.db")) as db,
                   closing(open_app_db(self.folder / "app.db")) as app_db):
-                self.search(db, app_db, city, kind, with_overture, again)
+                self.search(db, app_db, city, kind, again)
         except SearchError as problem:
             text = "There are several places with this name. Which one?" if problem.cities else str(problem)
             self.show(error=text, cities=list(problem.cities))
@@ -84,13 +84,13 @@ class Background:
         finally:
             self.show(running=False)
 
-    def search(self, db, app_db, city_name, kind, with_overture, again):
+    def search(self, db, app_db, city_name, kind, again):
         def say(text):
             if self.stopping.is_set():
                 raise Stopped
             self.show(message=text)
 
-        city, places = find_businesses(db, city_name, kind, KINDS[kind], with_overture, say)
+        city, places = find_businesses(db, city_name, kind, KINDS[kind], say=say)
         own = own_websites(app_db)
         for place in places:
             if place["id"] in own:

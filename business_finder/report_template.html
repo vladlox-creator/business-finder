@@ -156,6 +156,7 @@ function show() {
     const row = add($("places"), "tr");
     const name = add(row, "td");
     add(name, "strong", place.name);
+    addStatus(name, place.open[1] && `${place.open[0]}: ${place.open[1]}`);
     addStatus(name, place.remarks);
     const [tone, reason, detail] = place.reason, why = add(row, "td", undefined, tone);
     add(why, "strong", reason);
@@ -184,7 +185,7 @@ function show() {
 }
 function update() { limit = PAGE; show(); }
 
-for (const [group, text] of [["", "All"], ["ready", "Ready to contact"], ["no contact", "No contact yet"], ["skipped", "Others"]]) {
+for (const [group, text] of [["", "All"], ["ready", "Ready to contact"], ["no contact", "No contact yet"], ["not sure", "Not sure if open"], ["skipped", "Others"]]) {
   $("group").add(new Option(`${text} (${number(places.filter(place => !group || place.group === group).length)})`, group));
 }
 $("group").value = places.some(place => place.group === "ready") ? "ready" : "";

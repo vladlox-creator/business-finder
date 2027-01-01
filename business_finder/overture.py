@@ -104,6 +104,7 @@ def make_row(place, city):
                     f"{longitude:.6f}",
         "chain": False,
         "unsure_website": True,
+        "on_both_maps": False,
         "confidence": confidence,
         "sure": bool(sure),
         "source": f"Overture Maps ({company}), {license_name}",
@@ -214,7 +215,7 @@ def has_link_only(place):
 
 def merge(places, more, city=""):
     """Fill the gaps of the places with the same business in the other source, and add its other sure businesses."""
-    result = [dict(place) for place in places]
+    result = [{**place, "on_both_maps": False} for place in places]
     candidates = finder_for(result)
     partners: dict[int, list[tuple]] = {}
     new = []
@@ -224,6 +225,8 @@ def merge(places, more, city=""):
         if not found:
             new.append(row)
             continue
+        for points, _, _, place in found:
+            place["on_both_maps"] = place["on_both_maps"] or points >= 2
         points, distance, _, place = found[0]
         # With two that fit equally well, nobody can say which one it is, if not one is much closer
         if len(found) == 1 or found[1][0] < points or -found[1][1] > 3 * max(5, -distance):

@@ -11,18 +11,20 @@ from openpyxl.styles import Font
 
 from business_finder.links import call_links, form_link, write_link
 from business_finder.score import explain, lead
+from business_finder.trust import trust
 
 FIELDS = ["name", "address", "nearest_address", "postcode", "city", "phone", "email", "contact_form", "website",
-          "contact", "reason", "opening_hours", "address_status", "phone_status", "email_status", "checked_on",
-          "remarks", "note", "website_check", "website_points", "website_problems", "latitude", "longitude",
-          "map_link", "source"]
+          "contact", "reason", "open", "why_open", "opening_hours", "address_status", "phone_status", "email_status",
+          "checked_on", "remarks", "note", "website_check", "website_points", "website_problems", "latitude",
+          "longitude", "map_link", "source"]
 WIDTHS = {"name": 40, "address": 32, "nearest_address": 32, "contact_form": 40,
           "phone": 24, "email": 34, "website": 40, "opening_hours": 30, "note": 34,
-          "contact": 18, "reason": 50,
+          "contact": 18, "open": 16, "why_open": 44, "reason": 50,
           "address_status": 24, "phone_status": 24, "email_status": 24, "remarks": 44,
           "website_check": 20, "website_problems": 60,
           "map_link": 46, "source": 34}
-GROUPS = {"ready": "Ready to contact", "no contact": "No contact yet", "skipped": "Others"}
+GROUPS = {"ready": "Ready to contact", "no contact": "No contact yet", "not sure": "Not sure if open",
+          "skipped": "Others"}
 TEMPLATE = Path(__file__).with_name("report_template.html")
 FONT = Path(__file__).with_name("static") / "fonts" / "overpass-latin.woff2"
 
@@ -30,8 +32,9 @@ FONT = Path(__file__).with_name("static") / "fonts" / "overpass-latin.woff2"
 def with_reason(place):
     """Add what the app shows: if you can contact the business, and why. "Others" can be a chain, or closed."""
     _, reason, detail = explain(place)
+    sure, why = trust(place)
     return {"nearest_address": "", "contact_form": "", **place, "contact": GROUPS[lead(place)],
-            "reason": ". ".join(filter(None, (reason, detail)))}
+            "open": sure, "why_open": why, "reason": ". ".join(filter(None, (reason, detail)))}
 
 
 def csv_safe(value):
@@ -91,6 +94,8 @@ def save_excel(places, summary, path):
               + [["No email because", reason, count] for reason, count in summary["reasons"]]
               + [["Data from", "OpenStreetMap contributors, https://www.openstreetmap.org/copyright", None],
                  ["Details from", "Overture Maps, https://docs.overturemaps.org/attribution/", None],
+                 ["UK food register", "Food Standards Agency, Open Government Licence v3.0, "
+                                      "https://ratings.food.gov.uk/open-data", None],
                  ["License", "Open Database License (ODbL)", None]])
     for letter, width in zip("ABC", (18, 60, 12)):
         sheet.column_dimensions[letter].width = width
@@ -103,6 +108,7 @@ def save_html(places, summary, path):
              "address_status", "phone_status", "email_status", "remarks", "nearest_address"]
     data = {"summary": summary, "places": [
         {**{key: place.get(key, "") for key in shown}, "group": lead(place), "reason": explain(place),
+         "open": trust(place),
          "calls": call_links(place["phone"]), "write": write_link(place["email"]),
          "form": form_link(place)} for place in places]}
     # "<" could end the script block early, so a name like "</script>" would break the page

@@ -90,7 +90,8 @@ def invent(kind, number, name, website):
     return {
         "id": f"{kind}/{number + 1}", "name": name, "kind": kind, "address": f"{number * 7 + 3} Example Street",
         "postcode": "", "city": "Bristol", "phone": phone, "email": f"hello@{address}" if shown and number % 3 else "",
-        "website": "", "opening_hours": "Mo-Sa 09:00-17:00" if number % 2 else "",
+        "website": "", "on_both_maps": shown or number % 4 != 3, "edited": f"{2026 - number % 5}-06-01",
+        "opening_hours": "Mo-Sa 09:00-17:00" if number % 2 else "",
         "chain": name in CHAINS, "address_status": "",
         "email_status": "from the website" if shown and number % 3 else "",
         "phone_status": "confirmed on the website" if shown else "from the map only" if phone else "", "map_link": "",

@@ -82,7 +82,8 @@ th { padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); color: var(-
 td { height: 59px; padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 tbody tr:hover, .marked { background: var(--soft); }
 .marked { box-shadow: -3px 0 var(--main); }
-td .muted { display: block; font-size: 14px; }
+td .muted, td .open { display: block; font-size: 14px; }
+.open { color: var(--ok); }
 #places td:nth-child(2) { font-size: 14px; }
 #places td:nth-child(2) b { display: block; font-size: 15px; }
 #places td:nth-child(2) .muted { display: inline; }
