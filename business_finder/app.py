@@ -41,6 +41,7 @@ ERRORS = {
     400: "The app does not understand this. Go back and check what you typed.",
     403: "The app only answers its own pages. Open it again from the start.",
     409: "A search is still running. Stop it or wait, then try again.",
+    413: "This file is too big. The app reads files up to 5 MB.",
     404: "This page does not exist. The business or the search is not saved here any more.",
 }
 
@@ -120,7 +121,7 @@ def create_app(
     The folder is where finder.db and app.db are. In the demo you can look, but not search or save.
     """
     app = Flask(__name__)
-    app.config.update(FOLDER=folder, DEMO=demo, TODAY=today)
+    app.config.update(FOLDER=folder, DEMO=demo, TODAY=today, MAX_CONTENT_LENGTH=5_000_000)
     app.extensions["background"] = Background(folder)
     for group in search_pages, business_pages, list_pages, work_pages:
         app.register_blueprint(group)

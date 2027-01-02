@@ -11,6 +11,7 @@ from business_finder.rows import Place, Site
 CONFIRMED = "confirmed on the website"  # the map and the website say the same
 TAKEN = "from the website"  # the map had nothing, or an older email
 MAP_ONLY = "from the map only"  # the website was read, but does not show it
+LIST_ONLY = "only in your list"  # the same, for a business from your own list
 DIFFERENT = "different on the website"
 NOT_CHECKED = "not checked"  # there is no website, or it could not be read
 

@@ -6,15 +6,16 @@ and notes.
 
 import json
 import sqlite3
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import date
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 from business_finder.check import simplify
 from business_finder.overture import keys
 from business_finder.places import meters, title_of
-from business_finder.rows import City, Place
+from business_finder.rows import Place
 from business_finder.storage import days_ago
 
 STATUSES = ("new", "contacted", "interested", "won", "not interested", "do not contact")
@@ -62,7 +63,12 @@ def open_app_db(path: str | Path) -> sqlite3.Connection:
 
 
 def save_search(
-    db: sqlite3.Connection, city: City, kind: str, places: list[Place], finished: bool
+    db: sqlite3.Connection,
+    city: Mapping[str, Any],
+    kind: str,
+    places: list[Place],
+    finished: bool,
+    title: str = "",
 ) -> int:
     """Save a search and its businesses.
 
@@ -80,7 +86,7 @@ def save_search(
             (
                 kind,
                 city["full_name"],
-                title_of(kind, city),
+                title or title_of(kind, city),
                 json.dumps([place["id"] for place in places]),
                 finished,
                 days_ago(0),

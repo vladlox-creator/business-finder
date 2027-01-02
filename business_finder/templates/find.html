@@ -14,6 +14,14 @@
     <button class="button main"{% if demo %} disabled{% endif %}>Search</button>
   </div>
 </form>
+<details class="paste"{% if problem %} open{% endif %}><summary>Or check a list that you already have</summary>
+  <p class="muted" id="list-help">A CSV or Excel file with up to {{ "{:,}".format(most_rows) }} businesses. The first row has the names of the columns. "Name" is needed, and website, phone, address, postcode, city, country and email help.</p>
+  {% if problem %}<p class="notice" role="alert">{{ problem }}</p>{% endif %}
+  <form action="{{ url_for('search.check_list') }}" method="post" enctype="multipart/form-data">
+    <label class="hidden" for="file">Your list</label><input id="file" type="file" name="file" accept=".csv,.xlsx" required aria-describedby="list-help">
+    <button class="button"{% if demo %} disabled{% endif %}>Check the list</button>
+  </form>
+</details>
 <section id="progress" class="progress" {% if state.running %}data-running{% elif not state.error and not state.message %}hidden{% endif %}>
   {% if state.running and typed.city %}<p class="notice" role="alert">The search for {{ state.city }} is still running. Stop it or wait.</p>{% endif %}
   <p id="message" role="status">{{ state.error or state.message }}</p>

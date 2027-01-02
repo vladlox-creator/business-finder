@@ -6,7 +6,7 @@ from typing import Any
 
 from bs4 import BeautifulSoup, Tag
 
-from business_finder.rows import Place, Result
+from business_finder.rows import Place, Result, is_own
 from business_finder.trust import OPEN, RANK, UNSURE, no_ads, trust
 from business_finder.words import BOOKING_LINKS, HOST_PAGES, ROBOT_CHECKS, UNFINISHED_PAGES
 
@@ -266,6 +266,7 @@ def explain(place: Place) -> tuple[str, str, str]:
             first.capitalize(),
             ", ".join(others).capitalize(),
         )
+    no_website = "No website in your list" if is_own(place) else "No website on the map"
     failed = place.get("website_note") or place["note"] or place["remarks"]
     return {
         "broken": ("bad", "Website is broken", failed.capitalize()),
@@ -280,9 +281,9 @@ def explain(place: Place) -> tuple[str, str, str]:
         "only on another platform": (
             "warn",
             "Only on another platform",
-            "The map has no website of its own",
+            "There is no website of its own",
         ),
-        "no website known": ("", "No website on the map", "It can still have one"),
+        "no website known": ("", no_website, "It can still have one"),
         "not checked": ("", "Not checked yet", ""),
         "no problem found": ("", "No problem found", "The app does not look at speed or design"),
     }.get(check, ("", "Could not check the website", failed.capitalize()))

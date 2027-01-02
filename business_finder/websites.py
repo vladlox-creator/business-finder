@@ -22,6 +22,7 @@ from business_finder.check import (
     check_phone,
     opening_hours,
     phone_key,
+    simple_street,
     simplify,
     structured,
 )
@@ -428,6 +429,13 @@ def visit_all(websites: dict[str, list[Place]]) -> Iterator[tuple[str, list[Resu
         pool.shutdown(wait=False, cancel_futures=True)
 
 
+def are_apart(place: Place, other: Place) -> bool:
+    """Your own list has no positions. There, another address is another place."""
+    if place["latitude"] or other["latitude"]:
+        return meters(place, other) > 100
+    return simple_street(place["address"]) != simple_street(other["address"])
+
+
 def is_chain(website: str, websites: dict[str, list[Place]]) -> bool:
     """One website for businesses in different streets: its details can be those of another branch."""
     host = urlsplit(website).hostname
@@ -437,4 +445,4 @@ def is_chain(website: str, websites: dict[str, list[Place]]) -> bool:
         if urlsplit(other).hostname == host
         for place in group
     ]
-    return any(meters(places[0], place) > 100 for place in places)
+    return any(are_apart(places[0], place) for place in places)

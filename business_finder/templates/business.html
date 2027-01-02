@@ -18,7 +18,7 @@
         {% else %}<li class="{{ reason[0] }}"><b>{{ reason[1] }}</b><span>
           {%- if place.website_check == "no problem found" %}The app looked for a version for phones, a secure connection, a way to write or call, the copyright year, a title and a description. It did not look at the speed, the design or the pictures.
           {%- elif place.namesake %}{{ reason[2] }}
-          {%- elif place.website_check == "no website known" %}The map has no link. The business can still have a website, so look for it first.
+          {%- elif place.website_check == "no website known" %}There is no link. The business can still have a website, so look for it first.
           {%- elif place.website_check == "gone" %}The address{% if place.website %} {{ place.website }}{% endif %} does not exist any more. {% if (place | trust)[0] == "confirmed open" %}The business can have a new one, so look for it first.{% else %}The business can be closed too, so check that first.{% endif %}
           {%- else %}{{ reason[2] }}{% endif %}</span></li>{% endfor %}
       </ul>
@@ -42,8 +42,8 @@
         {% if unsure %}<p role="status">This website does not show the phone, address or email of {{ place.name }}. Is it the right one?</p>
         <a class="button" href="{{ url_for('business.show_business', place_id=place.id) }}">Keep</a>
         <button class="button" name="map" value="on">Undo</button>
-        {% else %}<p class="muted">You chose this website yourself. The map has {{ place.map_website or "no website" }}.</p>
-        <button class="button" name="map" value="on">{{ "Use the website from the map" if place.map_website else "Remove this website" }}</button>{% endif %}
+        {% else %}<p class="muted">You chose this website yourself. {{ "Your list" if place.source == "Your own list" else "The map" }} has {{ place.map_website or "no website" }}.</p>
+        <button class="button" name="map" value="on">{{ ("Use the website from your list" if place.source == "Your own list" else "Use the website from the map") if place.map_website else "Remove this website" }}</button>{% endif %}
       </form>
       {% endif %}
       {% endif %}

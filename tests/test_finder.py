@@ -716,3 +716,18 @@ def test_the_register_is_read_for_every_kind(monkeypatch, place):
         for kind in "cafe", "bar", "cafe":
             finder.add_register(db, LEEDS, kind, [place()], [], lambda text: None)
     assert asked == ["cafe", "bar"]
+
+
+def test_your_own_list_on_the_command_line(monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "My clients.csv").write_text(
+        "name,city\nSmile,Leeds\nTooth,Leeds", encoding="utf-8"
+    )
+    run(monkeypatch, "--list", "My clients.csv", "--limit", "1")
+    assert "Saved 1 businesses" in capsys.readouterr().out
+    assert (tmp_path / "results" / "my-clients-first-1.xlsx").is_file()
+    with pytest.raises(SystemExit, match=r"Cannot read no\.csv"):
+        run(monkeypatch, "--list", "no.csv")
+    for words in ["--list", "a.csv", "Leeds"], []:
+        with pytest.raises(SystemExit):
+            run(monkeypatch, *words)

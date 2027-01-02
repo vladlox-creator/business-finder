@@ -39,6 +39,14 @@
     <button class="button main" disabled>Search</button>
   </div>
 </form>
+<details class="paste"><summary>Or check a list that you already have</summary>
+  <p class="muted" id="list-help">A CSV or Excel file with up to 5,000 businesses. The first row has the names of the columns. "Name" is needed, and website, phone, address, postcode, city, country and email help.</p>
+  
+  <form action="/business-finder/demo/list" method="post" enctype="multipart/form-data">
+    <label class="hidden" for="file">Your list</label><input id="file" type="file" name="file" accept=".csv,.xlsx" required aria-describedby="list-help">
+    <button class="button" disabled>Check the list</button>
+  </form>
+</details>
 <section id="progress" class="progress" hidden>
   
   <p id="message" role="status"></p>
