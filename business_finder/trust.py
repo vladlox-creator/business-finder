@@ -158,6 +158,17 @@ def month(text: str) -> str:
         return ""
 
 
+def has_contact(place: Place) -> bool:
+    """In nine UK cities, 77% of these businesses were in the register, and only 45% of the others."""
+    names = ("phone", "website", "map_facebook", "map_instagram")
+    return any(place.get(name) for name in names)
+
+
+def is_recent(place: Place, years: int = 3) -> bool:
+    """Somebody changed it on the map in the last years."""
+    return int((place.get("edited") or "0")[:4]) >= date.today().year - years
+
+
 def capital(text: str) -> str:
     """Start with a capital letter and change nothing else."""
     return text[0].upper() + text[1:]
@@ -203,6 +214,8 @@ def trust(place: Place) -> tuple[str, str]:
     edited = f", last edited in {place['edited'][:4]}" if place.get("edited") else ""
     if place["on_both_maps"]:
         return PROBABLY, f"Two map sources know it{edited}"
+    if has_contact(place) and is_recent(place):
+        return PROBABLY, f"Only one map source knows it, but with contact details{edited}"
     return UNSURE, f"Only one map source knows it{edited}"
 
 

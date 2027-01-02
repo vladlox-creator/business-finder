@@ -197,6 +197,7 @@ Then I made rules for "confirmed open", "probably open" and "not sure", and test
 | Its own website shows the same phone: "probably open" | 82 | 70% |
 | Only one map source knows it: "not sure" | 257 | 49% |
 
+- Later I found a better sign for the last line. If the one map has a phone, a website or a social page, and somebody edited it in the last three years, 77% of 125 were in the register in five cities. I checked it in four others (Bath, Norwich, Plymouth and Dundee): 78% of 74. So these are "probably open" now. Without contact details it is only 45% of 409
 - The first version called the same phone "confirmed" too. This test showed that it is not enough, so I changed it. I also compare the names better now if the address is the same. So the numbers are not completely independent of these cities
 - Some businesses are in the register under another name, or without a position. So the real numbers are a bit higher
 - For food in the UK, the register itself decides: what is in it is "confirmed open". If it has another business at the address, the app says "not sure", even if the old website still works
