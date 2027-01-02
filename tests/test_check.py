@@ -1,7 +1,7 @@
 import pytest
 from bs4 import BeautifulSoup
 
-from business_finder.check import MAP_ONLY, TAKEN, check_address, check_phone, opening_hours
+from business_finder.check import MAP_ONLY, TAKEN, check_address, check_phone, is_shown, opening_hours, simple_street
 from business_finder.websites import read_page
 
 PAGE = """<script type="application/ld+json">{"@graph": [{"@type": "Dentist", "telephone": "+49 30 123456",
@@ -92,3 +92,16 @@ def test_a_phone_number_without_a_link():
     assert check_phone("", site, chain=False) == ("+49 30 123 456", TAKEN)
     assert check_phone("+49 30 999999", site, chain=False) == ("+49 30 999999", MAP_ONLY)
     assert check_phone("", make_site("Tel. 030 123456, Tel. 030 654321"), chain=False) == ("", "")
+
+
+@pytest.mark.parametrize("text, shown", [
+    ("Visit us: 1 High Street, Leeds", True),
+    ("1 High Street West, Leeds", False),
+    ("1 High Street West, LS1 4AB", False),
+    ("1 High Street West", False),
+    ("1 High Street, North Shields", True),
+    ("1 High Street West, Leeds. Our new cafe: 1 High Street, Leeds", True),
+    ("11 High Street, Leeds", False),
+])
+def test_the_west_of_a_street(text, shown):
+    assert is_shown("1 high street", simple_street(text), "Leeds") is shown

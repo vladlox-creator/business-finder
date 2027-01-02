@@ -36,11 +36,15 @@ def simple_street(text):
     return " ".join(words).replace(" strasse", "strasse")
 
 
-def is_shown(address, text):
-    """Is this address in the text? Both come from simple_street."""
+def is_shown(address, text, city=""):
+    """Is this address in the text? Both come from simple_street.
+
+    1 High Street is not 1 High Street West, Leeds. But in 1 High Street, North Shields, the town starts with North.
+    """
+    other_street = rf" (north|south|east|west)( {re.escape(simplify(city) or '$')}\b| \w*\d|$)"
     turned = re.sub(r"^(\d+\w?) (.+)$|^(\D+) (\d+\w?)$",  # 12 High Street or High Street 12
                     lambda found: f"{found[2] or found[4]} {found[1] or found[3]}", address)
-    if any(f" {way} " in f" {text} " for way in (address, turned)):
+    if any(way in text and re.search(rf"\b{re.escape(way)}\b(?!{other_street})", text) for way in (address, turned)):
         return True
     # Teofila Lenartowicza 13 is often written ul. Lenartowicza 13 or T. Lenartowicza 13
     short = re.search(r"\w (\w{4,} \d+\w?)$", address)
@@ -158,7 +162,8 @@ def check_address(place, site, chain):
         # Without a street name or a house number there is too little to compare
         street = simple_street(next((part for part in address.split(",")
                                      if re.search(r"\d", part) and re.search(r"[^\W\d]{3}", part)), ""))
-        if street and is_shown(street, simple_street(" ".join([site["text"], *(item["street"] for item in shown)]))):
+        text = simple_street(" ".join([site["text"], *(item["street"] for item in shown)]))
+        if street and is_shown(street, text, place["city"]):
             return address, postcode, CONFIRMED
         # Main Street 12 and Main Street 12-14 can be the same building
         other = simple_street(shown[0]["street"]) if len(shown) == 1 and not chain else ""

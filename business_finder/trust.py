@@ -74,7 +74,7 @@ def look_up(places, register, city):
             away = 0 if entry["latitude"] is None else meters(place, entry)
             if away > 300 or not entry["names"]:  # first, because comparing names takes much longer
                 continue
-            here = bool(street) and is_shown(street, simple_street(entry["address"]))
+            here = bool(street) and is_shown(street, simple_street(entry["address"]), city)
             like = max(likeness(place["name"], name, city) for name in entry["names"])
             if entry["latitude"] is not None:
                 enough = like == 3 or (like and away < 120)
