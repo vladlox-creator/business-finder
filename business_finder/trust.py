@@ -129,6 +129,11 @@ def month(text: str) -> str:
         return ""
 
 
+def capital(text: str) -> str:
+    """Start with a capital letter and change nothing else."""
+    return text[0].upper() + text[1:]
+
+
 def trust(place: Place) -> tuple[str, str]:
     """Return how sure it is that a business is open, and the reason.
 
@@ -140,7 +145,9 @@ def trust(place: Place) -> tuple[str, str]:
     official = REGISTERS.get(place.get("country") or "gb", REGISTERS["gb"])
     closed = found.get("closed", "")
     # Somebody changed it on the map after that: then it has a new owner, with a new number
-    if closed and not (month(closed) and (place.get("edited") or "") < closed):
+    day_is_unknown = not month(closed)
+    has_new_owner = (place.get("edited") or "") >= closed
+    if closed and (day_is_unknown or has_new_owner):
         found, closed = {}, ""
     if "id" in found and not closed:
         checked = month(found.get("checked", ""))
@@ -149,10 +156,7 @@ def trust(place: Place) -> tuple[str, str]:
         )
     complete = bool(found) and "id" not in found and official.complete and place.get("kind") in FOOD
     if complete and found.get("other"):  # an old website can stay online for years
-        return (
-            UNSURE,
-            f"{official.name[0].upper()}{official.name[1:]} has {found['other']} at this address",
-        )
+        return UNSURE, capital(f"{official.name} has {found['other']} at this address")
     doubt = ""
     if closed:
         doubt = f"{official.name} says that it closed in {month(closed)}"
@@ -162,7 +166,7 @@ def trust(place: Place) -> tuple[str, str]:
         proof = "Its own website shows the same address"
         return (PROBABLY, f"{proof}, but {doubt}") if doubt else (OPEN, proof)
     if doubt:
-        return UNSURE, f"{doubt[0].upper()}{doubt[1:]}"
+        return UNSURE, capital(doubt)
     if place["phone_status"] == CONFIRMED:
         return PROBABLY, "Its own website shows the same phone"
     if place.get("on_both_maps") is None:

@@ -149,6 +149,17 @@ def is_branch(email: str, place: Place) -> bool:
     return simplify(email.split("@")[0]) == simplify(place["city"])
 
 
+def has_name_of(email: str, place: Place, own: bool) -> bool:
+    """Say if the part before the @ is the name of the business. f.kaden@ is a person."""
+    if is_named_after(email, place) or (own and is_branch(email, place)):
+        return True
+    start = email.split("@")[0]
+    for_others = NOT_FOR_CUSTOMERS & set(re.split(r"[\W\d_]+", start))
+    if for_others or can_be_a_person(place):
+        return False
+    return has_its_name(start, place, other_letters=0)
+
+
 def choose_email(
     emails: list[str], domains: Collection[str] = (), place: Place | None = None
 ) -> str:
@@ -162,23 +173,12 @@ def choose_email(
         email = email.lower()
         domain = email.split("@")[1]
         free = FREE_MAIL.fullmatch(domain)
-        own = same_owner(domain, domains) or bool(
-            place
-            and domains
-            and not free
-            and has_its_name(main_domain(domain).split(".")[0], place)
-        )  # art-floral.de also belongs to Art Floral
+        own = same_owner(domain, domains)
+        if place and domains and not own and not free:  # art-floral.de also belongs to Art Floral
+            own = has_its_name(main_domain(domain).split(".")[0], place)
         if domains and not own and not free:
             continue
-        named = place is not None and (
-            is_named_after(email, place)
-            or (own and is_branch(email, place))
-            or (
-                not can_be_a_person(place)
-                and not NOT_FOR_CUSTOMERS & set(re.split(r"[\W\d_]+", email.split("@")[0]))
-                and has_its_name(email.split("@")[0], place, other_letters=0)
-            )
-        )  # f.kaden@ is a person
+        named = place is not None and has_name_of(email, place, own)
         if not named and not is_business_email(email):
             continue
         # The own domain matters most, then the name of the business, then info@. The first one wins

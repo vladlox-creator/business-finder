@@ -74,9 +74,8 @@ SHOWN = (
     "longitude",
     "website_check",
 )
-PLAIN_LETTERS = str.maketrans(
-    {"ł": "l", "ø": "o", "đ": "d", "æ": "ae", "œ": "oe", "ı": "i"}
-)  # for file names
+# For file names
+PLAIN_LETTERS = str.maketrans({"ł": "l", "ø": "o", "đ": "d", "æ": "ae", "œ": "oe", "ı": "i"})
 ERRORS = {
     400: "The app does not understand this. Go back and check what you typed.",
     403: "The app only answers its own pages. Open it again from the start.",

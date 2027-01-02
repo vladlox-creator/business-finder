@@ -259,7 +259,9 @@ def likeness(name: str, other: str, city: str) -> int:
     """
     full, full_other = in_one_word(name), in_one_word(other)
     words, words_other = core(name, city), core(other, city)
-    if (full and full == full_other) or (words and words == words_other):
+    same_name = bool(full) and full == full_other
+    same_words = bool(words) and words == words_other
+    if same_name or same_words:
         return 3
     # Lokal Mueller and Lokal Müller, Cafe Fontana and Caffe Fontana. Short names are too easy to
     # mix up
@@ -270,7 +272,10 @@ def likeness(name: str, other: str, city: str) -> int:
         if min(len(one), len(two)) >= least and is_nearly_same(one, two):
             return 2
     shared = words & words_other
-    return int(bool(shared) and shared in (words, words_other) and max(map(len, shared)) >= 4)
+    if not shared:
+        return 0
+    one_is_a_part = shared in (words, words_other)
+    return int(one_is_a_part and max(map(len, shared)) >= 4)
 
 
 def match(place: Place, other: Place, city: str) -> int:
@@ -286,21 +291,21 @@ def match(place: Place, other: Place, city: str) -> int:
         return 3 + like if like or other.get("sure", True) else 0
     if not like or away > 300 or is_hotel_and_restaurant(place["name"], other["name"]):
         return 0
-    conflict, addresses = (
-        has_other_contacts(place, other),
-        bool(place["address"] and other["address"]),
-    )
+    conflict = has_other_contacts(place, other)
+    both_have_address = bool(place["address"] and other["address"])
+    very_close = close or away < 60
     if like == 3:
-        # One business can have an old and a new phone number, but then the full name must be the
-        # same
+        # One business can have an old and a new phone number, but then the full name is the same
         if conflict and simplify(place["name"]) != simplify(other["name"]):
             return 0
-        return 3 if away < 60 or close or (away < 150 and not conflict and not addresses) else 0
+        nothing_against_it = not conflict and not both_have_address
+        return 3 if very_close or (away < 150 and nothing_against_it) else 0
     if conflict:
         return 0
     if like == 2:
-        return 2 if away < 60 or close else 0
-    return 1 if close or (away < 25 and not addresses) else 0  # Stein Lounge is not always Stein
+        return 2 if very_close else 0
+    next_door = away < 25 and not both_have_address
+    return 1 if close or next_door else 0  # Stein Lounge is not always Stein
 
 
 def finder_for(places: Iterable[Place]) -> Callable[[Place], Iterable[Place]]:
