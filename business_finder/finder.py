@@ -45,7 +45,7 @@ from business_finder.places import (
     split_cities,
     title_of,
 )
-from business_finder.registers import REGISTERS
+from business_finder.registers import register_of
 from business_finder.rows import City, Place, Result, is_own
 from business_finder.score import NOT_READ, OPENED, by_group, rate
 from business_finder.storage import (
@@ -557,13 +557,13 @@ def add_register(
 
     Return the places, and the others that are in it.
     """
-    official = REGISTERS.get(city["country"])
+    official = register_of(city)
     if not official or kind not in official.kinds or not places + others:
         return places, []
     say(f"Reading {official.name}")
     # The other lists are read only around these businesses, and the hotels can be farther out than
     # the bakeries
-    where = city["country"] if official.whole_country else f"{city['inside']} {kind}"
+    where = city["country"] if official.one_file else f"{city['inside']} {kind}"
     try:
         register = remember(
             db, f"register 3 {where}", lambda: official.read(places + others, kind, say), days=7

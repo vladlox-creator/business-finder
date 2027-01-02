@@ -222,6 +222,20 @@ Then I searched other cities. The websites were not read for this:
 
 I read 5 of the added ones in each city or fewer, 31 together. All looked like real businesses of this kind, but I did not check them anywhere else. I found no free list of shops for Germany, Austria, the Netherlands, Belgium, Ireland, Italy or Portugal.
 
+### New York City
+
+On 2 January 2027, I added the list of restaurants, cafes and bars that are active in New York City:
+
+| | In the register | Two maps know it | Only one map | Added from the register |
+|---|---|---|---|---|
+| Restaurants in Staten Island | 338 of 455 | 79% | 61% | 239 |
+| Cafes in Brooklyn | 634 of 834 | 81% | 56% | 399 |
+| Bars in Manhattan | 683 of 903 | 79% | 62% | 532 |
+
+- It only proves that a business is open. Many that are missing there have another name, for example that of the company
+- It also has phone numbers, but the app doesn't use them. Only 58% of 811 were the same as on the map. On 29 websites that show a number, 10 had another one. Such a number can be a private one
+- Bakeries are in the list of another office, so they are not checked
+
 ## More limits
 
 - The French register answers slowly. Restaurants in Toulouse take a minute, but in Paris about ten. The answer is saved for a week
