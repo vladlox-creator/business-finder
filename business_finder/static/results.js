@@ -193,7 +193,11 @@ function popupOf(place) {
   }
   add(popup, "p", place.reason);
   if (place.address) add(popup, "p", place.address, "muted");
-  if (place.phone && place.status !== "do not contact") add(popup, place.call ? "a" : "span", place.phone).href = place.call;
+  if (place.phone && place.status !== "do not contact") {
+    // The address starts with tel: here, so it can never be a script
+    if (place.call) add(popup, "a", place.phone).href = `tel:${place.call.replace(/[^+\d]/g, "")}`;
+    else add(popup, "span", place.phone);
+  }
   return popup;
 }
 
