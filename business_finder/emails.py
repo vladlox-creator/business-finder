@@ -4,8 +4,12 @@ Only addresses of the business itself count, such as info@ or praxis@. An addres
 a person's (anna.schmidt@) is never saved, even if it is the only one on the page.
 """
 
+import functools
 import re
 from collections.abc import Collection
+from difflib import SequenceMatcher
+from pathlib import Path
+from urllib.parse import urlsplit
 
 from business_finder.check import simplify
 from business_finder.rows import Place
@@ -35,6 +39,26 @@ def is_business_email(email: str) -> bool:
     return bool(words & BUSINESS_WORDS) or any(part in name for part in BUSINESS_PARTS)
 
 
+@functools.lru_cache(maxsize=1)
+def first_names() -> frozenset[str]:
+    lines = Path(__file__).with_name("first_names.txt").read_text(encoding="utf-8").splitlines()
+    return frozenset(line for line in lines if not line.startswith("#"))
+
+
+def looks_like_a_person(start: str) -> bool:
+    """robert@, brianfigaro@, anna-schmidt@ and f.kaden@ are people. So a few businesses are lost."""
+    words = [word for word in re.split(r"[\W\d_]+", simplify(start)) if word]
+    if any(word in first_names() for word in words):
+        return True
+    if len(words) == 2 and min(map(len, words)) == 1:  # the first letter of the first name
+        return True
+    whole = "".join(words)
+    return any(
+        whole[:length] in first_names() or whole[-length:] in first_names()
+        for length in range(5, len(whole))
+    )
+
+
 def main_domain(host: str | None) -> str:
     """www.shop.example.co.uk -> example.co.uk"""
     parts = (host or "").lower().rstrip(".").split(".")
@@ -58,8 +82,13 @@ def same_owner(domain: str, own_domains: Collection[str]) -> bool:
         return name
 
     domain = main_domain(domain)
-    return domain in own_domains or (
-        len(brand(domain)) > 5 and brand(domain) in map(brand, own_domains)
+    if domain in own_domains:
+        return True
+    name = brand(domain)
+    # hotel-rose-garden.de is also the owner of hotel-rose-garden-leeds.de
+    return any(
+        (len(name) > 5 and name == brand(own)) or (len(name) > 11 and brand(own).startswith(name))
+        for own in own_domains
     )
 
 
@@ -149,13 +178,43 @@ def is_branch(email: str, place: Place) -> bool:
     return simplify(email.split("@")[0]) == simplify(place["city"])
 
 
-def has_name_of(email: str, place: Place, own: bool) -> bool:
+def is_the_website(start: str, domains: Collection[str], place: Place) -> bool:
+    """oralklass@gmail.com is the address of oralklass.pt, and pizzerijaverdi@ of pizzeria-verdi.si."""
+    if looks_like_a_person(start) or set(simplify(place["name"]).split()) & first_names():
+        return False
+    # Dr. Haase can have haase.de and haase@gmail.com
+    full = simplify(place["name"]).split()
+    if place["kind"] in NAMED_AFTER_PEOPLE and len(full) < 3 and not set(full) & NOT_A_NAME:
+        return False
+    plain = re.sub(r"[\W\d_]", "", simplify(start))
+    # smilecafe.wixsite.com has its name in front
+    host = (urlsplit(place["website"]).hostname or "").removeprefix("www.")
+    for domain in {*domains, host}:
+        label = re.sub(r"[\W\d_]", "", domain.split(".")[0])
+        if min(len(plain), len(label)) < 6:
+            continue
+        longer, shorter = sorted((plain, label), key=len, reverse=True)
+        if longer.startswith(shorter) and len(longer) - len(shorter) <= 8:
+            return True
+        if SequenceMatcher(None, plain, label).ratio() >= 0.88:
+            return True
+    return False
+
+
+def has_name_of(email: str, place: Place, own: bool, domains: Collection[str] = ()) -> bool:
     """Say if the part before the @ is the name of the business. f.kaden@ is a person."""
     if is_named_after(email, place) or (own and is_branch(email, place)):
         return True
     start = email.split("@")[0]
     for_others = NOT_FOR_CUSTOMERS & set(re.split(r"[\W\d_]+", start))
-    if for_others or can_be_a_person(place):
+    if for_others:
+        return False
+    if is_the_website(start, domains, place):
+        return True
+    full = simplify(place["name"])
+    if own and simplify(start).replace(" ", "") == full.replace(" ", "") and len(full) > 5:
+        return not (set(full.split()) & first_names() or place["kind"] in NAMED_AFTER_PEOPLE)
+    if can_be_a_person(place):
         return False
     return has_its_name(start, place, other_letters=0)
 
@@ -178,7 +237,7 @@ def choose_email(
             own = has_its_name(main_domain(domain).split(".")[0], place)
         if domains and not own and not free:
             continue
-        named = place is not None and has_name_of(email, place, own)
+        named = place is not None and has_name_of(email, place, own, domains)
         if not named and not is_business_email(email):
             continue
         # The own domain matters most, then the name of the business, then info@. The first one wins

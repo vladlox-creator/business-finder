@@ -145,6 +145,54 @@ BUSINESS_WORDS = {
     "restoran",
     "rezervari",
     "ufficio",
+    # What the business is, and what people order there
+    "barber",
+    "barbers",
+    "bestellen",
+    "bestellung",
+    "bestellungen",
+    "birou",
+    "bloemen",
+    "catering",
+    "comenzi",
+    "cucina",
+    "cuisine",
+    "eat",
+    "encomendas",
+    "filiale",
+    "flowers",
+    "foglalas",
+    "food",
+    "functions",
+    "gaestehaus",
+    "gallery",
+    "gast",
+    "hey",
+    "hq",
+    "kitchen",
+    "landhaus",
+    "management",
+    "manager",
+    "managers",
+    "narocila",
+    "objednavky",
+    "parties",
+    "party",
+    "pedidos",
+    "porudzbine",
+    "prenota",
+    "rendeles",
+    "reservierungen",
+    "restavracija",
+    "rezervacija",
+    "rezervacije",
+    "rezervare",
+    "sayhello",
+    "tisch",
+    "trgovina",
+    "vermietung",
+    "zamowienia",
+    "zimmer",
 }
 # People also write such words together with others: zahnarztpraxis-mitte@
 BUSINESS_PARTS = (
@@ -185,6 +233,43 @@ BUSINESS_PARTS = (
     "veterinar",
     "weteryn",
     "zahn",
+    "apartma",
+    "apartment",
+    "apothek",
+    "backerei",
+    "baeckerei",
+    "barbershop",
+    "boulanger",
+    "cofetari",
+    "cukrarn",
+    "farmac",
+    "ferienwohn",
+    "florist",
+    "friseur",
+    "gaestehaus",
+    "gasthaus",
+    "gasthof",
+    "gostiln",
+    "gostisc",
+    "hairdress",
+    "kancelar",
+    "kanzlei",
+    "kavarn",
+    "konditorei",
+    "landhaus",
+    "optician",
+    "osteria",
+    "panader",
+    "pasteler",
+    "patisser",
+    "pension",
+    "pharmac",
+    "picer",
+    "pizzer",
+    "restavracij",
+    "rezerv",
+    "tattoo",
+    "trattoria",
 )
 NOT_FOR_CUSTOMERS = {
     "abuse",
@@ -396,7 +481,13 @@ NAMED_AFTER_PEOPLE = {
 FREE_MAIL = re.compile(
     r"(aol|arcor|btinternet|email|freenet|gmail|gmx|googlemail|hotmail|icloud|interia|libero|live|mail|me|msn|o2"
     r"|(poczta\.)?onet|op|outlook|posteo|sapo|t-online|tiscali|web|wp|yahoo|ziggo)"
-    r"\.(at|ch|co\.uk|com|de|es|fr|it|net|nl|org|pl|pt)"
+    r"\.(at|ch|co\.uk|com|de|es|fr|ie|it|net|nl|org|pl|pt|ro)"
+    # What the internet and phone companies of a country give to everybody
+    r"|abv\.bg|alice\.it|aon\.at|azet\.sk|bluewin\.ch|centrum\.cz|citromail\.hu|eircom\.net|eunet\.rs"
+    r"|freemail\.hu|hetnet\.nl|home\.nl|iol\.pt|kpnmail\.nl|laposte\.net|mail\.bg|mail\.dk|mts\.rs|net\.hr"
+    r"|ntlworld\.com|online\.no|orange\.fr|otenet\.gr|planet\.nl|ptt\.rs|sbb\.rs|seznam\.cz|sfr\.fr|siol\.net"
+    r"|sky\.com|skynet\.be|talktalk\.net|telefonica\.net|telenet\.be|virgilio\.it|virginmedia\.com"
+    r"|wanadoo\.fr|xs4all\.nl"
 )
 
 # Social networks and directories: not the business's own website, and most of them ban programs.
