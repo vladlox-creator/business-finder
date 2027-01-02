@@ -1,8 +1,10 @@
 import socket
 import sys
+import threading
 from urllib.request import urlopen
 
 import pytest
+import waitress
 
 from business_finder import desktop
 
@@ -29,6 +31,26 @@ def test_the_app_starts_only_once(tmp_path, monkeypatch):
             desktop.start_server(tmp_path, port)
     finally:
         server.close()
+
+
+def test_another_program_uses_our_port(tmp_path, monkeypatch):
+    """The app must not open the page of that program."""
+    monkeypatch.setattr(socket, "getaddrinfo", look_up)
+    monkeypatch.setattr(socket.socket, "connect", connect)
+
+    def hello(environ, start_response):
+        start_response("200 OK", [])
+        return [b"Hi"]
+    ours = desktop.start_server(tmp_path, 0)
+    other = waitress.create_server(hello, host="127.0.0.1", port=0)
+    threading.Thread(target=other.run, daemon=True).start()
+    try:
+        for server, found in (ours, True), (other, False):
+            monkeypatch.setattr(desktop, "PORT", server.effective_port)
+            assert desktop.is_open() is found
+    finally:
+        ours.close()
+        other.close()
 
 
 def test_the_icon_is_there():

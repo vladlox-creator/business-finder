@@ -13,6 +13,7 @@ import threading
 import time
 import webbrowser
 from contextlib import closing
+from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 
 import waitress
@@ -48,6 +49,16 @@ def start_server(folder, port=PORT):
     return server
 
 
+def is_open():
+    """Is it Business Finder that uses our port, or another program?"""
+    with closing(HTTPConnection("127.0.0.1", PORT, timeout=5)) as connection:
+        try:
+            connection.request("GET", "/")
+            return f"<title>{TITLE}".encode() in connection.getresponse().read(5000)
+        except (OSError, HTTPException):
+            return False
+
+
 def show_open_window():
     """Bring the window that is already open to the front."""
     if sys.platform == "win32" and (window := ctypes.windll.user32.FindWindowW(None, TITLE)):
@@ -58,11 +69,14 @@ def show_open_window():
 
 
 def main():
+    folder = data_folder()
     try:
-        start_server(data_folder())
+        server = start_server(folder)
     except OSError:
-        return show_open_window()
-    address = f"http://127.0.0.1:{PORT}"
+        if is_open():
+            return show_open_window()
+        server = start_server(folder, port=0)  # another program is there, so take any free port
+    address = f"http://127.0.0.1:{server.effective_port}"
     try:
         import webview
     except ImportError:  # on Linux the window needs more programs, so there the browser is the window
@@ -74,7 +88,7 @@ def main():
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("vladlox-creator.business-finder")
     webview.settings["ALLOW_DOWNLOADS"] = True  # for the Excel file
     webview.create_window(TITLE, address, width=1280, height=860, min_size=(380, 500), text_select=True)
-    webview.start(icon=str(ICON), private_mode=False, storage_path=str(data_folder() / "window"))
+    webview.start(icon=str(ICON), private_mode=False, storage_path=str(folder / "window"))
 
 
 SHORTCUT = """$ErrorActionPreference = 'Stop'
