@@ -1,7 +1,7 @@
 """Look at the first page of a website and find what is wrong with it."""
 import re
 
-from business_finder.trust import RANK, UNSURE, no_ads, trust
+from business_finder.trust import OPEN, RANK, UNSURE, no_ads, trust
 from business_finder.words import BOOKING_LINKS, HOST_PAGES, ROBOT_CHECKS, UNFINISHED_PAGES
 
 # Titles that a website program writes when nobody changed them
@@ -183,7 +183,8 @@ def explain(place):
     return {
         "broken": ("bad", "Website is broken", failed.capitalize()),
         "no real website": ("bad", "No real website yet", failed.capitalize()),
-        "gone": ("warn", "Website is gone", "It may be closed, or have a new website"),
+        "gone": ("warn", "Website is gone", "It can have a new website" if trust(place)[0] == OPEN else
+                 "It may be closed, or have a new website"),
         "only on another platform": ("warn", "Only on another platform", "The map has no website of its own"),
         "no website known": ("", "No website on the map", "It can still have one"),
         "not checked": ("", "Not checked yet", ""),
