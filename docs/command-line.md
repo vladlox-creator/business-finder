@@ -21,6 +21,24 @@ python finder.py Berlin dentist --no-websites    # only what is on the map
 python finder.py Berlin dentist --json       # also a JSON file, for other programs
 ```
 
+## Your own list
+
+```
+python finder.py --list clients.xlsx
+```
+
+It reads a CSV or Excel file with up to 5,000 businesses. The first row has the names of the columns, and their order doesn't matter. Only the name is needed:
+
+| Column | What it is good for |
+|---|---|
+| Name | Needed |
+| Website | The app opens it and looks for problems, an email and the opening hours |
+| Phone, address, postcode, city | The app compares them with the website. With one of them and the country, it also looks for websites that are missing |
+| Country | A name or two letters: Austria or at |
+| Email | An address of a person, like `anna.schmidt@`, is left out, as everywhere in this program |
+
+Columns in German, French, Spanish, Italian and some other languages work too. A list has no positions, so there is no map, and the official registers are not used.
+
 ## Example run
 
 29 December 2026, about 8 minutes the first time and a second or two after that:

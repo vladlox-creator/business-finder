@@ -110,6 +110,8 @@ def with_reason(place: Place) -> dict[str, Any]:
         "facebook": "",
         "instagram": "",
         **place,
+        "latitude": place["latitude"] or "",  # your own list has no positions
+        "longitude": place["longitude"] or "",
         "contact": GROUPS[lead(place)],
         "open": sure,
         "why_open": why,

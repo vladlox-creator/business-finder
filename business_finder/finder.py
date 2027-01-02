@@ -20,9 +20,17 @@ from xml.etree import ElementTree
 import requests
 
 from business_finder import guess, overture, trust
-from business_finder.check import CONFIRMED, NOT_CHECKED, simple_street, simplify
+from business_finder.check import (
+    CONFIRMED,
+    LIST_ONLY,
+    MAP_ONLY,
+    NOT_CHECKED,
+    simple_street,
+    simplify,
+)
 from business_finder.emails import main_domain, map_email, website_of
 from business_finder.export import save_csv, save_excel, save_html, save_json
+from business_finder.ownlist import list_title, read_list
 from business_finder.places import (
     KINDS,
     border,
@@ -37,7 +45,7 @@ from business_finder.places import (
     title_of,
 )
 from business_finder.registers import REGISTERS
-from business_finder.rows import City, Place, Result
+from business_finder.rows import City, Place, Result, is_own
 from business_finder.score import NOT_READ, OPENED, by_group, rate
 from business_finder.storage import (
     check_name,
@@ -308,6 +316,17 @@ def write_check(place: Place, check: tuple[Result, str] | None) -> None:
     if place["website"] and place.get("found_by_name") == place["website"]:
         remarks.append("no map has this website, but it shows the same phone or address")
     place["remarks"] = "; ".join(remarks + result["remarks"])
+    if is_own(place):
+        use_words_for_a_list(place)
+
+
+def use_words_for_a_list(place: Place) -> None:
+    """Your own list does not come from a map."""
+    for field in "email", "phone", "address":
+        if place[f"{field}_status"] == MAP_ONLY:  # type: ignore[literal-required]
+            place[f"{field}_status"] = LIST_ONLY  # type: ignore[literal-required]
+    place["remarks"] = place["remarks"].replace("the map has the email", "your list has the email")
+    place["remarks"] = place["remarks"].replace("no map has this website", "it is not in your list")
 
 
 def check_websites(
@@ -383,7 +402,12 @@ def read_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Find all businesses of one kind in a city", epilog="Kinds: " + ", ".join(KINDS)
     )
-    parser.add_argument("city", help='for example Berlin, or "Bristol, UK"')
+    parser.add_argument("city", nargs="?", default="", help='for example Berlin, or "Bristol, UK"')
+    parser.add_argument(
+        "--list",
+        metavar="FILE",
+        help="check the businesses in your own CSV or Excel file, instead of a city and a kind",
+    )
     parser.add_argument("kind", nargs="?", default="", help='for example dentist or "car repair"')
     parser.add_argument(
         "--tag",
@@ -410,6 +434,12 @@ def read_arguments() -> argparse.Namespace:
     )
     args = parser.parse_args()
     args.kind = " ".join(args.kind.lower().replace("_", " ").split())
+    if args.list:
+        if args.city or args.tag or args.overture or args.no_websites:
+            parser.error("--list needs no city, kind, --tag, --overture or --no-websites")
+        return args
+    if not args.city:
+        parser.error("choose a city, or your own list with --list")
     if not args.tag and args.kind not in KINDS:
         parser.error(f"choose a kind: {', '.join(KINDS)}\nor use --tag, for example --tag shop=pet")
     if args.overture and args.tag:
@@ -660,16 +690,25 @@ def main() -> None:
     with closing(open_db("finder.db")) as db:
         forget_old(db)
         try:
-            city, places = find_businesses(
-                db,
-                args.city,
-                args.kind,
-                args.tags,
-                args.overture,
-                fill=not args.tag and not args.no_websites,
-            )
-        except SearchError as problem:
+            if args.list:
+                file = Path(args.list)
+                places = read_list(file.name, file.read_bytes())
+                title, name = list_title(file.name), simplify(file.stem) or "list"
+                mark_chains(places)
+            else:
+                city, places = find_businesses(
+                    db,
+                    args.city,
+                    args.kind,
+                    args.tags,
+                    args.overture,
+                    fill=not args.tag and not args.no_websites,
+                )
+                title, name = title_of(args.kind, city), f"{simplify(city['name'])}-{args.kind}"
+        except (SearchError, ValueError) as problem:
             sys.exit(str(problem))
+        except OSError:
+            sys.exit(f"Cannot read {args.list}")
         places = places[: args.limit]
         try:
             if not args.no_websites:
@@ -686,12 +725,11 @@ def main() -> None:
         if not places:
             sys.exit("None of these businesses has an email")
     places.sort(key=by_group)
-    summary = summarize(title_of(args.kind, city), places)
-    # a part of the list never replaces the file with all of it
-    name = f"{simplify(city['name'])}-{args.kind}"
+    summary = summarize(title, places)
     save_files(
         places,
         summary,
+        # a part of the list never replaces the file with all of it
         name + "-with-email" * args.with_email + (f"-first-{args.limit}" if args.limit else ""),
         args.json,
     )

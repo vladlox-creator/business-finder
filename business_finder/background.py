@@ -3,6 +3,7 @@
 import logging
 import sqlite3
 import threading
+from collections.abc import Mapping
 from contextlib import closing
 from pathlib import Path
 from typing import Any
@@ -10,8 +11,15 @@ from typing import Any
 from business_finder.appdata import open_app_db, own_websites, save_search
 from business_finder.check import TAKEN
 from business_finder.emails import website_of
-from business_finder.finder import SearchError, check_websites, find_businesses, find_websites
-from business_finder.places import KINDS
+from business_finder.finder import (
+    SearchError,
+    check_websites,
+    find_businesses,
+    find_websites,
+    mark_chains,
+)
+from business_finder.ownlist import list_title
+from business_finder.places import KINDS, title_of
 from business_finder.rows import Place
 from business_finder.storage import forget_check, forget_old, open_db
 from business_finder.web import robots
@@ -49,18 +57,21 @@ class Background:
         with self.lock:
             return dict(self.state)
 
-    def start(self, city: str, kind: str, again: bool = False) -> bool:
+    def start(
+        self, city: str, kind: str, again: bool = False, places: list[Place] | None = None
+    ) -> bool:
         """Start a search. Return False if another one is still running.
 
         The free map services allow only one at a time. With again, every website is opened again,
-        also if its last check is new.
+        also if its last check is new. Places are the businesses from your own list, and then the
+        city is the name of the file.
         """
         with self.lock:
             if self.state["running"]:
                 return False
             self.state = {
                 "running": True,
-                "message": f"Looking for {city} on the map",
+                "message": f"Reading {city}" if places else f"Looking for {city} on the map",
                 "done": 0,
                 "total": 0,
                 "search": None,
@@ -71,7 +82,9 @@ class Background:
             }
         self.stopping.clear()
         robots.cache_clear()  # the app can run for weeks, and websites change their rules
-        self.thread = threading.Thread(target=self.run, args=(city, kind, again), daemon=True)
+        self.thread = threading.Thread(
+            target=self.run, args=(city, kind, again, places), daemon=True
+        )
         self.thread.start()
         return True
 
@@ -93,14 +106,14 @@ class Background:
             check_websites(db, [place], progress=lambda *numbers: None)
         return place
 
-    def run(self, city: str, kind: str, again: bool) -> None:
+    def run(self, city: str, kind: str, again: bool, places: list[Place] | None) -> None:
         try:
             with (
                 closing(open_db(self.folder / "finder.db")) as db,
                 closing(open_app_db(self.folder / "app.db")) as app_db,
             ):
                 forget_old(db)
-                self.search(db, app_db, city, kind, again)
+                self.search(db, app_db, city, kind, again, places)
         except SearchError as problem:
             text = (
                 "There are several places with this name. Which one?"
@@ -123,6 +136,7 @@ class Background:
         city_name: str,
         kind: str,
         again: bool,
+        own_list: list[Place] | None,
     ) -> None:
         def check_stop():
             if self.stopping.is_set():
@@ -132,7 +146,13 @@ class Background:
             check_stop()
             self.show(message=text)
 
-        city, places = find_businesses(db, city_name, kind, KINDS[kind], say=say)
+        if own_list:
+            city: Mapping[str, Any] = {"full_name": city_name}
+            places, title = own_list, list_title(city_name)
+            mark_chains(places)
+        else:
+            city, places = find_businesses(db, city_name, kind, KINDS[kind], say=say)
+            title = title_of(kind, city)
         own = own_websites(app_db)
         for place in places:
             if place["id"] in own:
@@ -150,7 +170,7 @@ class Background:
             """
             ready = [place.copy() for place in places]
             check_websites(db, ready, visit_websites=False)
-            return save_search(app_db, city, kind, ready, finished=False)
+            return save_search(app_db, city, kind, ready, finished=False, title=title)
 
         def progress(message):
             def step(number, total):
@@ -173,7 +193,8 @@ class Background:
             check_websites(db, places, progress=progress("Checking websites"), waiting=check_stop)
         except Stopped:
             save_ready()
-            self.show(message="Stopped. Search again to go on")
+            action = "Choose the list again" if own_list else "Search again"
+            self.show(message=f"Stopped. {action} to go on")
             return
-        save_search(app_db, city, kind, places, finished=True)
+        save_search(app_db, city, kind, places, finished=True, title=title)
         self.show(message="Ready")

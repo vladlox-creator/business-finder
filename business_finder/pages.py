@@ -41,11 +41,12 @@ from business_finder.appdata import (
     save_website,
 )
 from business_finder.background import Background
-from business_finder.check import CONFIRMED, DIFFERENT, MAP_ONLY, simplify
+from business_finder.check import CONFIRMED, DIFFERENT, LIST_ONLY, MAP_ONLY, simplify
 from business_finder.export import save_excel
 from business_finder.finder import summarize
 from business_finder.jobs import find_jobs
 from business_finder.links import call_links, form_link, google_maps_link, search_link, write_link
+from business_finder.ownlist import KIND, MOST_ROWS, read_list
 from business_finder.places import KINDS, clean_website
 from business_finder.rows import Place
 from business_finder.score import LEADS, LOOK_FIRST, OPENED, SENTENCES, explain, lead, order
@@ -99,7 +100,11 @@ def fits(place: Place) -> bool:
     """
     row: dict[str, Any] = dict(place)
     details = [row[f"{field}_status"] for field in ("phone", "address", "email") if row[field]]
-    return not place["read"] or CONFIRMED in details or not {DIFFERENT, MAP_ONLY} & set(details)
+    return (
+        not place["read"]
+        or CONFIRMED in details
+        or not {DIFFERENT, MAP_ONLY, LIST_ONLY} & set(details)
+    )
 
 
 def is_refused(mine: Mapping[str, Any] | None) -> bool:
@@ -107,7 +112,7 @@ def is_refused(mine: Mapping[str, Any] | None) -> bool:
 
 
 @search_pages.get("/")
-def start() -> str:
+def start(problem: str = "") -> str:
     searches = all_searches(db())
     find = list_finder(my_list(db()))
     ready = {
@@ -124,6 +129,8 @@ def start() -> str:
         ready=ready,
         state=background().now(),
         typed=request.args,
+        problem=problem,
+        most_rows=MOST_ROWS,
     )
 
 
@@ -179,7 +186,13 @@ def results(number: int) -> str:
             }
         )
     places.sort(key=lambda place: (LEADS.index(place["group"]), is_refused(place)))
-    return render_template("results.html", search=search, places=places, running=is_running(number))
+    return render_template(
+        "results.html",
+        search=search,
+        places=places,
+        running=is_running(number),
+        own=search["kind"] == KIND,
+    )
 
 
 def is_running(number: int) -> bool:
@@ -221,6 +234,22 @@ def run() -> BaseResponse:
         return redirect(
             url_for("search.start", city=city, kind=kind)
         )  # the page says why, and keeps what you typed
+    return redirect(url_for("search.start"))
+
+
+@search_pages.post("/list")
+def check_list() -> BaseResponse | tuple[str, int]:
+    """Check the businesses in a file that you already have."""
+    file = request.files.get("file")
+    if not file or not file.filename:
+        abort(400)
+    name = Path(file.filename).name[:100]
+    try:
+        places = read_list(name, file.read())
+    except ValueError as problem:
+        return start(str(problem)), 400
+    if not background().start(name, KIND, places=places):
+        return redirect(url_for("search.start", city=name))
     return redirect(url_for("search.start"))
 
 

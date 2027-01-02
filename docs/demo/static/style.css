@@ -130,6 +130,8 @@ td select, td input:not([type=checkbox]) { min-height: 36px; border-color: var(-
 .chain { margin-top: 12px; }
 form.acts p { flex: 1 0 100%; overflow-wrap: anywhere; }
 .paste { margin-top: 14px; }
+.paste p { margin: 6px 0 10px; }
+.paste input[type=file] { padding-block: 8px; }
 .paste form { display: flex; gap: 8px; max-width: 460px; margin-top: 8px; }
 .details { display: grid; grid-template-columns: 120px minmax(0, 1fr); margin: 0; }
 .details dt, .details dd { margin: 0; padding: 9px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }

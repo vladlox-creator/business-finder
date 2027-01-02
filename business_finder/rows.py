@@ -2,6 +2,8 @@
 
 from typing import Any, TypedDict
 
+OWN_LIST = "Your own list"  # the source of a business that you already had
+
 
 class Entry(TypedDict):
     """One line of an official list."""
@@ -92,6 +94,10 @@ class Place(TypedDict, total=False):
     status: str
     note_of_mine: str
     next_contact: str
+
+
+def is_own(place: Place) -> bool:
+    return place.get("source") == OWN_LIST
 
 
 # What one website shows, and what came out when it was compared with a business

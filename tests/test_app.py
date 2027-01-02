@@ -552,3 +552,44 @@ def test_in_folder(client):
     assert website.get("/finder/").status_code == 200
     assert website.get("/").status_code == 404
     assert website.get("/finders/").status_code == 404
+
+
+def send_list(client, name, data):
+    form = {"file": (io.BytesIO(data), name)}
+    return client.post("/list", data=form, headers={"Origin": "http://localhost"})
+
+
+def test_your_own_list(client, monkeypatch):
+    monkeypatch.setattr(
+        "business_finder.finder.visit_all",
+        lambda websites: [(website, [result()]) for website in websites],
+    )
+    data = b"name,website,city\nSmile <b>,smile.example,Leeds\nNo Website,,Leeds"
+    assert send_list(client, "my list.csv", data).status_code == 302
+    client.application.extensions["background"].thread.join(10)
+    page = client.get("/").text
+    assert "Your list: my list" in page and "Ready" in page
+    page = client.get("/search/1").text
+    assert "Check again" not in page and "No website in your list" in page
+    place = json.loads(re.search(r'id="data">(.*?)</script>', page, re.S)[1])[0]
+    page = client.get(f"/business/{place['id']}")
+    assert page.status_code == 200 and "<b>,smile" not in page.text
+    saved = post(client, "/search/1/excel", ids=place["id"])
+    sheet = load_workbook(io.BytesIO(saved.data))["Businesses"]
+    header = [cell.value for cell in sheet[1]]
+    assert sheet.cell(2, header.index("Latitude") + 1).value is None
+
+
+def test_a_list_that_cannot_be_read(client):
+    page = send_list(client, "a.csv", b"money\n5")
+    assert page.status_code == 400 and "No column with the name" in page.text
+    assert client.post("/list", headers={"Origin": "http://localhost"}).status_code == 400
+    page = send_list(client, "a.csv", b"x" * 5_000_001)
+    assert page.status_code == 413 and "up to 5 MB" in page.text
+
+
+def test_a_list_has_to_wait_too(client):
+    client.application.extensions["background"].show(running=True, city="Bristol", kind="cafe")
+    answer = send_list(client, "a.csv", b"name\nSmile")
+    page = client.get(answer.headers["Location"]).text
+    assert "The search for Bristol is still running" in page
