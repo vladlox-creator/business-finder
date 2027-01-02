@@ -6,7 +6,7 @@
 
 **[Try the demo](https://vladlox-creator.github.io/business-finder/demo/)** (all businesses in both are invented) · [See an example report](https://vladlox-creator.github.io/business-finder/)
 
-[![The app: a list of cafes with why to contact them, their phone numbers and a status](https://raw.githubusercontent.com/vladlox-creator/business-finder/main/docs/app.jpg)](https://vladlox-creator.github.io/business-finder/demo/)
+[![The app: a list of cafes that are confirmed open, with why to contact them, their phone numbers and a status](https://raw.githubusercontent.com/vladlox-creator/business-finder/main/docs/app.jpg)](https://vladlox-creator.github.io/business-finder/demo/)
 
 Built by Vladislav with AI assistance.
 

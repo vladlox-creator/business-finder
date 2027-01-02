@@ -56,6 +56,8 @@ HAIRDRESSERS = [
         "The Wooden Comb Club", "Shampoo Semaphore", "The Copper Curler", "Split Ends Society")),
 ]
 CHAINS = {"The Upside Down Mug"}
+NO_ADDRESS = {"Oat Street Social", "The Folded Napkin"}
+NEIGHBOURS = {"Marmalade Junction": "Blue Kettle Pizza", "The Rainy Muffin": "Umbrella Noodles"}  # there now
 # Without a website, few businesses have a phone on the map
 PHONES_ON_THE_MAP = {"Nine Teaspoons", "Sunday Saucer", "Marmalade Junction", "Oat Street Social",
                      "Curl Observatory", "Velvet Crumpet"}
@@ -87,12 +89,18 @@ def invent(kind, number, name, website):
     shown = read and CONTACT not in website  # then the website also shows the phone, and sometimes an email
     result = {"note": "" if read else website, "remarks": [], **({"problems": website} if read else {})}
     phone = f"+44 117 496 {len(kind) * 40 + number:04}" if read or name in PHONES_ON_THE_MAP else ""
+    both, street = shown or number % 4 != 3, f"{number * 7 + 3} Example Street"
+    # The official register has only food. In the demo it is invented too, like everything else here
+    found = {"id": str(number), "checked": f"2026-{number % 9 + 1:02}-12", "closed": "", "no_ads": False}
+    register = {} if kind != "cafe" else found if both else {"other": NEIGHBOURS.get(name, "")}
     return {
-        "id": f"{kind}/{number + 1}", "name": name, "kind": kind, "address": f"{number * 7 + 3} Example Street",
+        "id": f"{kind}/{number + 1}", "name": name, "kind": kind, "address": "" if name in NO_ADDRESS else street,
+        "nearest_address": street if name in NO_ADDRESS else "", "register": register,
         "postcode": "", "city": "Bristol", "phone": phone, "email": f"hello@{address}" if shown and number % 3 else "",
-        "website": "", "on_both_maps": shown or number % 4 != 3, "edited": f"{2026 - number % 5}-06-01",
+        "website": "", "on_both_maps": both, "edited": f"{2026 - number % 5}-06-01",
         "opening_hours": "Mo-Sa 09:00-17:00" if number % 2 else "",
-        "chain": name in CHAINS, "address_status": "",
+        "chain": name in CHAINS,
+        "address_status": "confirmed on the website" if shown and name not in NO_ADDRESS else "",
         "email_status": "from the website" if shown and number % 3 else "",
         "phone_status": "confirmed on the website" if shown else "from the map only" if phone else "", "map_link": "",
         "checked_on": TODAY.isoformat() if read else "", "note": result["note"], "remarks": "",

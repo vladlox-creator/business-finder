@@ -206,3 +206,10 @@ def test_a_business_with_only_a_contact_form_can_be_contacted(place):
     here = place(phone="", email="", website_check="needs work")
     assert score.lead(here) == "no contact"
     assert score.lead({**here, "contact_form": "https://smile.example/contact"}) == "ready"
+
+
+def test_a_gone_website_of_a_business_that_is_open(place):
+    """Confirmed open and maybe closed, both in one row, would make no sense."""
+    here = place(website_check="gone", on_both_maps=True)
+    assert "closed" in score.explain(here)[2]
+    assert "closed" not in score.explain({**here, "address_status": "confirmed on the website"})[2]

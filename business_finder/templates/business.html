@@ -19,7 +19,7 @@
           {%- if place.website_check == "no problem found" %}The app looked for a version for phones, a secure connection, a way to write or call, the copyright year, a title and a description. It did not look at the speed, the design or the pictures.
           {%- elif place.namesake %}{{ reason[2] }}
           {%- elif place.website_check == "no website known" %}The map has no link. The business can still have a website, so look for it first.
-          {%- elif place.website_check == "gone" %}The address{% if place.website %} {{ place.website }}{% endif %} does not exist any more. The business can be closed too, so check that first.
+          {%- elif place.website_check == "gone" %}The address{% if place.website %} {{ place.website }}{% endif %} does not exist any more. {% if (place | trust)[0] == "confirmed open" %}The business can have a new one, so look for it first.{% else %}The business can be closed too, so check that first.{% endif %}
           {%- else %}{{ reason[2] }}{% endif %}</span></li>{% endfor %}
       </ul>
       {% if place.checked_on %}<p class="muted" id="checked">Checked on {{ place.checked_on | day }}</p>{% endif %}
