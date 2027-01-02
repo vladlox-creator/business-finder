@@ -302,40 +302,70 @@ def first_page(website: str) -> tuple[requests.Response, str]:
     raise unclear or proof or unclear_too or gone or ValueError("no address to try")
 
 
+def not_read(note: str, *remarks: str) -> Result:
+    return {"note": note, "remarks": list(remarks), "read": False}
+
+
+def why_it_failed(problem: Exception) -> Result:
+    """Turn the error of a website into a note for the list."""
+    if isinstance(problem, PermissionError):
+        return not_read(str(problem))
+    if isinstance(problem, socket.gaierror):
+        gone = "the website no longer exists"
+        return not_read(gone, f"possibly closed: {gone}")
+    if isinstance(problem, requests.HTTPError) and not what_is_broken(problem):
+        return not_read(f"the website answered with error {problem.response.status_code}")
+    if isinstance(problem, (OSError, requests.RequestException)):
+        return not_read(what_is_broken(problem) or "the website did not answer")
+    return not_read(f"the page cannot be read: {problem}"[:120])
+
+
+def add_page(site: Site, more: Site) -> None:
+    """Add what another page of the same website shows."""
+    site["text"] += " " + more["text"]
+    site["emails"] += more["emails"]
+    site["phones"] += more["phones"]
+    site["addresses"] += [one for one in more["addresses"] if one not in site["addresses"]]
+    site["others"] |= more["others"]
+    for name in "hours", "form", "hidden_form", "contact_form":
+        site[name] = site[name] or more[name]
+
+
+def find_all_problems(site: Site, address: str, pages: set[str]) -> list[str]:
+    """Return the problems of a website, the worst first. Pages are the ones that were read."""
+    problems = list(site["problems"])
+    if "no secure connection" in problems and has_secure_version(address):
+        problems.remove("no secure connection")
+    read_everything = site["others"] <= pages  # another page can still have a phone number
+    if cannot_contact(site) and read_everything:
+        problems.append("no way to write, call or book")
+    return sorted(problems, key=list(PROBLEMS).index)
+
+
 def visit(website: str, places: list[Place], chain: bool = False) -> list[Result]:
     """Read a website and compare it with its places.
 
     Return one result for each, or why it did not work.
     """
 
-    def failed(note, *remarks):
-        return [{"note": note, "remarks": list(remarks), "read": False}] * len(places)
+    def for_all(result: Result) -> list[Result]:
+        return [result] * len(places)
 
     if is_directory(urlsplit(website).hostname):
-        return failed(SOCIAL)
+        return for_all(not_read(SOCIAL))
     try:
         first, address = first_page(website)
         domains = {main_domain(urlsplit(url).hostname) for url in (website, first.url)}
         site = read_page(first.content, first.url)
-    except PermissionError as problem:
-        return failed(str(problem))
-    except socket.gaierror:
-        return failed(
-            "the website no longer exists", "possibly closed: the website no longer exists"
-        )
-    except (OSError, requests.RequestException) as problem:
-        if isinstance(problem, requests.HTTPError) and not what_is_broken(problem):
-            return failed(f"the website answered with error {problem.response.status_code}")
-        return failed(what_is_broken(problem) or "the website did not answer")
     except Exception as problem:  # strange websites must not stop the others
-        return failed(f"the page cannot be read: {problem}"[:120])
-
+        return for_all(why_it_failed(problem))
     if site["robot_check"]:
-        return failed("the website only opens for people")
+        return for_all(not_read("the website only opens for people"))
     if site["placeholder"]:
-        return failed(PLACEHOLDER)
+        return for_all(not_read(PLACEHOLDER))
+
     results = [compare(place, site, domains, chain) for place in places]
-    read = {page_name(first.url)}
+    pages = {page_name(first.url)}
     for link in site["links"][:CONTACT_PAGES]:
         if all(map(is_finished, results)):
             break
@@ -344,30 +374,17 @@ def visit(website: str, places: list[Place], chain: bool = False) -> list[Result
             more = read_page(page.content, page.url)
         except Exception:  # the other contact pages can still have it
             continue
-        read |= {page_name(link), page_name(page.url)}
-        site["others"] |= more["others"]
-        for form in "form", "hidden_form", "contact_form":
-            site[form] = site[form] or more[form]
-        site["text"] += " " + more["text"]
-        site["hours"] = site["hours"] or more["hours"]
-        site["emails"] += more["emails"]
-        site["phones"] += more["phones"]
-        site["addresses"] += [item for item in more["addresses"] if item not in site["addresses"]]
+        pages |= {page_name(link), page_name(page.url)}
+        add_page(site, more)
         results = [compare(place, site, domains, chain) for place in places]
+
     if len(site["text"].split()) < 20 and not site["emails"]:
-        return failed("the website is empty without a browser")
-    if "no secure connection" in site["problems"] and has_secure_version(first.url):
-        site["problems"].remove("no secure connection")
-    if (
-        cannot_contact(site) and site["others"] <= read
-    ):  # a page that was not read can still have a phone number
-        site["problems"].append("no way to write, call or book")
-    problems = sorted(site["problems"], key=list(PROBLEMS).index)
-    # An old link can lead to the home page of a menu service. Its problems say nothing about the
-    # business
+        return for_all(not_read("the website is empty without a browser"))
+    problems = find_all_problems(site, first.url, pages)
+    # An old link can lead to the home page of a menu service. That says nothing about the business
     old_link = page_name(address) != page_name(website)
     return [
-        failed(OLD_LINK)[0]
+        not_read(OLD_LINK)
         if old_link and not is_about(place, site, result, domains)
         else {**result, "problems": problems}
         for place, result in zip(places, results, strict=True)
