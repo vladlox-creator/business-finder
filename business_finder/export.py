@@ -81,6 +81,18 @@ GROUPS = {
     "not sure": "Not sure if open",
     "skipped": "Others",
 }
+# Whoever gets a list must see where the data comes from. The licenses ask for it
+SOURCES = {
+    "Data from": "OpenStreetMap contributors, https://www.openstreetmap.org/copyright",
+    "Details from": "Overture Maps, https://docs.overturemaps.org/attribution/",
+    "UK food register": "Food Standards Agency, Open Government Licence v3.0, "
+    "https://ratings.food.gov.uk/open-data",
+    "French register": "Sirene, INSEE, Licence Ouverte 2.0, "
+    "https://recherche-entreprises.api.gouv.fr",
+    "Danish register": "Fødevarestyrelsen, https://www.findsmiley.dk",
+    "Norwegian register": "Mattilsynet, NLOD, https://smilefjes.mattilsynet.no",
+    "License": "Open Database License (ODbL)",
+}
 TEMPLATE = Path(__file__).with_name("report_template.html")
 FONT = Path(__file__).with_name("static") / "fonts" / "overpass-latin.woff2"
 
@@ -124,6 +136,13 @@ def save_csv(places: list[Place], path: str | Path) -> None:
         writer.writerows(
             {key: csv_safe(value) for key, value in with_reason(place).items()} for place in places
         )
+
+
+def save_json(places: list[Place], summary: dict[str, Any], path: str | Path) -> None:
+    """For other programs: the same columns as in the CSV, but numbers stay numbers."""
+    rows = [{field: row[field] for field in FIELDS} for row in map(with_reason, places)]
+    data = {"search": summary["title"], "sources": SOURCES, "businesses": rows}
+    Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def add_table(sheet: Worksheet, header: list[str], rows: Iterable[Sequence[Any]]) -> None:
@@ -173,28 +192,7 @@ def save_excel(places: list[Place], summary: dict[str, Any], path: str | Path | 
         ]
         + [["Website", check, count] for check, count in summary["websites"]]
         + [["No email because", reason, count] for reason, count in summary["reasons"]]
-        + [
-            [
-                "Data from",
-                "OpenStreetMap contributors, https://www.openstreetmap.org/copyright",
-                None,
-            ],
-            ["Details from", "Overture Maps, https://docs.overturemaps.org/attribution/", None],
-            [
-                "UK food register",
-                "Food Standards Agency, Open Government Licence v3.0, "
-                "https://ratings.food.gov.uk/open-data",
-                None,
-            ],
-            [
-                "French register",
-                "Sirene, INSEE, Licence Ouverte 2.0, https://recherche-entreprises.api.gouv.fr",
-                None,
-            ],
-            ["Danish register", "Fødevarestyrelsen, https://www.findsmiley.dk", None],
-            ["Norwegian register", "Mattilsynet, NLOD, https://smilefjes.mattilsynet.no", None],
-            ["License", "Open Database License (ODbL)", None],
-        ],
+        + [[what, text, None] for what, text in SOURCES.items()],
     )
     for letter, width in zip("ABC", (18, 60, 12)):
         sheet.column_dimensions[letter].width = width

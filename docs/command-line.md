@@ -18,6 +18,7 @@ python finder.py Berlin dentist --with-email     # only businesses with an email
 python finder.py Leeds "car repair" --limit 20   # a quick try
 python finder.py Vienna --tag shop=pet       # any other kind from the map
 python finder.py Berlin dentist --no-websites    # only what is on the map
+python finder.py Berlin dentist --json       # also a JSON file, for other programs
 ```
 
 ## Example run
