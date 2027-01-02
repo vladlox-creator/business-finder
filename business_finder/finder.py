@@ -131,7 +131,20 @@ def is_proved(check):
     return bool(check) and CONFIRMED in [check[0].get(f"{field}_status") for field in ("email", "phone", "address")]
 
 
-def find_websites(db, places, progress=show_progress, again=False):
+def no_news():
+    """Nothing to do while the websites are slow. The app stops here if somebody pressed Stop."""
+
+
+def ready_ones(results, waiting):
+    """Yield the results, and call waiting() every second in which there is none."""
+    for result in results:
+        if result:
+            yield result
+        else:
+            waiting()
+
+
+def find_websites(db, places, progress=show_progress, again=False, waiting=no_news):
     """Look for the websites that no map knows. What was found, and that nothing was found, is remembered."""
     missing = [place for place in places if (not place["website"] or overture.has_link_only(place))
                and place.get("country") and guess.can_be_proved(place) and not is_general(simplify(place["name"]))]
@@ -140,7 +153,7 @@ def find_websites(db, places, progress=show_progress, again=False):
     new = [place for place in missing if again or not saved(db, questions[id(place)], days=30)]
     if new:
         progress(0, len(new))
-    for number, (place, found) in enumerate(guess.find_all(new), start=1):
+    for number, (place, found) in enumerate(ready_ones(guess.find_all(new), waiting), start=1):
         website, result = found or ("", None)
         save(db, questions[id(place)], {"website": website})
         if result:  # so this website is not read again
@@ -152,7 +165,7 @@ def find_websites(db, places, progress=show_progress, again=False):
             place["found_by_name"] = place["website"]
 
 
-def check_websites(db, places, visit_websites=True, progress=show_progress):
+def check_websites(db, places, visit_websites=True, progress=show_progress, waiting=no_news):
     """Compare every business with its website: find the email, and check the phone and the address."""
     old = {}  # the links of the places where we try the domain of the email
     for place in places:
@@ -166,7 +179,7 @@ def check_websites(db, places, visit_websites=True, progress=show_progress):
             new.setdefault(place["website"], []).append(place)
     if visit_websites and new:
         progress(0, len(new))
-        for number, (website, results) in enumerate(visit_all(new), start=1):
+        for number, (website, results) in enumerate(ready_ones(visit_all(new), waiting), start=1):
             for place, result in zip(new[website], results, strict=True):
                 save(db, check_name(place), result)  # at once, so stopping loses nothing
                 known[id(place)] = known_check(db, place)

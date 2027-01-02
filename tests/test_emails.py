@@ -332,7 +332,7 @@ def test_many_websites_and_one_visitor_per_chain(sites, place):
     pages["https://chain.example/1"] = "info@chain.example"
     websites = {"https://a.example/": [place(), place(name="Second name")], "https://chain.example/1": [place()],
                 "https://chain.example/2": [place(latitude=52.6)], "https://b.example/": [place()]}
-    results = dict(visit_all(websites))
+    results = dict(filter(None, visit_all(websites)))
     assert [len(results[website]) for website in websites] == [2, 1, 1, 1]
     assert results["https://a.example/"][0]["remarks"] == []
     assert "head office" in results["https://chain.example/1"][0]["remarks"][0]

@@ -110,3 +110,16 @@ def test_problems_are_shown(runner, monkeypatch):
     monkeypatch.setattr(finder, "find_cities", lambda name: 1 / 0)
     runner.start("Paris", "dentist")
     assert "Something went wrong" in finish(runner)["error"]
+
+
+def test_stop_while_the_websites_are_slow(runner, monkeypatch):
+    """The first website is ready, and the others never answer."""
+    def visit_all(websites):
+        yield next(iter(websites)), [result()]
+        while True:
+            runner.stop()
+            yield None
+    monkeypatch.setattr(finder, "visit_all", visit_all)
+    runner.start("Berlin", "dentist")
+    state = finish(runner)
+    assert state["message"].startswith("Stopped") and state["done"] == 1

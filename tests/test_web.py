@@ -138,15 +138,17 @@ class Stream:
     """A server that never stops sending."""
     is_redirect = False
 
+    def __init__(self, size=50_000):
+        self.size, self.raw = size, self
+
     def __enter__(self):
         return self
 
     def __exit__(self, *args):
         pass
 
-    def iter_content(self, size):
-        while True:
-            yield b"x" * size
+    def read1(self, size, decode_content):
+        return b"x" * min(size, self.size)
 
 
 def test_endless_pages_are_cut_off_and_visits_are_spaced(monkeypatch):
@@ -158,6 +160,28 @@ def test_endless_pages_are_cut_off_and_visits_are_spaced(monkeypatch):
         with pytest.raises(ValueError, match="too big"):
             web.download("https://endless.example/")
     assert len(waited) == 1 and 1 < waited[0] <= web.PAUSE
+
+
+def test_a_page_that_comes_byte_by_byte(monkeypatch):
+    """A limit that is only checked after a big part would wait for hours."""
+    clock = iter(range(1000))
+    monkeypatch.setattr(web, "check_address", lambda url: None)
+    monkeypatch.setattr(web.time, "monotonic", lambda: next(clock))
+    monkeypatch.setattr(web.requests.Session, "get", lambda self, url, **options: Stream(size=1))
+    with pytest.raises(ValueError, match="too slow"):
+        web.download("https://slow.example/")
+    assert next(clock) < web.MAX_SECONDS + 5
+
+
+def test_a_website_that_hangs_up(monkeypatch):
+    def read1(*args, **options):
+        raise web.HTTPError("the other side hung up")
+    broken = Stream()
+    broken.read1 = read1
+    monkeypatch.setattr(web, "check_address", lambda url: None)
+    monkeypatch.setattr(web.requests.Session, "get", lambda self, url, **options: broken)
+    with pytest.raises(web.requests.ConnectionError):
+        web.download("https://broken.example/")
 
 
 def test_a_name_is_looked_up_twice(monkeypatch):
