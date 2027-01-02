@@ -1,5 +1,6 @@
 """Download pages politely and safely: every request of this program goes through here."""
 
+import contextlib
 import functools
 import html
 import ipaddress
@@ -7,7 +8,7 @@ import re
 import socket
 import threading
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from typing import Any
 from urllib.parse import urljoin, urlsplit
 
@@ -70,6 +71,16 @@ def session() -> requests.Session:
     return own.session
 
 
+@contextlib.contextmanager
+def time_limit(seconds: float) -> Iterator[None]:
+    """After this time, this thread opens no more pages. One bad server must not hold up a search."""
+    own.end = time.monotonic() + seconds
+    try:
+        yield
+    finally:
+        del own.end
+
+
 def look_up(host: str) -> list[Any]:
     """Ask twice before saying that a name does not exist.
 
@@ -114,6 +125,8 @@ def download(url: str) -> requests.Response:
     """Get one address, without following redirects, and stop if it is too big or too slow."""
     check_address(url)
     site = "{0.scheme}://{0.netloc}".format(urlsplit(url))
+    if hasattr(own, "end") and time.monotonic() > own.end:
+        raise requests.ConnectTimeout("this website takes too long")
     if time.monotonic() - silent.get(site, -SILENT) < SILENT:
         raise requests.ConnectTimeout(f"{site} did not answer before")
     if site in last_visit:
