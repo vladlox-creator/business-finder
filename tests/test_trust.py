@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 
 from business_finder import trust
@@ -20,6 +22,21 @@ CLOSED, MISSING = {**FOUND, "closed": "2025-01-01"}, {"other": "Pizza Palace"}
             "Two map sources know it, last edited in 2025",
         ),
         ({"on_both_maps": False}, trust.UNSURE, "Only one map source knows it"),
+        (
+            {"on_both_maps": False, "edited": f"{date.today().year - 2}-04-01"},
+            trust.PROBABLY,
+            f"Only one map source knows it, but with contact details, last edited in {date.today().year - 2}",
+        ),
+        (
+            {"on_both_maps": False, "edited": "2019-04-01"},
+            trust.UNSURE,
+            "Only one map source knows it, last edited in 2019",
+        ),
+        (
+            {"on_both_maps": False, "edited": str(date.today()), "phone": "", "website": ""},
+            trust.UNSURE,
+            f"Only one map source knows it, last edited in {date.today().year}",
+        ),
         (
             {"on_both_maps": False, "phone_status": CONFIRMED},
             trust.PROBABLY,
