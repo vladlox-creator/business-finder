@@ -80,6 +80,45 @@ def finder_of(register: list[Entry]) -> Callable[[Place], Iterable[Entry]]:
     return candidates
 
 
+def is_same_town(place: Place, line: Entry, city: str) -> bool:
+    """Aarhus C is a part of Aarhus."""
+    town = simplify(line["town"])
+    return has_same_postcode(place, line) or any(
+        town.startswith(simplify(name)) for name in (city, place["city"]) if name
+    )
+
+
+def has_same_postcode(place: Place, line: Entry) -> bool:
+    return bool(place["postcode"]) and place["postcode"] == line["postcode"]
+
+
+def compare(
+    place: Place, street: str, line: Entry, city: str
+) -> tuple[bool, bool, int, float] | None:
+    """Compare a business with one line of an official list.
+
+    Return if it is the same business, if the address is the same, how similar the names are and
+    the meters between them. None means that it is too far away.
+    """
+    has_position = line["latitude"] is not None
+    away = meters(place, line) if has_position else 0
+    if away > 300 or not line["names"]:  # first, because comparing names takes much longer
+        return None
+    if not has_position and not is_same_town(place, line, city):
+        return None
+
+    has_number = any(map(str.isdigit, street))
+    here = has_number and is_shown(street, simple_street(line["address"]), city)
+    like = max(likeness(place["name"], name, city) for name in line["names"])
+    if here and any(is_same_name(place["name"], name, city) for name in line["names"]):
+        same = True
+    elif has_position:
+        same = like == 3 or (like > 0 and away < 120)
+    else:
+        same = like == 3 and (here or has_same_postcode(place, line))
+    return same, here, like, away
+
+
 def look_up(places: list[Place], register: list[Entry], city: str) -> None:
     """Write into every place what the official list says.
 
@@ -88,34 +127,24 @@ def look_up(places: list[Place], register: list[Entry], city: str) -> None:
     candidates = finder_of(register)
     for place in places:
         street = simple_street(place["address"].split(",")[0])
-        street = street if any(map(str.isdigit, street)) else ""
-        same, others = [], []
-        for entry in candidates(place):
-            away = 0 if entry["latitude"] is None else meters(place, entry)
-            if away > 300 or not entry["names"]:  # first, because comparing names takes much longer
+        found, others = [], []
+        for line in candidates(place):
+            result = compare(place, street, line, city)
+            if not result:
                 continue
-            here = bool(street) and is_shown(street, simple_street(entry["address"]), city)
-            like = max(likeness(place["name"], name, city) for name in entry["names"])
-            if entry["latitude"] is not None:
-                enough = like == 3 or (like and away < 120)
-            else:  # without a position, the postcode or the town must be the same
-                postcode = bool(place["postcode"]) and place["postcode"] == entry["postcode"]
-                town = simplify(entry["town"])  # Aarhus C is a part of Aarhus
-                if not postcode and not any(
-                    town.startswith(simplify(name)) for name in (city, place["city"]) if name
-                ):
-                    continue
-                enough = like == 3 and (postcode or here)
-            if enough or (
-                here and any(is_same_name(place["name"], name, city) for name in entry["names"])
-            ):
-                same.append((not entry["closed"], like, here, -away, entry["id"], entry))
-            elif here and not entry["closed"]:
-                others.append(entry["names"][0])
-        if same:
-            entry = max(same)[-1]
+            same, here, like, away = result
+            if same:
+                # The best one is open, and has the most similar name, the same address, and is close
+                found.append((not line["closed"], like, here, -away, line["id"], line))
+            elif here and not line["closed"]:
+                others.append(line["names"][0])
+        if found:
+            best = max(found, key=lambda one: one[:5])[-1]
             place["register"] = {
-                name: entry[name] for name in ("id", "checked", "closed", "no_ads")
+                "id": best["id"],
+                "checked": best["checked"],
+                "closed": best["closed"],
+                "no_ads": best["no_ads"],
             }
         else:
             place["register"] = {"other": min(others, default="")}
