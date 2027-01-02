@@ -4,6 +4,7 @@ It fills empty cells of the businesses on the map. Its other businesses are adde
 more than OpenStreetMap in many cities, but also has more old and doubtful ones.
 The data is one very big table in the cloud. DuckDB reads only the rows of one city from it.
 """
+import functools
 import itertools
 import re
 from difflib import SequenceMatcher
@@ -122,6 +123,7 @@ def keys(place):
         yield main_domain(host)
 
 
+@functools.lru_cache(maxsize=50_000)
 def core(name, city):
     """The words that make a name special: Hotel Stein, Stein and Stein Hotel Salzburg are all {stein}."""
     return frozenset(simplify(name).split()) - GENERAL_WORDS - set(simplify(city).split())
@@ -153,15 +155,26 @@ def same_address(place, other):
     return any(map(str.isdigit, street)) and street == simple_street(other["address"])
 
 
+@functools.lru_cache(maxsize=50_000)
+def in_one_word(name):
+    return simplify(name).replace(" ", "")
+
+
+def is_nearly_same(one, two):
+    """The quick questions come first: they take less time, and rule out most names."""
+    compare = SequenceMatcher(None, one, two)
+    return all(ratio() >= 0.88 for ratio in (compare.real_quick_ratio, compare.quick_ratio, compare.ratio))
+
+
 def likeness(name, other, city):
     """Return 3 for the same name, 2 for nearly the same, 1 if one name is a part of the other, or 0."""
-    full, full_other = (simplify(text).replace(" ", "") for text in (name, other))
+    full, full_other = in_one_word(name), in_one_word(other)
     words, words_other = core(name, city), core(other, city)
     if (full and full == full_other) or (words and words == words_other):
         return 3
     # Lokal Mueller and Lokal Müller, Cafe Fontana and Caffe Fontana. Short names are too easy to mix up
     for one, two, least in ((full, full_other, 6), ("".join(sorted(words)), "".join(sorted(words_other)), 5)):
-        if min(len(one), len(two)) >= least and SequenceMatcher(None, one, two).ratio() >= 0.88:
+        if min(len(one), len(two)) >= least and is_nearly_same(one, two):
             return 2
     shared = words & words_other
     return int(bool(shared) and shared in (words, words_other) and max(map(len, shared)) >= 4)
