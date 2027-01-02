@@ -48,7 +48,7 @@ from business_finder.storage import (
     save,
     saved,
 )
-from business_finder.websites import SOCIAL, visit_all
+from business_finder.websites import SOCIAL, not_read, visit_all
 from business_finder.words import BUSINESS_PARTS, BUSINESS_WORDS, is_directory
 
 DETAILS = {
@@ -228,6 +228,86 @@ def find_websites(
             place["found_by_name"] = place["website"]
 
 
+Known = dict[int, tuple[Result, str] | None]  # id of a place -> the check of its website, and when
+
+
+def try_email_domains(places: list[Place]) -> dict[int, str]:
+    """Use the domain of the email as the website, if the map has none or only a social network.
+
+    Return the links from before, because the domain still needs a proof.
+    """
+    before = {}
+    for place in places:
+        domain = website_of(place["map_email"])
+        host = urlsplit(place["website"]).hostname
+        if domain and (not place["website"] or is_directory(host)):
+            before[id(place)] = place["website"]
+            place["website"] = domain
+    return before
+
+
+def visit_new(
+    db: sqlite3.Connection,
+    places: list[Place],
+    known: Known,
+    progress: Callable[[int, int], object],
+    waiting: Callable[[], object],
+) -> None:
+    """Visit the websites that were not checked before, and add the results to the known ones."""
+    new: dict[str, list[Place]] = {}
+    for place in places:
+        if place["website"] and not known[id(place)]:
+            new.setdefault(place["website"], []).append(place)
+    if not new:
+        return
+    progress(0, len(new))
+    for number, (website, results) in enumerate(ready_ones(visit_all(new), waiting), start=1):
+        for place, result in zip(new[website], results, strict=True):
+            save(db, check_name(place), result)  # at once, so stopping loses nothing
+            known[id(place)] = known_check(db, place)
+        progress(number, len(new))
+
+
+def is_wrong_website(place: Place, check: tuple[Result, str] | None) -> bool:
+    """Overture sometimes has the website of somebody else.
+
+    If it does not work, nobody can say whose it was. The name of the business in it is enough.
+    """
+    if not check or not place.get("unsure_website") or check[0]["read"]:
+        return False
+    does_not_work = NOT_READ.get(check[0]["note"]) in OPENED
+    return does_not_work and not overture.is_own_name(place["website"], place)
+
+
+def write_check(place: Place, check: tuple[Result, str] | None) -> None:
+    """Write into a business what the check of its website found."""
+    nothing = "website not visited" if place["website"] else "no website known"
+    result, when = check or (not_read(nothing), "")
+    place["email"] = map_email(place["map_email"])
+    for field in "email", "phone", "address":
+        place[f"{field}_status"] = NOT_CHECKED if place[field] else ""  # type: ignore[literal-required]
+    place.update(result)  # type: ignore[typeddict-item]
+    place.update(rate(result))  # type: ignore[typeddict-item]
+
+    if not place["opening_hours"] and result.get("site_hours"):
+        place["opening_hours"] = result["site_hours"]
+        place["hours_from_website"] = True
+    if place["address"]:
+        place["nearest_address"] = ""
+    place["contact_form"] = "" if place["email"] else result.get("contact_form", "")
+    place["note"] = "" if place["email"] else result["note"]
+    was_opened = result["read"] or place["website_check"] in OPENED
+    place["checked_on"] = when[:10] if was_opened else ""
+
+    remarks = []
+    if place["other_names"]:
+        remarks.append(f"also called {', '.join(place['other_names'])}")
+    # Not if you chose another website after that
+    if place["website"] and place.get("found_by_name") == place["website"]:
+        remarks.append("no map has this website, but it shows the same phone or address")
+    place["remarks"] = "; ".join(remarks + result["remarks"])
+
+
 def check_websites(
     db: sqlite3.Connection,
     places: list[Place],
@@ -235,63 +315,22 @@ def check_websites(
     progress: Callable[[int, int], object] = show_progress,
     waiting: Callable[[], object] = no_news,
 ) -> None:
-    """Compare every business with its website: find the email, and check the phone and the address."""
-    old = {}  # the links of the places where we try the domain of the email
+    """Compare every business with its website.
+
+    This finds the email, and checks the phone and the address.
+    """
+    before = try_email_domains(places)
+    known: Known = {id(place): known_check(db, place) for place in places if place["website"]}
+    if visit_websites:
+        visit_new(db, places, known, progress, waiting)
     for place in places:
-        guess = website_of(place["map_email"])
-        if guess and (not place["website"] or is_directory(urlsplit(place["website"]).hostname)):
-            old[id(place)], place["website"] = place["website"], guess
-    known = {id(place): known_check(db, place) for place in places if place["website"]}
-    new: dict[str, list[Place]] = {}
-    for place in places:
-        if place["website"] and not known[id(place)]:
-            new.setdefault(place["website"], []).append(place)
-    if visit_websites and new:
-        progress(0, len(new))
-        for number, (website, results) in enumerate(ready_ones(visit_all(new), waiting), start=1):
-            for place, result in zip(new[website], results, strict=True):
-                save(db, check_name(place), result)  # at once, so stopping loses nothing
-                known[id(place)] = known_check(db, place)
-            progress(number, len(new))
-    for place in places:
-        if id(place) in old and not is_proved(known.get(id(place))):
-            place["website"] = old[id(place)]
-            known[id(place)] = (
-                ({"note": SOCIAL, "remarks": [], "read": False}, "") if place["website"] else None
-            )
-        # Overture sometimes has the website of somebody else. If it does not work, nobody can say
-        # whose it was
-        if (
-            place.get("unsure_website")
-            and (check := known.get(id(place)))
-            and not check[0]["read"]
-            and NOT_READ.get(check[0]["note"]) in OPENED
-            and not overture.is_own_name(place["website"], place)
-        ):
-            place["website"], known[id(place)] = "", None
-        nothing = "website not visited" if place["website"] else "no website known"
-        not_read: Result = {"note": nothing, "remarks": [], "read": False}
-        result, when = known.get(id(place)) or (not_read, "")
-        place["email"] = map_email(place["map_email"])
-        for field in "email", "phone", "address":
-            place[f"{field}_status"] = NOT_CHECKED if place[field] else ""  # type: ignore[literal-required]
-        place.update(result)  # type: ignore[typeddict-item]
-        place.update(rate(result))  # type: ignore[typeddict-item]
-        if not place["opening_hours"] and result.get("site_hours"):
-            place["opening_hours"], place["hours_from_website"] = result["site_hours"], True
-        place["contact_form"] = "" if place["email"] else result.get("contact_form", "")
-        if place["address"]:
-            place["nearest_address"] = ""
-        place["checked_on"] = (
-            when[:10] if result["read"] or place["website_check"] in OPENED else ""
-        )
-        place["note"] = "" if place["email"] else result["note"]
-        names = [f"also called {', '.join(place['other_names'])}"] if place["other_names"] else []
-        if (
-            place["website"] and place.get("found_by_name") == place["website"]
-        ):  # not if you chose another one
-            names.append("no map has this website, but it shows the same phone or address")
-        place["remarks"] = "; ".join(names + result["remarks"])
+        check = known.get(id(place))
+        if id(place) in before and not is_proved(check):
+            place["website"] = before[id(place)]
+            check = (not_read(SOCIAL), "") if place["website"] else None
+        if is_wrong_website(place, check):
+            place["website"], check = "", None
+        write_check(place, check)
     mark_namesakes(places)
 
 
