@@ -37,6 +37,12 @@ def remember(db, question, ask, days):
     return answer
 
 
+def forget_old(db, days=31):
+    """No answer is used after a month, so without this the file would only grow."""
+    with db:
+        db.execute("DELETE FROM answers WHERE saved_at < ?", (days_ago(days),))
+
+
 def check_name(place):
     """The question for a website check. If the map changes one of these details, it is a new question.
 

@@ -1,4 +1,4 @@
-from business_finder.storage import check_name, days_ago, known_check, open_db, remember, save
+from business_finder.storage import check_name, days_ago, forget_old, known_check, open_db, remember, save
 
 
 def test_a_question_is_asked_once_a_week():
@@ -44,3 +44,12 @@ def test_answers_of_an_older_version_are_asked_again(place):
     db = open_db(":memory:")
     save(db, check_name(place()), {"read": True})
     assert not known_check(db, place())
+
+
+def test_old_answers_are_deleted():
+    db = open_db(":memory:")
+    for question, days in ("old", 32), ("new", 30):
+        save(db, question, "yes")
+        db.execute("UPDATE answers SET saved_at = ? WHERE question = ?", (days_ago(days), question))
+    forget_old(db)
+    assert db.execute("SELECT question FROM answers").fetchall() == [("new",)]

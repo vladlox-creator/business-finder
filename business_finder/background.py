@@ -9,7 +9,7 @@ from business_finder.check import TAKEN
 from business_finder.emails import website_of
 from business_finder.finder import SearchError, check_websites, find_businesses, find_websites
 from business_finder.places import KINDS
-from business_finder.storage import forget_check, open_db
+from business_finder.storage import forget_check, forget_old, open_db
 from business_finder.web import robots
 
 SAVE_EVERY = 10  # websites
@@ -74,6 +74,7 @@ class Background:
         try:
             with (closing(open_db(self.folder / "finder.db")) as db,
                   closing(open_app_db(self.folder / "app.db")) as app_db):
+                forget_old(db)
                 self.search(db, app_db, city, kind, again)
         except SearchError as problem:
             text = "There are several places with this name. Which one?" if problem.cities else str(problem)
