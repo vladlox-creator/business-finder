@@ -28,6 +28,7 @@ from business_finder.appdata import (
     all_projects,
     all_searches,
     change_project,
+    changes_of,
     delete_search,
     get_place,
     get_search,
@@ -41,6 +42,7 @@ from business_finder.appdata import (
     save_website,
 )
 from business_finder.background import Background
+from business_finder.changes import GROUPS
 from business_finder.check import CONFIRMED, DIFFERENT, LIST_ONLY, MAP_ONLY, simplify
 from business_finder.export import save_excel
 from business_finder.finder import summarize
@@ -187,6 +189,7 @@ def results(number: int) -> str:
                 "status": mine["status"] if mine else "",
             }
         )
+    since, changes = changes_of(db(), number)
     places.sort(key=lambda place: (LEADS.index(place["group"]), is_refused(place)))
     return render_template(
         "results.html",
@@ -194,6 +197,11 @@ def results(number: int) -> str:
         places=places,
         running=is_running(number),
         own=search["kind"] == KIND,
+        since=since,
+        changes=[
+            (title, [change for change in changes if change["group"] == group])
+            for group, title in GROUPS.items()
+        ],
     )
 
 
@@ -221,7 +229,7 @@ def excel(number: int) -> Response:
     places = [saved[name] for name in request.form.get("ids", "").split() if name in saved]
     if not places:
         abort(400)
-    save_excel(places, summarize(search["title"], places), file)
+    save_excel(places, summarize(search["title"], places), file, *changes_of(db(), number))
     file.seek(0)
     name = simplify(search["title"]).replace(" ", "-").translate(PLAIN_LETTERS)
     return send_file(file, as_attachment=True, download_name=f"{name}.xlsx")

@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+from business_finder.changes import compare, snapshot
 from business_finder.check import simplify
 from business_finder.overture import keys
 from business_finder.places import meters, title_of
@@ -31,6 +32,7 @@ def open_app_db(path: str | Path) -> sqlite3.Connection:
         CREATE TABLE IF NOT EXISTS places (id PRIMARY KEY, data);
         CREATE TABLE IF NOT EXISTS searches (
             id INTEGER PRIMARY KEY, kind, city, title, place_ids, finished, saved_at, UNIQUE (kind, city));
+        CREATE TABLE IF NOT EXISTS compared (search INTEGER PRIMARY KEY, before, before_at, changes, since);
         CREATE TABLE IF NOT EXISTS my_list (id PRIMARY KEY, data, status, note, next_contact, changed_at);
         CREATE TABLE IF NOT EXISTS own_websites (id PRIMARY KEY, website);
         CREATE TABLE IF NOT EXISTS own_chains (name PRIMARY KEY, chain);
@@ -74,7 +76,14 @@ def save_search(
 
     The same search again replaces the old one. Return its number.
     """
+    last = db.execute(
+        "SELECT * FROM searches WHERE kind = ? AND city = ?", (kind, city["full_name"])
+    ).fetchone()
     with db:
+        if last and last["finished"]:  # from now on, the old list is overwritten
+            keep_to_compare(db, last)
+        if last and finished:
+            save_changes(db, last["id"], places)
         db.executemany(
             "INSERT OR REPLACE INTO places VALUES (?, ?)",
             [(place["id"], json.dumps(place)) for place in places],
@@ -95,6 +104,36 @@ def save_search(
     return number
 
 
+def keep_to_compare(db: sqlite3.Connection, search: sqlite3.Row) -> None:
+    """Keep a finished list, also if the next search is stopped and goes on another day."""
+    before = json.dumps(snapshot(places_of(db, search)))
+    db.execute(
+        "INSERT INTO compared (search, before, before_at) VALUES (?, ?, ?) ON CONFLICT (search) "
+        "DO UPDATE SET before = excluded.before, before_at = excluded.before_at",
+        (search["id"], before, search["saved_at"]),
+    )
+
+
+def save_changes(db: sqlite3.Connection, number: int, places: list[Place]) -> None:
+    kept = db.execute("SELECT * FROM compared WHERE search = ?", (number,)).fetchone()
+    if not kept or not kept["before"]:
+        return
+    before = json.loads(kept["before"])
+    changes = compare(before, places, list_finder(before))
+    if not changes and kept["before_at"][:10] == days_ago(0)[:10]:
+        return  # the second search on one day must not hide what the first one found
+    db.execute(
+        "UPDATE compared SET before = NULL, changes = ?, since = before_at WHERE search = ?",
+        (json.dumps(changes), number),
+    )
+
+
+def changes_of(db: sqlite3.Connection, number: int) -> tuple[str, list[dict[str, str]]]:
+    """Return the day of the search before, and what changed since then."""
+    row = db.execute("SELECT since, changes FROM compared WHERE search = ?", (number,)).fetchone()
+    return (row["since"], json.loads(row["changes"])) if row and row["changes"] else ("", [])
+
+
 def all_searches(db: sqlite3.Connection) -> list[sqlite3.Row]:
     """The newest first."""
     return db.execute(
@@ -112,6 +151,7 @@ def delete_search(db: sqlite3.Connection, number: int) -> None:
     """Forget a search and its businesses. Your list keeps its own copy."""
     with db:
         db.execute("DELETE FROM searches WHERE id = ?", (number,))
+        db.execute("DELETE FROM compared WHERE search = ?", (number,))
         db.execute(
             "DELETE FROM places WHERE id NOT IN (SELECT one.value FROM searches, json_each(place_ids) AS one)"
         )
