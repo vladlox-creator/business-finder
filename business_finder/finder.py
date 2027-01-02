@@ -34,7 +34,7 @@ from business_finder.places import (
 )
 from business_finder.registers import REGISTERS
 from business_finder.score import NOT_READ, OPENED, by_group, rate
-from business_finder.storage import check_name, known_check, open_db, remember, save, saved
+from business_finder.storage import check_name, forget_old, known_check, open_db, remember, save, saved
 from business_finder.websites import SOCIAL, visit_all
 from business_finder.words import BUSINESS_PARTS, BUSINESS_WORDS, is_directory
 
@@ -417,6 +417,7 @@ def main():
         sys.stdout.reconfigure(errors="replace")  # a rare letter must not stop the program on Windows
 
     with closing(open_db("finder.db")) as db:
+        forget_old(db)
         try:
             city, places = find_businesses(db, args.city, args.kind, args.tags, args.overture,
                                              fill=not args.tag and not args.no_websites)
