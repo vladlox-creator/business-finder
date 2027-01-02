@@ -11,19 +11,28 @@ from business_finder.check import CONFIRMED, is_shown, simple_street, simplify
 from business_finder.overture import likeness
 from business_finder.places import meters
 from business_finder.registers import FOOD, REGISTERS
-from business_finder.words import GENERAL_WORDS, NOT_A_NAME
+from business_finder.words import FOOD_WORDS, GENERAL_WORDS, NOT_A_NAME
 
 OPEN, PROBABLY, UNSURE = "confirmed open", "probably open", "not sure"
 RANK = (OPEN, PROBABLY, "", UNSURE)
 
 
 def is_same_name(name, other, city):
-    """At one address, much less is enough: Cafe #9 is Cafe No. 9, and Daff is Daffodil."""
+    """At one address, much less is enough: Cafe #9 is Cafe No. 9, and Daff is Daffodil.
+
+    One word that says something about the business, or two that many others have too: Chicken Shack is fine.
+    """
     def words(text):
-        return [word for word in simplify(re.sub("['’`]", "", text)).split()
-                if word not in GENERAL_WORDS | NOT_A_NAME and word not in simplify(city).split()]
-    one, two = words(name), words(other)
-    return any(a == b or (min(len(a), len(b)) >= 4 and (a.startswith(b) or b.startswith(a))) for a in one for b in two)
+        return {word for word in simplify(re.sub("['’`]", "", text)).split()
+                if word not in GENERAL_WORDS | NOT_A_NAME and word not in simplify(city).split()
+                and (len(word) > 1 or word.isdigit())}
+    common = set()
+    for one, two in itertools.product(words(name), words(other)):
+        if one == two or (min(len(one), len(two)) >= 4 and (one.startswith(two) or two.startswith(one))):
+            if not {one, two} & FOOD_WORDS:
+                return True
+            common.add(one)
+    return len(common) > 1
 
 
 def house(address):

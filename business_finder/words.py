@@ -58,6 +58,16 @@ NOT_A_NAME = BUSINESS_WORDS | {
     "bakery", "bikes", "books", "coffee", "crepes", "cuisine", "cycles", "dental", "flowers", "hair", "kitchen", "loaf",
     "locanda", "osteria", "pizza", "pizzeria", "ramen", "roasters", "sushi", "tasca", "tea", "trattoria",
 }
+# Many restaurants have one of these in the name. Burger Shack is not The Burger Concept
+FOOD_WORDS = {
+    "american", "asian", "away", "barbecue", "bbq", "boucherie", "boulangerie", "brasserie", "burger", "burgers",
+    "cantine", "caribbean", "chicken", "chinese", "chips", "cream", "creperie", "curry", "delice", "delices", "dessert",
+    "desserts", "drikke", "express", "fish", "fishbar", "food", "foods", "fried", "good", "gourmand", "greek", "grill",
+    "grillen", "house", "ice", "india", "indian", "italian", "italiano", "japanese", "kebab", "kebabs", "korean", "mad",
+    "mexican", "new", "noodle", "noodles", "oriental", "patisserie", "pie", "pies", "poke", "quartier", "sandwich",
+    "sandwiches", "spice", "spices", "steak", "steakhouse", "street", "streetfood", "tacos", "take", "takeaway",
+    "tapas", "thai", "traiteur", "turkish", "vietnamese", "wok",
+}
 ARTICLES = {"cafe", "das", "der", "die", "el", "het", "il", "la", "las", "le", "les", "lo", "los", "os", "the"}
 TITLES = {"dr", "dres", "dra", "prof"}  # Dr. Schmidt is a person, also when it is the name of a business
 NAMED_AFTER_PEOPLE = {"beauty salon", "dentist", "doctor", "hairdresser", "lawyer", "photographer", "physiotherapist",
