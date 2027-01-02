@@ -33,3 +33,15 @@ jobs:
       - run: mypy finder.py app.py
       - run: python -m pytest
       - run: pip install . && business-finder --help
+
+  # Somebody can have older versions of the packages, because other programs need them
+  test-oldest-packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install uv==0.14.0
+      - run: uv pip install --system --resolution lowest-direct . pytest==9.2.0
+      - run: python -m pytest

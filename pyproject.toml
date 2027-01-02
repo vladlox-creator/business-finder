@@ -10,7 +10,19 @@ requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE", "business_finder/static/icons-LICENSE", "business_finder/static/*/LICENSE"]
 authors = [{ name = "Vladislav Nikitin" }]
-dynamic = ["version", "dependencies"]
+dynamic = ["version"]
+# The oldest versions that work. The tests use these too, and the exact ones in requirements.txt
+dependencies = [
+    "beautifulsoup4>=4.12",
+    "duckdb>=1.4",
+    "Flask>=3.1",
+    "openpyxl>=3.1",
+    "Protego>=0.4",
+    "pywebview>=6.0; sys_platform != 'linux'",
+    "requests>=2.32.4",
+    "urllib3>=2.6.3",
+    "waitress>=3.0.1",
+]
 
 [project.urls]
 Homepage = "https://github.com/vladlox-creator/business-finder"
@@ -29,7 +41,6 @@ business_finder = ["report_template.html", "templates/*", "static/**"]
 
 [tool.setuptools.dynamic]
 version = { attr = "business_finder.__version__" }
-dependencies = { file = ["requirements.txt", "requirements-window.txt"] }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
