@@ -33,6 +33,7 @@ function matches(place) {
   const text = simplify(`${place.name} ${place.address} ${place.nearest_address} ${place.postcode}`);
   return inGroup(place) && words.every(word => text.includes(word))
     && (!$("reason").value || place.website_check === $("reason").value)
+    && (!$("built").value || place.built === $("built").value)
     && !($("new").checked && place.status)
     && (!$("contact").value || $("contact").value.split(" ").some(detail => place[detail]));
 }
@@ -50,6 +51,25 @@ function fillReasons() {
   $("reason").value = counts.has(chosen) ? chosen : "";
 }
 
+// What the websites of this tab are built with, the most common first
+function fillBuilt() {
+  const counts = new Map();
+  for (const place of places.filter(inGroup)) if (place.built) counts.set(place.built, (counts.get(place.built) || 0) + 1);
+  const chosen = $("built").value;
+  $("built").replaceChildren(new Option("Built with anything", ""));
+  for (const [name, count] of [...counts].sort((a, b) => b[1] - a[1])) $("built").add(new Option(`${name} (${number(count)})`, name));
+  $("built").value = counts.has(chosen) ? chosen : "";
+  $("built").hidden = !counts.size;
+}
+
+// Without a grade, a business comes after the others
+const score = place => place.grade ? place.grade[1] : undefined;
+const ORDERS = {
+  worst: (a, b) => (score(a) ?? 101) - (score(b) ?? 101),
+  best: (a, b) => (score(b) ?? -1) - (score(a) ?? -1),
+  name: (a, b) => a.name.localeCompare(b.name),
+};
+
 function addContact(cell, icon, text, short, link) {
   if (!text) return;
   if (!link) return add(cell, "span", text);
@@ -63,14 +83,20 @@ function addContact(cell, icon, text, short, link) {
 function addPlace(place) {
   const row = add($("places").tBodies[0], "tr");
   row.dataset.id = place.id;
-  const who = add(row, "td");
+  const who = add(row, "td", undefined, "who");
   add(who, "a", place.name, "name").href = page(place);
   add(who, "span", [place.address || (place.nearest_address && `near ${place.nearest_address}`), place.postcode]
     .filter(Boolean).join(", "), "muted");
   const [sure, proof] = place.open;
   if (sure && group() === "not sure") add(who, "span", proof, "muted");
   else if (sure) add(who, "span", sure, sure === "confirmed open" ? "open" : "muted").title = proof;
-  const why = add(row, "td", undefined, place.tone);
+  const mark = add(row, "td", undefined, "mark");
+  if (place.grade) {
+    const [letter, score] = place.grade;
+    add(mark, "b", letter, letter).setAttribute("aria-label", `Grade ${letter}`);
+    add(mark, "span", String(score), "muted");
+  } else add(mark, "span", "–", "muted").title = "No website that can be graded";
+  const why = add(row, "td", undefined, `why ${place.tone}`);
   add(why, "b", place.reason);
   add(why, "span", place.detail, "muted");
   for (const [text, address] of place.links) {
@@ -88,7 +114,7 @@ function addPlace(place) {
   Object.assign(status.dataset, { place: place.id, name: place.name, saved: place.status });
   status.setAttribute("aria-label", `Status of ${place.name}`);
   status.value = place.status;
-  add(row, "td").append(status);
+  add(row, "td", undefined, "state").append(status);
 }
 
 function showRows() {
@@ -112,6 +138,7 @@ function countReasons() {
 function show() {
   limit = PAGE;
   found = places.filter(matches);
+  if ($("sort").value) found.sort(ORDERS[$("sort").value]);
   const reasons = group() === "ready" || group() === "no contact" || group() === "not sure" ? countReasons() : "";
   $("found").textContent = !found.length ? "No business matches. Try fewer filters"
     : reasons || `${number(found.length)} business${found.length > 1 ? "es" : ""}`;
@@ -128,7 +155,7 @@ function show() {
 // The filters are in the address, so they are still there when you come back
 function remember() {
   const filters = new URLSearchParams({ tab: group() || "all" });
-  for (const id of ["words", "reason", "contact"]) if ($(id).value) filters.set(id, $(id).value);
+  for (const id of ["words", "reason", "contact", "built", "sort"]) if ($(id).value) filters.set(id, $(id).value);
   if ($("new").checked) filters.set("new", "1");
   history.replaceState(null, "", `?${filters}`);
 }
@@ -138,8 +165,9 @@ function recall() {
   const tab = [...document.getElementsByName("group")].find(one => (one.value || "all") === filters.get("tab"));
   if (tab) tab.checked = true;
   fillReasons();
-  for (const id of ["words", "reason", "contact"]) $(id).value = filters.get(id) || "";
-  for (const id of ["reason", "contact"]) if (!$(id).value) $(id).value = "";  // an unknown choice in the address
+  fillBuilt();
+  for (const id of ["words", "reason", "contact", "built", "sort"]) $(id).value = filters.get(id) || "";
+  for (const id of ["reason", "contact", "built", "sort"]) if (!$(id).value) $(id).value = "";  // an unknown choice in the address
   $("new").checked = filters.has("new");
 }
 addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
@@ -186,7 +214,7 @@ $("more-filters").addEventListener("click", () => {
   const open = $("other-filters").classList.toggle("open");
   $("more-filters").setAttribute("aria-expanded", open);
 });
-$("filters").addEventListener("input", event => { if (event.target.name === "group") fillReasons(); show(); });
+$("filters").addEventListener("input", event => { if (event.target.name === "group") { fillReasons(); fillBuilt(); } show(); });
 $("filters").addEventListener("submit", event => event.preventDefault());
 $("more").addEventListener("click", () => { limit += PAGE; showRows(); });
 document.addEventListener("saved", event => {

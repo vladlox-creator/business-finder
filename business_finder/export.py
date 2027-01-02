@@ -15,6 +15,7 @@ from openpyxl.styles import Font
 from openpyxl.worksheet.worksheet import Worksheet
 
 from business_finder.changes import GROUPS as GROUPS_OF_CHANGES
+from business_finder.grade import built_with, grade
 from business_finder.links import call_links, form_link, write_link
 from business_finder.rows import Place
 from business_finder.score import explain, lead
@@ -32,6 +33,12 @@ FIELDS = [
     "facebook",
     "instagram",
     "website",
+    "grade",
+    "score",
+    "fix_first",
+    "built_with",
+    "booking",
+    "ads",
     "contact",
     "reason",
     "open",
@@ -61,6 +68,10 @@ WIDTHS = {
     "phone": 24,
     "email": 34,
     "website": 40,
+    "fix_first": 44,
+    "built_with": 20,
+    "booking": 18,
+    "ads": 20,
     "opening_hours": 30,
     "note": 34,
     "contact": 18,
@@ -106,6 +117,7 @@ def with_reason(place: Place) -> dict[str, Any]:
     """
     _, reason, detail = explain(place)
     sure, why = trust(place)
+    mark = grade(place) or {"letter": "", "score": "", "fixes": []}
     return {
         "nearest_address": "",
         "contact_form": "",
@@ -114,6 +126,12 @@ def with_reason(place: Place) -> dict[str, Any]:
         **place,
         "latitude": place["latitude"] or "",  # your own list has no positions
         "longitude": place["longitude"] or "",
+        "grade": mark["letter"],
+        "score": mark["score"],
+        "fix_first": ", ".join(title for title, _ in mark["fixes"][:3]),
+        "built_with": built_with(place),
+        "booking": ", ".join(place.get("booking", [])),
+        "ads": ", ".join(place.get("ads", [])),
         "contact": GROUPS[lead(place)],
         "open": sure,
         "why_open": why,

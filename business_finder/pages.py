@@ -1,6 +1,7 @@
 """The pages of the app. Each group of pages is a blueprint, and app.py puts them together."""
 
 import io
+import json
 import sqlite3
 from collections.abc import Mapping
 from datetime import date, timedelta
@@ -46,6 +47,7 @@ from business_finder.changes import GROUPS
 from business_finder.check import CONFIRMED, DIFFERENT, LIST_ONLY, MAP_ONLY, simplify
 from business_finder.export import save_excel
 from business_finder.finder import summarize
+from business_finder.grade import average, built_with, grade
 from business_finder.jobs import find_jobs
 from business_finder.links import call_links, form_link, google_maps_link, search_link, write_link
 from business_finder.ownlist import KIND, MOST_ROWS, read_list
@@ -142,6 +144,16 @@ def find_search(number: int) -> sqlite3.Row:
     return get_search(db(), number) or abort(404)
 
 
+def short_grade(place: Place) -> tuple[str, int] | None:
+    mark = grade(place)
+    return (mark["letter"], mark["score"]) if mark else None
+
+
+def built_with_group(place: Place) -> str:
+    """What the filter knows: Old WordPress is the most interesting one."""
+    return "Old WordPress" if place.get("old_version") else place.get("builder", "")
+
+
 def row_links(place: Place) -> list[tuple[str, str]]:
     """Return the text and the address of the useful links for a business in the list."""
     if place.get("namesake"):
@@ -182,6 +194,8 @@ def results(number: int) -> str:
                 "nearest_address": place.get("nearest_address", ""),
                 "links": row_links(place),
                 "open": trust(place),
+                "grade": short_grade(place),
+                "built": built_with_group(place),
                 "tone": tone,
                 "reason": reason,
                 "detail": detail,
@@ -274,6 +288,14 @@ def progress() -> Response:
     return jsonify(background().now())
 
 
+def places_near(place: Place) -> list[Place]:
+    """Return the newest search that has this business, to compare them."""
+    for search in all_searches(db()):
+        if place["id"] in json.loads(search["place_ids"]):
+            return places_of(db(), search)
+    return []
+
+
 def find_business(place_id: str) -> tuple[Place, Place | None]:
     """Return a business and its row on your list, if it is there."""
     place = get_place(db(), place_id)
@@ -291,9 +313,13 @@ def show_business(place_id: str) -> str:
         for problem in place["website_problems"].split("; ")
         if problem
     ]
+    here = [one for one in places_near(place) if one["id"] != place["id"]]
     return render_template(
         "business.html",
         place=place,
+        grade=grade(place),
+        others=average(here) if len(here) > 4 else {},
+        built_with=built_with(place),
         mine=mine,
         problems=problems,
         reason=explain(place),

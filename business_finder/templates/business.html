@@ -11,6 +11,23 @@
 <p class="muted">{{ place.kind | capitalize }}{% for part in (place.address, place.postcode, place.city) if part %}, {{ part }}{% endfor %}</p>
 <div class="columns">
   <div>
+    {% if grade %}
+    <section class="grade">
+      <div class="total">
+        <p class="letter {{ grade.letter }}"><span class="hidden">Grade </span>{{ grade.letter }}</p>
+        <div><b>{{ grade.score }}</b><span class="muted"> of 100</span>
+          <p class="muted">{% if others %}The others in this list have {{ others.all }} on average{% else %}What the website has, from 0 to 100{% endif %}</p></div>
+      </div>
+      {% if grade.score %}<ul class="parts">
+        {% for part in grade.parts %}<li><div><b>{{ part.name }}</b> <span class="{{ part.letter }}">{{ part.score }}</span></div>
+          <meter min="0" max="100" value="{{ part.score }}" aria-label="{{ part.name }}">{{ part.score }}</meter>
+          <p class="muted">{{ part.about }}{% if others %} Others: {{ others[part.name] }}{% endif %}</p></li>
+        {% endfor %}
+      </ul>{% endif %}
+      {% if grade.fixes %}<h3>What to fix first</h3>
+      <ol class="fixes">{% for title, text in grade.fixes[:3] %}<li><b>{{ title }}</b> <span>{{ text }}</span></li>{% endfor %}</ol>{% endif %}
+    </section>
+    {% endif %}
     <section>
       <h2>{{ "What is wrong with the website" if problems else "Website" }}</h2>
       <ul class="proof">
@@ -54,6 +71,8 @@
         {% set sure, proof = place | trust %}{% if sure %}<dt>Open?</dt><dd><span{% if sure == "confirmed open" %} class="open"{% endif %}>{{ sure | capitalize }}</span> <span class="muted">{{ proof }}</span></dd>{% endif %}
         {% if place.phone %}<dt>Phone</dt><dd>{% for number, call in place.phone | calls %}{% if call %}<a href="{{ call }}">{{ number }}</a>{% else %}{{ number }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %} <span class="muted">{{ place.phone_status }}</span></dd>{% endif %}
         {% if place.email %}<dt>Email</dt><dd>{% if place.email | write %}<a href="{{ place.email | write }}">{{ place.email }}</a>{% else %}{{ place.email }}{% endif %} <span class="muted">{{ place.email_status }}</span></dd>{% endif %}
+        {% if built_with %}<dt>Built with</dt><dd>{{ built_with }}{% if place.old_version %} <span class="warn"><b>an old version</b></span>{% endif %}</dd>{% endif %}
+        {% for name, tools in (("Booking", place.booking), ("Advertising", place.ads)) if tools %}<dt>{{ name }}</dt><dd>{{ tools | join(", ") }}</dd>{% endfor %}
         {% if place | form and not place.email %}<dt>Form</dt><dd><a href="{{ place | form }}" target="_blank" rel="noopener noreferrer">Contact form on the website</a></dd>{% endif %}
         {% for name, address in (("Facebook", place.facebook), ("Instagram", place.instagram)) if address %}<dt>{{ name }}</dt><dd><a href="{{ address }}" target="_blank" rel="noopener noreferrer">{{ address | replace("https://www.", "") }}</a></dd>
         {% endfor %}

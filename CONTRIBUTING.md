@@ -44,6 +44,8 @@ The code is in the folder `business_finder`. `app.py` and `finder.py` next to it
 | `words.py` | Lists of words, for example what a business email starts with. Add your language here |
 | `check.py` | Compares phones and addresses with the website |
 | `score.py` | Finds problems of a website, gives them points and explains them |
+| `grade.py` | Gives a website a grade from A to F, and says what to fix first |
+| `tech.py` | Sees what a website is built with |
 | `links.py` | Makes safe links to call and to write |
 | `web.py` | Downloads pages politely and safely |
 | `app.py` | Puts the app together, and protects it from other websites |
