@@ -63,6 +63,8 @@ class Background:
         for field in "phone", "address":  # these came from the old website, not from the map
             if place[f"{field}_status"] == TAKEN:
                 place[field] = ""
+        if place.pop("hours_from_website", False):
+            place["opening_hours"] = ""
         with closing(open_db(self.folder / "finder.db")) as db:
             forget_check(db, place)
             check_websites(db, [place], progress=lambda *numbers: None)

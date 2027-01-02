@@ -149,7 +149,7 @@ def find_websites(db, places, progress=show_progress, again=False):
     for place in missing:
         if (known := saved(db, questions[id(place)], days=30)) and known[0]["website"]:
             place["website"], place["unsure_website"] = known[0]["website"], False
-            place["found_by_name"] = True
+            place["found_by_name"] = place["website"]
 
 
 def check_websites(db, places, visit_websites=True, progress=show_progress):
@@ -186,14 +186,15 @@ def check_websites(db, places, visit_websites=True, progress=show_progress):
             place[f"{field}_status"] = NOT_CHECKED if place[field] else ""
         place.update(result)
         place.update(rate(result))
-        place["opening_hours"] = place["opening_hours"] or result.get("site_hours", "")
+        if not place["opening_hours"] and result.get("site_hours"):
+            place["opening_hours"], place["hours_from_website"] = result["site_hours"], True
         place["contact_form"] = "" if place["email"] else result.get("contact_form", "")
         if place["address"]:
             place["nearest_address"] = ""
         place["checked_on"] = when[:10] if result["read"] or place["website_check"] in OPENED else ""
         place["note"] = "" if place["email"] else result["note"]
         names = [f"also called {', '.join(place['other_names'])}"] if place["other_names"] else []
-        if place.get("found_by_name"):
+        if place["website"] and place.get("found_by_name") == place["website"]:  # not if you chose another one
             names.append("no map has this website, but it shows the same phone or address")
         place["remarks"] = "; ".join(names + place["remarks"])
     mark_namesakes(places)
@@ -318,6 +319,9 @@ def add_register(db, city, kind, places, others, say=print):
     except (requests.RequestException, ValueError, KeyError, TypeError, ElementTree.ParseError) as problem:
         say(f"Going on without {official.name}: {problem}")
         return places, []
+    if not register:  # an empty answer does not mean that every business is closed
+        say(f"Going on without {official.name}: it is empty")
+        return places, []
     trust.look_up(places + others, register, city["name"])
 
     def proved(place):
@@ -362,9 +366,10 @@ def find_businesses(db, city_name, kind, tags, with_overture=False, say=print, f
     except ValueError as problem:
         raise SearchError(f"The search did not work: {problem}") from problem
     others: list[dict] = []
-    if (places and fill) or with_overture:
+    proved: list[dict] = []
+    if fill or with_overture:
         places, others = add_overture(db, city, kind, places, former, say)
-    places, proved = add_register(db, city, kind, places, others, say)
+        places, proved = add_register(db, city, kind, places, others, say)
     if with_overture:
         places += others
         say(f"Only in Overture: {len(others)}")

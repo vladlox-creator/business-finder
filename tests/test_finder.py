@@ -14,7 +14,7 @@ from business_finder.finder import check_websites, drop_repeats, report, summari
 from business_finder.places import parse_place
 from business_finder.registers import REGISTERS, entry
 from business_finder.score import by_group, lead
-from business_finder.storage import known_check, open_db, save
+from business_finder.storage import check_name, known_check, open_db, save
 
 
 def test_a_point_and_a_building_become_one_business(place):
@@ -410,3 +410,36 @@ def test_the_search_goes_on_without_the_nearest_address(tmp_path, place, monkeyp
     with closing(open_db(tmp_path / "finder.db")) as db:
         finder.add_nearest(db, [here], "de")
     assert here["nearest_address"] == ""
+
+
+def test_an_empty_official_list_proves_nothing(place, monkeypatch):
+    """Then it is broken. It does not mean that every cafe in the city is closed."""
+    use_register(monkeypatch, "gb", lambda *args: [])
+    here, said = place(), []
+    assert finder.add_register(open_db(":memory:"), LEEDS, "cafe", [here], [], said.append) == ([here], [])
+    assert "register" not in here and said[-1].endswith("it is empty")
+
+
+def test_a_city_that_the_map_does_not_know_at_all(place, monkeypatch):
+    """The official list can have businesses where the map has none."""
+    monkeypatch.setattr(finder, "find_cities", lambda name: [{**BERLIN, "country": "gb"}])
+    monkeypatch.setattr(finder, "find_places", lambda area, tags: [])
+    new = place(id="overture/1", name="New Cafe", chain=False)
+    monkeypatch.setattr(finder.overture, "find_more", lambda *args: [new])
+    use_register(monkeypatch, "gb", lambda *args: [entry("1", ["New Cafe"], "Main Street 1", 52.5, 13.4)])
+    _, places = finder.find_businesses(open_db(":memory:"), "Berlin", "cafe", ["amenity=cafe"], say=lambda text: None)
+    assert [row["name"] for row in places] == ["New Cafe"]
+
+
+def test_what_came_from_the_old_website(place):
+    """If you choose another website, its opening hours and the remark about the first one are gone."""
+    db, here = open_db(":memory:"), place(website="https://old.example", opening_hours="", other_names=[])
+    here["found_by_name"] = "https://old.example"
+    save(db, check_name(here), {"note": "", "remarks": [], "read": True, "problems": [], "email": "", "phone": "",
+                                "address": "", "postcode": "", "phone_status": "", "address_status": "",
+                                "email_status": "", "site_hours": "Mo 09:00-12:00"})
+    check_websites(db, [here], visit_websites=False)
+    assert here["opening_hours"] and here["hours_from_website"] and "no map has" in here["remarks"]
+    here["website"] = "https://new.example"
+    check_websites(db, [here], visit_websites=False)
+    assert "no map has" not in here["remarks"]
