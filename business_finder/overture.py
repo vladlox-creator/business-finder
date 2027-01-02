@@ -9,7 +9,9 @@ The data is one very big table in the cloud. DuckDB reads only the rows of one c
 import functools
 import itertools
 import re
+from collections.abc import Callable, Iterable, Iterator
 from difflib import SequenceMatcher
+from typing import Any
 from urllib.parse import urlsplit
 
 import duckdb
@@ -17,6 +19,7 @@ import duckdb
 from business_finder.check import simple_street, simplify
 from business_finder.emails import is_made_of, main_domain
 from business_finder.places import clean_website, fill_empty_cells, is_inside, meters
+from business_finder.rows import Place
 from business_finder.web import api
 from business_finder.words import GENERAL_WORDS, is_directory
 
@@ -83,7 +86,7 @@ GROUPS = {
 }
 
 
-def newest_release():
+def newest_release() -> str:
     """Return the name of the newest release, for example 2026-12-16.0.
 
     Old ones are deleted after some weeks.
@@ -98,7 +101,7 @@ def newest_release():
     return max(releases)
 
 
-def find_more(kind, rings, city):
+def find_more(kind: str, rings: list[list[Any]], city: str) -> list[Place]:
     """Return the businesses inside the border as rows, like parse_place() does for OpenStreetMap.
 
     Rows that are not "sure" are only good enough to fill the gaps of a business that the map knows
@@ -134,7 +137,7 @@ def find_more(kind, rings, city):
     ]
 
 
-def make_row(place, city):
+def make_row(place: tuple, city: str) -> Place:
     (
         number,
         name,
@@ -174,7 +177,7 @@ def make_row(place, city):
     }
 
 
-def keys(place):
+def keys(place: dict[str, str] | Place) -> Iterator[str]:
     """What two rows of one business have in common: a phone number or their own website."""
     for phone in place["phone"].split(","):
         digits = re.sub(r"\D", "", phone)
@@ -186,7 +189,7 @@ def keys(place):
 
 
 @functools.lru_cache(maxsize=50_000)
-def core(name, city):
+def core(name: str, city: str) -> frozenset[str]:
     """The words that make a name special.
 
     Hotel Stein, Stein and Stein Hotel Salzburg are all {stein}.
@@ -194,7 +197,7 @@ def core(name, city):
     return frozenset(simplify(name).split()) - GENERAL_WORDS - set(simplify(city).split())
 
 
-def is_own_name(website, place):
+def is_own_name(website: str, place: Place) -> bool:
     """hotel-stein-graz.at and stein.wixsite.com belong to Hotel Stein in Graz.
 
     Stein-band.at may not.
@@ -204,7 +207,7 @@ def is_own_name(website, place):
     return any(is_made_of(part, place) for part in host.removesuffix(f".{ending}").split("."))
 
 
-def has_other_contacts(place, other):
+def has_other_contacts(place: Place, other: Place) -> bool:
     """Both have a phone or both have a website, but not the same one.
 
     A hotel and the restaurant next door.
@@ -222,7 +225,7 @@ def has_other_contacts(place, other):
     )
 
 
-def is_hotel_and_restaurant(name, other):
+def is_hotel_and_restaurant(name: str, other: str) -> bool:
     """Restaurant Stein in the house of Hotel Stein often has its own website."""
     one, two = simplify(name), simplify(other)
     return ("hotel" in one) != ("hotel" in two) and bool(
@@ -230,17 +233,17 @@ def is_hotel_and_restaurant(name, other):
     )
 
 
-def same_address(place, other):
+def same_address(place: Place, other: Place) -> bool:
     street = simple_street(place["address"])
     return any(map(str.isdigit, street)) and street == simple_street(other["address"])
 
 
 @functools.lru_cache(maxsize=50_000)
-def in_one_word(name):
+def in_one_word(name: str) -> str:
     return simplify(name).replace(" ", "")
 
 
-def is_nearly_same(one, two):
+def is_nearly_same(one: str, two: str) -> bool:
     """The quick questions come first: they take less time, and rule out most names."""
     compare = SequenceMatcher(None, one, two)
     return all(
@@ -248,7 +251,7 @@ def is_nearly_same(one, two):
     )
 
 
-def likeness(name, other, city):
+def likeness(name: str, other: str, city: str) -> int:
     """Say how similar two names are.
 
     3 is the same name, 2 nearly the same, 1 means that one is a part of the other, and 0 is
@@ -270,7 +273,7 @@ def likeness(name, other, city):
     return int(bool(shared) and shared in (words, words_other) and max(map(len, shared)) >= 4)
 
 
-def match(place, other, city):
+def match(place: Place, other: Place, city: str) -> int:
     """Say how sure it is that two rows are the same business.
 
     From 6, the best, to 0, which means no.
@@ -300,12 +303,12 @@ def match(place, other, city):
     return 1 if close or (away < 25 and not addresses) else 0  # Stein Lounge is not always Stein
 
 
-def finder_for(places):
+def finder_for(places: Iterable[Place]) -> Callable[[Place], Iterable[Place]]:
     """Return a function that lists the places near a row, or with the same phone or website.
 
     So not every row is compared with every place. A point on the map can also be wrong.
     """
-    squares: dict[tuple, list[dict]] = {}
+    squares: dict[object, list[Place]] = {}
     for place in places:
         for square in (round(place["latitude"], 2), round(place["longitude"], 2)), *keys(place):
             squares.setdefault(square, []).append(place)
@@ -323,14 +326,14 @@ def finder_for(places):
     return candidates
 
 
-def has_link_only(place):
+def has_link_only(place: Place) -> bool:
     host = urlsplit(place["website"]).hostname
     return bool(host and is_directory(host))
 
 
-def merge(places, more, city=""):
+def merge(places: list[Place], more: list[Place], city: str = "") -> list[Place]:
     """Fill the gaps of the places from the other source, and add its other sure businesses."""
-    result = [{**place, "on_both_maps": False} for place in places]
+    result: list[Place] = [{**place, "on_both_maps": False} for place in places]
     candidates = finder_for(result)
     partners: dict[int, list[tuple]] = {}
     new = []
@@ -369,10 +372,10 @@ def merge(places, more, city=""):
     return result + without_repeats([row for row in new if row.get("sure", True)])
 
 
-def without_repeats(rows):
+def without_repeats(rows: list[Place]) -> list[Place]:
     """The same phone or website, and the same address or less than 300 meters apart: one business."""
-    kept: list[dict] = []
-    known: dict[str, list[dict]] = {}
+    kept: list[Place] = []
+    known: dict[str, list[Place]] = {}
     for row in rows:
         same = next(
             (
@@ -387,7 +390,7 @@ def without_repeats(rows):
         if same:
             fill_empty_cells(same, row)
         else:
-            same = dict(row)
+            same = row.copy()
             kept.append(same)
         for key in keys(row):
             known.setdefault(key, []).append(same)

@@ -7,10 +7,13 @@ import argparse
 import io
 import json
 import re
+import sqlite3
 import sys
 from collections import Counter
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import closing
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
@@ -34,6 +37,7 @@ from business_finder.places import (
     title_of,
 )
 from business_finder.registers import REGISTERS
+from business_finder.rows import City, Place, Result
 from business_finder.score import NOT_READ, OPENED, by_group, rate
 from business_finder.storage import (
     check_name,
@@ -59,20 +63,20 @@ DETAILS = {
 class SearchError(Exception):
     """The search cannot go on. The text is for the person who searches."""
 
-    def __init__(self, text, cities=()):
+    def __init__(self, text: str, cities: Sequence[str] = ()) -> None:
         super().__init__(text)
         self.cities = cities  # what to choose from, if the name of the city was not clear
 
 
-def drop_repeats(places):
+def drop_repeats(places: list[Place]) -> list[Place]:
     """Keep one row for a business that is twice on the map, with the details of both.
 
     The same business means the same name, and the same address or less than 60 meters apart. The
     doctors of one practice have different names, so they need the same address and the same phone
     or website.
     """
-    kept: list[dict] = []
-    known: dict[str, list[dict]] = {}  # name, phone or website -> the rows that have it
+    kept: list[Place] = []
+    known: dict[str, list[Place]] = {}  # name, phone or website -> the rows that have it
     for place in places:
         name, contacts = simplify(place["name"]), list(overture.keys(place))
         address = simple_street(place["address"]) if re.search(r"\d", place["address"]) else ""
@@ -107,7 +111,7 @@ def drop_repeats(places):
     return kept
 
 
-def is_general(name):
+def is_general(name: str) -> bool:
     """Zahnarztpraxis or Hotel Restaurant: a kind of business, not the name of one."""
     return all(
         word in BUSINESS_WORDS or any(part in word for part in BUSINESS_PARTS)
@@ -115,12 +119,12 @@ def is_general(name):
     )
 
 
-def own_domain(place):
+def own_domain(place: Place) -> str:
     host = urlsplit(place["website"]).hostname
     return "" if not host or is_directory(host) else main_domain(host)
 
 
-def mark_chains(places):
+def mark_chains(places: list[Place]) -> None:
     """A name with three or more places is a chain, but not a general one.
 
     Costa Coffee belongs to Costa too: the other words are general, or it has the same website.
@@ -141,7 +145,7 @@ def mark_chains(places):
                 place["chain"] = True
 
 
-def mark_namesakes(places):
+def mark_namesakes(places: list[Place]) -> None:
     """Another place with the same name can have the website that is missing here."""
     websites = {
         simplify(place["name"]): place["website"]
@@ -155,7 +159,7 @@ def mark_namesakes(places):
         place["namesake"] = websites.get(name, "") if missing else ""
 
 
-def show_progress(number, total):
+def show_progress(number: int, total: int) -> None:
     if number == 0:
         print(
             f"  {total} to go, this takes about {total // 60 + 1} min. "
@@ -165,18 +169,18 @@ def show_progress(number, total):
         print(f"  {number} of {total}")
 
 
-def is_proved(check):
+def is_proved(check: tuple[Result, str] | None) -> bool:
     """A website that we only guessed from the email must show the same email, phone or address."""
-    return bool(check) and CONFIRMED in [
+    return check is not None and CONFIRMED in [
         check[0].get(f"{field}_status") for field in ("email", "phone", "address")
     ]
 
 
-def no_news():
+def no_news() -> None:
     """Nothing to do while the websites are slow. The app stops here if somebody pressed Stop."""
 
 
-def ready_ones(results, waiting):
+def ready_ones(results: Iterable[Any], waiting: Callable[[], object]) -> Iterator[Any]:
     """Yield the results, and call waiting() every second in which there is none."""
     for result in results:
         if result:
@@ -185,7 +189,13 @@ def ready_ones(results, waiting):
             waiting()
 
 
-def find_websites(db, places, progress=show_progress, again=False, waiting=no_news):
+def find_websites(
+    db: sqlite3.Connection,
+    places: list[Place],
+    progress: Callable[[int, int], object] = show_progress,
+    again: bool = False,
+    waiting: Callable[[], object] = no_news,
+) -> None:
     """Look for the websites that no map knows.
 
     What was found, and that nothing was found, is remembered.
@@ -218,7 +228,13 @@ def find_websites(db, places, progress=show_progress, again=False, waiting=no_ne
             place["found_by_name"] = place["website"]
 
 
-def check_websites(db, places, visit_websites=True, progress=show_progress, waiting=no_news):
+def check_websites(
+    db: sqlite3.Connection,
+    places: list[Place],
+    visit_websites: bool = True,
+    progress: Callable[[int, int], object] = show_progress,
+    waiting: Callable[[], object] = no_news,
+) -> None:
     """Compare every business with its website: find the email, and check the phone and the address."""
     old = {}  # the links of the places where we try the domain of the email
     for place in places:
@@ -226,7 +242,7 @@ def check_websites(db, places, visit_websites=True, progress=show_progress, wait
         if guess and (not place["website"] or is_directory(urlsplit(place["website"]).hostname)):
             old[id(place)], place["website"] = place["website"], guess
     known = {id(place): known_check(db, place) for place in places if place["website"]}
-    new: dict[str, list[dict]] = {}
+    new: dict[str, list[Place]] = {}
     for place in places:
         if place["website"] and not known[id(place)]:
             new.setdefault(place["website"], []).append(place)
@@ -254,12 +270,13 @@ def check_websites(db, places, visit_websites=True, progress=show_progress, wait
         ):
             place["website"], known[id(place)] = "", None
         nothing = "website not visited" if place["website"] else "no website known"
-        result, when = known.get(id(place)) or ({"note": nothing, "remarks": [], "read": False}, "")
+        not_read: Result = {"note": nothing, "remarks": [], "read": False}
+        result, when = known.get(id(place)) or (not_read, "")
         place["email"] = map_email(place["map_email"])
         for field in "email", "phone", "address":
-            place[f"{field}_status"] = NOT_CHECKED if place[field] else ""
-        place.update(result)
-        place.update(rate(result))
+            place[f"{field}_status"] = NOT_CHECKED if place[field] else ""  # type: ignore[literal-required]
+        place.update(result)  # type: ignore[typeddict-item]
+        place.update(rate(result))  # type: ignore[typeddict-item]
         if not place["opening_hours"] and result.get("site_hours"):
             place["opening_hours"], place["hours_from_website"] = result["site_hours"], True
         place["contact_form"] = "" if place["email"] else result.get("contact_form", "")
@@ -274,23 +291,24 @@ def check_websites(db, places, visit_websites=True, progress=show_progress, wait
             place["website"] and place.get("found_by_name") == place["website"]
         ):  # not if you chose another one
             names.append("no map has this website, but it shows the same phone or address")
-        place["remarks"] = "; ".join(names + place["remarks"])
+        place["remarks"] = "; ".join(names + result["remarks"])
     mark_namesakes(places)
 
 
-def summarize(title, places):
+def summarize(title: str, places: list[Place]) -> dict[str, Any]:
     """Count what the report shows."""
+    rows: list[dict[str, Any]] = [dict(place) for place in places]
     return {
         "title": title,
         "businesses": len(places),
         "filled": [
-            (name, sum(bool(place[field]) for place in places)) for name, field in DETAILS.items()
+            (name, sum(bool(row[field]) for row in rows)) for name, field in DETAILS.items()
         ],
         "checks": [
             (
                 name,
                 Counter(
-                    place[f"{name.lower()}_status"] for place in places if place[name.lower()]
+                    row[f"{name.lower()}_status"] for row in rows if row[name.lower()]
                 ).most_common(),
             )
             for name in ("Address", "Phone", "Email")
@@ -300,7 +318,7 @@ def summarize(title, places):
     }
 
 
-def report(summary):
+def report(summary: dict[str, Any]) -> str:
     """Return the summary as text."""
     lines = [
         f"  {name}: {count} ({count / summary['businesses']:.0%})"
@@ -320,7 +338,7 @@ def report(summary):
     return "\n".join(lines)
 
 
-def read_arguments():
+def read_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Find all businesses of one kind in a city", epilog="Kinds: " + ", ".join(KINDS)
     )
@@ -357,7 +375,7 @@ def read_arguments():
     return args
 
 
-def choose_city(db, name, say=print):
+def choose_city(db: sqlite3.Connection, name: str, say: Callable[[str], object] = print) -> City:
     """Return the city. Raise SearchError if there is none or if it is not clear which one is meant."""
     cities = remember(db, f"city {name.casefold()}", lambda: find_cities(name), days=30)
     if not cities:
@@ -377,7 +395,9 @@ def choose_city(db, name, say=print):
     return city
 
 
-def search_map(db, city, tags, say=print):
+def search_map(
+    db: sqlite3.Connection, city: City, tags: list[str], say: Callable[[str], object] = print
+) -> tuple[list[Place], list[Place]]:
     """Return the businesses in OpenStreetMap without repeats, and the former ones."""
     found = remember(
         db,
@@ -385,7 +405,9 @@ def search_map(db, city, tags, say=print):
         lambda: find_places(city["inside"], tags),
         days=7,
     )
-    places, former, unnamed = [], [], 0
+    places: list[Place] = []
+    former: list[Place] = []
+    unnamed = 0
     for element in found:
         try:
             (former if is_former(element, tags) else places).append(
@@ -401,7 +423,14 @@ def search_map(db, city, tags, say=print):
     return unique, former
 
 
-def add_overture(db, city, kind, places, former=(), say=print):
+def add_overture(
+    db: sqlite3.Connection,
+    city: City,
+    kind: str,
+    places: list[Place],
+    former: Iterable[Place] = (),
+    say: Callable[[str], object] = print,
+) -> tuple[list[Place], list[Place]]:
     """Fill the empty cells of the places from Overture Maps.
 
     Return them, and the businesses that only Overture has. If Overture has a problem, go on without
@@ -436,7 +465,14 @@ def add_overture(db, city, kind, places, former=(), say=print):
     ]
 
 
-def add_register(db, city, kind, places, others, say=print):
+def add_register(
+    db: sqlite3.Connection,
+    city: City,
+    kind: str,
+    places: list[Place],
+    others: list[Place],
+    say: Callable[[str], object] = print,
+) -> tuple[list[Place], list[Place]]:
     """Look for every business in the official list of its country.
 
     Return the places, and the others that are in it.
@@ -470,8 +506,8 @@ def add_register(db, city, kind, places, others, say=print):
         return "id" in place["register"] and not place["register"]["closed"]
 
     known = {place["register"].get("id") for place in places}
-    new = {place["register"]["id"]: place for place in others if proved(place)}
-    new = [place for number, place in new.items() if number not in known]
+    by_number = {place["register"]["id"]: place for place in others if proved(place)}
+    new = [place for number, place in by_number.items() if number not in known]
     say(
         f"In {official.name}: {sum(map(proved, places))} of {len(places)}, "
         f"and {len(new)} more that the map does not have"
@@ -479,7 +515,9 @@ def add_register(db, city, kind, places, others, say=print):
     return places, new
 
 
-def add_nearest(db, places, country, say=print):
+def add_nearest(
+    db: sqlite3.Connection, places: list[Place], country: str, say: Callable[[str], object] = print
+) -> None:
     """For a business without an address, remember the nearest one on the map.
 
     It is only a hint where to look.
@@ -507,7 +545,15 @@ def add_nearest(db, places, country, say=print):
         place["nearest_address"] = known[0] if known else ""
 
 
-def find_businesses(db, city_name, kind, tags, with_overture=False, say=print, fill=True):
+def find_businesses(
+    db: sqlite3.Connection,
+    city_name: str,
+    kind: str,
+    tags: list[str],
+    with_overture: bool = False,
+    say: Callable[[str], object] = print,
+    fill: bool = True,
+) -> tuple[City, list[Place]]:
     """Return the city and its businesses of one kind, sorted by name.
 
     The websites are not checked yet. Overture fills the gaps, if it knows this kind of business.
@@ -523,8 +569,8 @@ def find_businesses(db, city_name, kind, tags, with_overture=False, say=print, f
         ) from problem
     except ValueError as problem:
         raise SearchError(f"The search did not work: {problem}") from problem
-    others: list[dict] = []
-    proved: list[dict] = []
+    others: list[Place] = []
+    proved: list[Place] = []
     if fill or with_overture:
         places, others = add_overture(db, city, kind, places, former, say)
         places, proved = add_register(db, city, kind, places, others, say)
@@ -542,7 +588,7 @@ def find_businesses(db, city_name, kind, tags, with_overture=False, say=print, f
     return city, sorted(places, key=lambda place: simplify(place["name"]))
 
 
-def save_files(places, summary, name):
+def save_files(places: list[Place], summary: dict[str, Any], name: str) -> None:
     folder = Path("results")
     folder.mkdir(exist_ok=True)
     path = folder / name.replace(" ", "-")
@@ -555,7 +601,7 @@ def save_files(places, summary, name):
     print(f"Saved {len(places)} businesses to {path}.xlsx, .csv and .html")
 
 
-def main():
+def main() -> None:
     args = read_arguments()
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(

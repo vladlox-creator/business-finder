@@ -1,7 +1,12 @@
 """Look at the first page of a website and find what is wrong with it."""
 
 import re
+from collections.abc import Iterable
+from typing import Any
 
+from bs4 import BeautifulSoup, Tag
+
+from business_finder.rows import Place, Result
 from business_finder.trust import OPEN, RANK, UNSURE, no_ads, trust
 from business_finder.words import BOOKING_LINKS, HOST_PAGES, ROBOT_CHECKS, UNFINISHED_PAGES
 
@@ -54,19 +59,25 @@ COPYRIGHT = re.compile(
 )
 
 
-def no_phone_version(soup):
+def attribute(tag: Tag | None, name: str) -> str:
+    """Return an attribute as text. A class can be a list of several."""
+    value = tag.get(name) if tag else ""
+    return " ".join(value) if isinstance(value, list) else value or ""
+
+
+def no_phone_version(soup: BeautifulSoup) -> bool:
     """Without this setting, a phone shows the page tiny, as on a computer."""
-    tag = soup.find("meta", attrs={"name": lambda name: name and name.lower() == "viewport"})
-    content = (tag.get("content") or "").lower() if tag else ""
+    tag = soup.find("meta", attrs={"name": re.compile("^viewport$", re.I)})
+    content = attribute(tag, "content").lower()
     return "width" not in content and "initial-scale" not in content
 
 
-def not_secure(address):
+def not_secure(address: str) -> bool:
     """The address after all redirects: many old links start with http:// and end up on https://."""
     return address.lower().startswith("http://")
 
 
-def no_title(soup):
+def no_title(soup: BeautifulSoup) -> bool:
     """The title is the blue line in a Google result. "Home" says nothing about the business."""
     tag = next(
         (tag for tag in soup.find_all("title") if not tag.find_parent("svg")), None
@@ -75,37 +86,36 @@ def no_title(soup):
     return len(title) < 3 or title in EMPTY_TITLES
 
 
-def title_of(soup):
+def title_of(soup: BeautifulSoup) -> str:
     return " ".join(soup.title.get_text().split()).lower() if soup.title else ""
 
 
-def is_robot_check(soup):
+def is_robot_check(soup: BeautifulSoup) -> bool:
     return title_of(soup).startswith(ROBOT_CHECKS)
 
 
-def is_placeholder(soup, text):
+def is_placeholder(soup: BeautifulSoup, text: str) -> bool:
     """Say if there is only a page of the host or of a domain seller, or "coming soon"."""
     title = title_of(soup)
     if any(words in title for words in HOST_PAGES):
         return True
-    about = soup.find(
-        "meta", attrs={"name": "description"}
-    )  # some pages write their text with a script
-    text = " ".join(text.split() + ((about.get("content") or "").split() if about else [])).lower()
+    # Some pages write their text with a script
+    about = attribute(soup.find("meta", attrs={"name": "description"}), "content")
+    text = " ".join(f"{text} {about}".split()).lower()
     return len(text.split()) < 40 and any(words in text for words in UNFINISHED_PAGES)
 
 
-def no_description(soup):
+def no_description(soup: BeautifulSoup) -> bool:
     """Google often shows this text under the title."""
     names = {"description", "og:description"}
     return not any(
-        names & {(tag.get("name") or "").lower(), (tag.get("property") or "").lower()}
-        and (tag.get("content") or "").strip()
+        names & {attribute(tag, "name").lower(), attribute(tag, "property").lower()}
+        and attribute(tag, "content").strip()
         for tag in soup.find_all("meta")
     )
 
 
-def copyright_year(text, this_year):
+def copyright_year(text: str, this_year: int) -> int | None:
     """Return the newest year after a ©, or None if there is none or if it is not clear.
 
     "© 2010 - " with nothing behind it can mean that a script writes the current year there.
@@ -118,20 +128,22 @@ def copyright_year(text, this_year):
     return max((year for year in years if year <= this_year), default=None)
 
 
-def has_form(soup):
+def has_form(soup: BeautifulSoup) -> bool:
     """A form to write a message, or a link or a window to book something.
 
     A search box is not enough.
     """
     if soup.find("textarea") or soup.find("input", type="email"):
         return True
-    links = [link.get("href") or link.get("src") or "" for link in soup.find_all(["a", "iframe"])]
+    links = [
+        attribute(link, "href") or attribute(link, "src") for link in soup.find_all(["a", "iframe"])
+    ]
     return any(
         word in link.lower() for link in links if "facebook." not in link for word in BOOKING_LINKS
     )
 
 
-def has_message_form(soup):
+def has_message_form(soup: BeautifulSoup) -> bool:
     """A form to write a message to the business.
 
     A comment, a review or a newsletter is something else.
@@ -141,19 +153,16 @@ def has_message_form(soup):
         if not form:
             continue
         names = [
-            word
+            attribute(tag, name)
             for tag in (form, text)
-            for word in (
-                *tag.get("class", []),
-                *(tag.get(name, "") for name in ("id", "name", "action")),
-            )
+            for name in ("class", "id", "name", "action")
         ]
         if not NO_MESSAGE.search(" ".join(names).lower()):
             return True
     return False
 
 
-def may_have_form(soup):
+def may_have_form(soup: BeautifulSoup) -> bool:
     """Many website builders add the form with a script.
 
     Then the page has no fields yet, only a place for them.
@@ -164,16 +173,13 @@ def may_have_form(soup):
         if tag.name in ("html", "body") or tag.name == "form" or tag.find_parent("form"):
             # a real form was already read, and the class of the whole page only names its style
             continue
-        names = [
-            *tag.get("class", []),
-            *(tag.get(name, "") for name in ("id", "src", "data-definition-name")),
-        ]
+        names = [attribute(tag, name) for name in ("class", "id", "src", "data-definition-name")]
         if FORM_WORD.search(" ".join(names).lower()):
             return True
     return False
 
 
-def find_problems(soup, text, address, this_year):
+def find_problems(soup: BeautifulSoup, text: str, address: str, this_year: int) -> list[str]:
     """Return what is wrong with a page, the most important first.
 
     If you can call or write needs more pages.
@@ -189,11 +195,11 @@ def find_problems(soup, text, address, this_year):
     return [problem for problem in PROBLEMS if found.get(problem)]
 
 
-def points(problems):
+def points(problems: Iterable[str]) -> int:
     return sum(PROBLEMS[problem] for problem in problems)
 
 
-def shows_phone(text):
+def shows_phone(text: str) -> bool:
     """A number like (030) 123 45 67.
 
     Dates can look the same, but it is better to miss a problem than to invent one.
@@ -240,7 +246,7 @@ OPENED = (
 NEEDS_WORK = 20  # points: one big problem is enough
 
 
-def explain(place):
+def explain(place: Place) -> tuple[str, str, str]:
     """Return why to contact a business.
 
     The colour, the reason in a few words, and what else there is to say.
@@ -286,7 +292,7 @@ def explain(place):
 LEADS = ("ready", "no contact", "not sure", "skipped")
 
 
-def lead(place):
+def lead(place: Place) -> str:
     """Return the group of a business: can you contact it, and is there a reason to?"""
     if (
         place["website_check"] not in REASONS
@@ -304,7 +310,7 @@ def lead(place):
     )
 
 
-def order(place):
+def order(place: Place) -> tuple:
     """Sort with this: the most useful businesses first, and chains last."""
     last = bool(place.get("chain")), bool(place.get("namesake"))
     sure = RANK.index(trust(place)[0])
@@ -312,17 +318,17 @@ def order(place):
         *last,
         CHECKS.index(place["website_check"]),
         sure,
-        -(place["website_points"] or 0),
+        -int(place["website_points"] or 0),
         place["name"].casefold(),
     )
 
 
-def by_group(place):
+def by_group(place: Place) -> tuple:
     """Sort with this: first the businesses that are ready to contact, then the others."""
     return LEADS.index(lead(place)), order(place)
 
 
-def rate(result):
+def rate(result: Result) -> dict[str, Any]:
     """Return one word for the website of a business, with its points and problems."""
     problems, stranger = result.get("problems"), "the website may belong to another business"
     if problems is None or stranger in result["remarks"]:

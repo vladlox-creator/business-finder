@@ -6,12 +6,15 @@ and notes.
 
 import json
 import sqlite3
+from collections.abc import Callable
 from datetime import date
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from business_finder.check import simplify
 from business_finder.overture import keys
 from business_finder.places import meters, title_of
+from business_finder.rows import City, Place
 from business_finder.storage import days_ago
 
 STATUSES = ("new", "contacted", "interested", "won", "not interested", "do not contact")
@@ -19,7 +22,7 @@ STATUSES = ("new", "contacted", "interested", "won", "not interested", "do not c
 PROJECT_STATUSES = ("found", "applied", "talking", "won", "lost")
 
 
-def open_app_db(path):
+def open_app_db(path: str | Path) -> sqlite3.Connection:
     db = sqlite3.connect(path, timeout=10)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA journal_mode = WAL")  # the page can read while a search is writing
@@ -58,7 +61,9 @@ def open_app_db(path):
     return db
 
 
-def save_search(db, city, kind, places, finished):
+def save_search(
+    db: sqlite3.Connection, city: City, kind: str, places: list[Place], finished: bool
+) -> int:
     """Save a search and its businesses.
 
     The same search again replaces the old one. Return its number.
@@ -84,7 +89,7 @@ def save_search(db, city, kind, places, finished):
     return number
 
 
-def all_searches(db):
+def all_searches(db: sqlite3.Connection) -> list[sqlite3.Row]:
     """The newest first."""
     return db.execute(
         "SELECT id, title, city, finished, saved_at, place_ids, "
@@ -93,11 +98,11 @@ def all_searches(db):
     ).fetchall()
 
 
-def get_search(db, number):
+def get_search(db: sqlite3.Connection, number: int) -> sqlite3.Row | None:
     return db.execute("SELECT * FROM searches WHERE id = ?", (number,)).fetchone()
 
 
-def delete_search(db, number):
+def delete_search(db: sqlite3.Connection, number: int) -> None:
     """Forget a search and its businesses. Your list keeps its own copy."""
     with db:
         db.execute("DELETE FROM searches WHERE id = ?", (number,))
@@ -106,7 +111,7 @@ def delete_search(db, number):
         )
 
 
-def save_chain(db, place, chain):
+def save_chain(db: sqlite3.Connection, place: Place, chain: bool) -> None:
     """You know better than the app if a name belongs to a chain.
 
     This counts for every place with this name.
@@ -117,7 +122,7 @@ def save_chain(db, place, chain):
         )
 
 
-def with_own_chains(db, places):
+def with_own_chains(db: sqlite3.Connection, places: list[Place]) -> list[Place]:
     own = dict(map(tuple, db.execute("SELECT name, chain FROM own_chains")))
     return [
         {**place, "chain": bool(own.get(simplify(place["name"]), place.get("chain")))}
@@ -125,7 +130,7 @@ def with_own_chains(db, places):
     ]
 
 
-def places_of(db, search):
+def places_of(db: sqlite3.Connection, search: sqlite3.Row) -> list[Place]:
     """Return the businesses of a search in the saved order."""
     rows = db.execute(
         "SELECT data FROM json_each(?) JOIN places ON places.id = json_each.value ORDER BY json_each.key",
@@ -134,12 +139,12 @@ def places_of(db, search):
     return with_own_chains(db, [json.loads(row["data"]) for row in rows])
 
 
-def get_place(db, place_id):
+def get_place(db: sqlite3.Connection, place_id: str) -> Place | None:
     row = db.execute("SELECT data FROM places WHERE id = ?", (place_id,)).fetchone()
     return row and with_own_chains(db, [json.loads(row["data"])])[0]
 
 
-def save_website(db, place):
+def save_website(db: sqlite3.Connection, place: Place) -> None:
     """Remember the website that you found yourself, also for the next search, or forget it."""
     with db:
         db.execute("DELETE FROM own_websites WHERE id = ?", (place["id"],))
@@ -148,11 +153,13 @@ def save_website(db, place):
         db.execute("UPDATE places SET data = ? WHERE id = ?", (json.dumps(place), place["id"]))
 
 
-def own_websites(db):
+def own_websites(db: sqlite3.Connection) -> dict[str, str]:
     return dict(map(tuple, db.execute("SELECT id, website FROM own_websites")))
 
 
-def save_to_list(db, place, status, note="", next_contact=""):
+def save_to_list(
+    db: sqlite3.Connection, place: Place, status: str, note: str = "", next_contact: str = ""
+) -> None:
     """Put a business on your list, or change it there. Without a status it leaves the list."""
     if status and status not in STATUSES:
         raise ValueError(f"unknown status {status}")
@@ -166,7 +173,7 @@ def save_to_list(db, place, status, note="", next_contact=""):
             db.execute("DELETE FROM my_list WHERE id = ?", (place["id"],))
 
 
-def my_list(db):
+def my_list(db: sqlite3.Connection) -> list[Place]:
     """Return the businesses on your list. The ones with the earliest next contact come first."""
     rows = db.execute(
         "SELECT * FROM my_list ORDER BY next_contact = '', next_contact, changed_at DESC"
@@ -182,7 +189,7 @@ def my_list(db):
     ]
 
 
-def group_of(row, today):
+def group_of(row: Place, today: date) -> str:
     """Return where a business on your list belongs.
 
     To do, waiting, won or closed. The days are dates.
@@ -194,7 +201,7 @@ def group_of(row, today):
     return "to do" if (date.fromisoformat(row["next_contact"]) - today).days <= 1 else "waiting"
 
 
-def list_finder(rows):
+def list_finder(rows: list[Place]) -> Callable[[Place], Place | None]:
     """Return a function that finds a business on your list.
 
     A business can come from another source now. Then it has another id, but the same name, the same
@@ -206,7 +213,7 @@ def list_finder(rows):
         return [(simplify(place["name"]), key) for key in keys(place)]
 
     by_id = {row["id"]: row for row in rows}
-    by_sign: dict[tuple, list[dict]] = {}
+    by_sign: dict[tuple, list[Place]] = {}
     for row in rows:
         for sign in signs(row):
             by_sign.setdefault(sign, []).append(row)
@@ -225,7 +232,7 @@ def list_finder(rows):
     return find
 
 
-def add_project(db, title, link, price=""):
+def add_project(db: sqlite3.Connection, title: str, link: str, price: str = "") -> int:
     """Remember a freelance project or a job. The same link is not added twice. Return its number."""
     if urlsplit(link).scheme not in ("http", "https") or not urlsplit(link).hostname:
         raise ValueError("a link starts with https://")
@@ -240,7 +247,9 @@ def add_project(db, title, link, price=""):
     return db.execute("SELECT id FROM projects WHERE link = ?", (link,)).fetchone()["id"]
 
 
-def change_project(db, number, status, note="", next_step=""):
+def change_project(
+    db: sqlite3.Connection, number: int, status: str, note: str = "", next_step: str = ""
+) -> None:
     """Change a project. Without a status it is deleted."""
     if status and status not in PROJECT_STATUSES:
         raise ValueError(f"unknown status {status}")
@@ -254,7 +263,7 @@ def change_project(db, number, status, note="", next_step=""):
             db.execute("DELETE FROM projects WHERE id = ?", (number,))
 
 
-def all_projects(db):
+def all_projects(db: sqlite3.Connection) -> list[sqlite3.Row]:
     """The ones with the earliest next step come first."""
     return db.execute(
         "SELECT * FROM projects ORDER BY next_step = '', next_step, id DESC"

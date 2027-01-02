@@ -9,9 +9,11 @@ import re
 import socket
 import threading
 from collections import defaultdict
+from collections.abc import Iterator
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 from business_finder.check import CONFIRMED, simplify
+from business_finder.rows import Place, Result
 from business_finder.websites import visit
 from business_finder.words import GENERAL_WORDS
 
@@ -38,7 +40,7 @@ locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
 UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
 
 
-def addresses(name, city, country):
+def addresses(name: str, city: str, country: str) -> list[str]:
     """Return the likely names of a website, the best first.
 
     Dragonpeak.ie, dragon-peak.ie, dragonpeak.com...
@@ -57,14 +59,14 @@ def addresses(name, city, country):
     return [f"{label}.{ending}" for label in dict.fromkeys(found) for ending in endings if ending]
 
 
-def exists(host):
+def exists(host: str) -> bool:
     try:
         return bool(socket.getaddrinfo(host, 80))
     except (OSError, UnicodeError):
         return False
 
 
-def find_website(place):
+def find_website(place: Place) -> tuple[str, Result] | None:
     """Return the website of a business and what it says, or None."""
     live = (
         host for host in addresses(place["name"], place["city"], place["country"]) if exists(host)
@@ -82,11 +84,11 @@ def find_website(place):
     return None
 
 
-def can_be_proved(place):
+def can_be_proved(place: Place) -> bool:
     return bool(place["phone"] or re.search(r"\d", place["address"])) and not place.get("chain")
 
 
-def find_all(places):
+def find_all(places: list[Place]) -> Iterator[tuple[Place, tuple[str, Result] | None] | None]:
     """Look for many websites at once.
 
     Yield (place, what was found) as soon as one is done, and None after every second without news.

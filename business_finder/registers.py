@@ -10,15 +10,17 @@ import itertools
 import math
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date
+from typing import Any
 from xml.etree import ElementTree
 
 from business_finder.check import simplify
 from business_finder.places import meters
-from business_finder.web import api
+from business_finder.rows import Entry, Place
+from business_finder.web import Question, api
 
 FOOD = {"bakery", "bar", "cafe", "restaurant"}
 # What France calls each kind. Without the kinds that share a number with many others
@@ -66,7 +68,7 @@ DANISH_LIST = "https://pub.fvst.dk/publikationer/Smileydata.xml"
 NORWEGIAN_LIST = "https://smilefjes.mattilsynet.no/api/tilsyn.csv"
 
 
-def real_day(text):
+def real_day(text: str) -> str:
     """Return a day like 2026-05-03, or "" if there is no such day."""
     try:
         return date.fromisoformat(text).isoformat()
@@ -74,7 +76,14 @@ def real_day(text):
         return ""
 
 
-def entry(number, names, address, latitude=None, longitude=None, **more):
+def entry(
+    number: int | str,
+    names: Iterable[str | None],
+    address: str | None,
+    latitude: Any = None,
+    longitude: Any = None,
+    **more: Any,
+) -> Entry:
     """One line of a register. Some lists hide the position of a business, or have none at all."""
     try:
         latitude, longitude = float(latitude), float(longitude)
@@ -92,11 +101,11 @@ def entry(number, names, address, latitude=None, longitude=None, **more):
         "checked": "",
         "closed": "",
         "no_ads": False,
-        **more,
+        **more,  # type: ignore[typeddict-item]
     }
 
 
-def circle(places):
+def circle(places: list[Place]) -> tuple[dict[str, float], float]:
     """Return the middle of the places, and the meters to the one that is farthest away."""
     middle = {
         name: (min(place[name] for place in places) + max(place[name] for place in places)) / 2
@@ -105,7 +114,7 @@ def circle(places):
     return middle, max(meters(middle, place) for place in places) + 300
 
 
-def read_british(places, kind, say):
+def read_british(places: list[Place], kind: str, say: Callable[[str], object]) -> list[Entry]:
     middle, size = circle(places)
     found = []
     for number in BRITISH_TYPES:
@@ -145,9 +154,9 @@ def read_british(places, kind, say):
     return found
 
 
-def read_french(places, kind, say):
+def read_french(places: list[Place], kind: str, say: Callable[[str], object]) -> list[Entry]:
     middle, size = circle(places)
-    found: dict[str, dict] = {}
+    found: dict[str, Entry] = {}
     read_french_circle(
         ",".join(FRENCH[kind]),
         middle["latitude"],
@@ -159,31 +168,37 @@ def read_french(places, kind, say):
     return list(found.values())
 
 
-def ask_french(numbers, latitude, longitude, size, page):
+def ask_french(
+    numbers: str, latitude: float, longitude: float, size: float, page: int
+) -> dict[str, Any]:
     """Return one page. Only companies that still exist, but also their shops that are closed."""
     start = time.monotonic()
-    response = api.get(
-        FRENCH_LIST,
-        timeout=60,
-        params={
-            "lat": latitude,
-            "long": longitude,
-            "radius": round(size, 2),
-            "activite_principale": numbers,
-            "page": page,
-            "per_page": 25,
-            "etat_administratif": "A",
-            "minimal": "true",
-            "include": "matching_etablissements",
-            "limite_matching_etablissements": 100,
-        },
-    )
+    question: Question = {
+        "lat": latitude,
+        "long": longitude,
+        "radius": round(size, 2),
+        "activite_principale": numbers,
+        "page": page,
+        "per_page": 25,
+        "etat_administratif": "A",
+        "minimal": "true",
+        "include": "matching_etablissements",
+        "limite_matching_etablissements": 100,
+    }
+    response = api.get(FRENCH_LIST, timeout=60, params=question)
     response.raise_for_status()
     time.sleep(max(0, FRENCH_PAUSE - (time.monotonic() - start)))
     return response.json()
 
 
-def read_french_circle(numbers, latitude, longitude, size, found, say):
+def read_french_circle(
+    numbers: str,
+    latitude: float,
+    longitude: float,
+    size: float,
+    found: dict[str, Entry],
+    say: Callable[[str], object],
+) -> None:
     """Read all businesses in a circle.
 
     Four smaller ones cover a circle that has too many, like Paris.
@@ -207,7 +222,7 @@ def read_french_circle(numbers, latitude, longitude, size, found, say):
             say(f"Reading the French company register, {len(found):,} so far")
 
 
-def keep_french(answer, found):
+def keep_french(answer: dict[str, Any], found: dict[str, Entry]) -> None:
     for company in answer["results"]:
         person = str(company.get("nature_juridique", "")).startswith("1")
         for one in company.get("matching_etablissements") or []:
@@ -231,7 +246,7 @@ def keep_french(answer, found):
                 )
 
 
-def read_danish(places, kind, say):
+def read_danish(places: list[Place], kind: str, say: Callable[[str], object]) -> list[Entry]:
     response = api.get(DANISH_LIST, timeout=300)
     response.raise_for_status()
     found = []
@@ -260,10 +275,10 @@ def read_danish(places, kind, say):
     return found
 
 
-def read_norwegian(places, kind, say):
+def read_norwegian(places: list[Place], kind: str, say: Callable[[str], object]) -> list[Entry]:
     response = api.get(NORWEGIAN_LIST, timeout=300)
     response.raise_for_status()
-    found: dict[str, dict] = {}
+    found: dict[str, Entry] = {}
     for one in csv.DictReader(
         io.StringIO(response.content.decode("utf-8-sig"), newline=""), delimiter=";", restval=""
     ):  # a short line must not stop the others

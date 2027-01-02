@@ -8,9 +8,12 @@ import math
 import os
 import re
 import time
+from collections.abc import Mapping
+from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
-from business_finder.web import api
+from business_finder.rows import City, Element, Place
+from business_finder.web import Question, api
 
 BORDERS = {
     "relation": 3_600_000_000,
@@ -78,7 +81,7 @@ NUMBER_FIRST = {
 }
 
 
-def title_of(kind, city):
+def title_of(kind: str, city: Mapping[str, Any]) -> str:
     """Cafes in Bristol, United Kingdom"""
     if kind == "car repair":
         kind = "car repair shop"
@@ -86,38 +89,35 @@ def title_of(kind, city):
     return f"{many.capitalize()} in {city['name']}, {city['country_name']}"
 
 
-def search(name):
+def search(name: str) -> list[Element]:
     """Ask Nominatim for every place with this name, the best known first."""
     time.sleep(1)  # the rules of the service: at most one question a second
-    response = api.get(
-        f"{NOMINATIM}/search",
-        timeout=60,
-        params={
-            "q": name,
-            "format": "jsonv2",
-            "featureType": "settlement",
-            "addressdetails": 1,
-            "limit": 20,
-            "accept-language": "en",
-        },
-    )
+    question: Question = {
+        "q": name,
+        "format": "jsonv2",
+        "featureType": "settlement",
+        "addressdetails": 1,
+        "limit": 20,
+        "accept-language": "en",
+    }
+    response = api.get(f"{NOMINATIM}/search", timeout=60, params=question)
     response.raise_for_status()
     return response.json()
 
 
-def meters(a, b):
+def meters(a: Mapping[str, Any], b: Mapping[str, Any]) -> float:
     """Distance between two places. Good enough inside one city."""
     north = (a["latitude"] - b["latitude"]) * 111_000
     east = (a["longitude"] - b["longitude"]) * 111_000 * math.cos(math.radians(a["latitude"]))
     return math.hypot(north, east)
 
 
-def size(place):
+def size(place: Element) -> float:
     south, north, west, east = map(float, place["boundingbox"])
     return (north - south) * (east - west)
 
 
-def inside(place, results):
+def inside(place: Mapping[str, Any], results: list[Element]) -> str:
     """Return how Overpass should search inside a city: in its border, or in a circle.
 
     Porto is a city and also a region with 18 towns, so the border of the city itself comes first.
@@ -146,7 +146,7 @@ def inside(place, results):
     return f"around:{CIRCLE},{place['latitude']},{place['longitude']}"
 
 
-def find_cities(name):
+def find_cities(name: str) -> list[City]:
     """Return the different cities with this name, the best known first."""
 
     def positions(results):
@@ -156,7 +156,7 @@ def find_cities(name):
         ]
 
     results = positions(search(name))
-    cities: list[dict] = []
+    cities: list[City] = []
     for place in results:
         # The first result can be anything, but a state far away with the same name is not another
         # city
@@ -186,7 +186,7 @@ def find_cities(name):
     return cities
 
 
-def border(where):
+def border(where: str) -> list[list[Any]]:
     """Return the border of a city as rings of points (longitude, latitude).
 
     A city can have islands and holes.
@@ -208,26 +208,24 @@ def border(where):
         ("R", BORDERS["relation"]) if number >= BORDERS["relation"] else ("W", BORDERS["way"])
     )
     time.sleep(1)
-    response = api.get(
-        f"{NOMINATIM}/lookup",
-        timeout=60,
-        params={
-            "osm_ids": f"{letter}{number - start}",
-            "format": "jsonv2",
-            "polygon_geojson": 1,
-            "polygon_threshold": 0.001,
-        },
-    )
+    question: Question = {
+        "osm_ids": f"{letter}{number - start}",
+        "format": "jsonv2",
+        "polygon_geojson": 1,
+        "polygon_threshold": 0.001,
+    }
+    response = api.get(f"{NOMINATIM}/lookup", timeout=60, params=question)
     response.raise_for_status()
     found = response.json()
-    shape = found[0]["geojson"] if found else {"type": ""}
+    shape: dict[str, Any] = found[0]["geojson"] if found else {"type": ""}
     if shape["type"] not in ("Polygon", "MultiPolygon"):
         raise ValueError("the map has no border for this city now")
-    parts = shape["coordinates"] if shape["type"] == "MultiPolygon" else [shape["coordinates"]]
-    return [ring for part in parts for ring in part]
+    if shape["type"] == "Polygon":
+        return shape["coordinates"]
+    return [ring for part in shape["coordinates"] for ring in part]
 
 
-def is_clear(cities, name):
+def is_clear(cities: list[City], name: str) -> bool:
     """Paris is clear, because the one in France is much better known. Springfield is not."""
     return (
         len(cities) == 1
@@ -236,7 +234,7 @@ def is_clear(cities, name):
     )
 
 
-def find_places(where, tags):
+def find_places(where: str, tags: list[str]) -> list[Element]:
     """Ask for everything in the city that has one of the tags, for example shop=bakery."""
     wanted = ""
     for tag in tags:
@@ -265,7 +263,7 @@ def find_places(where, tags):
     ]
 
 
-def is_former(element, tags):
+def is_former(element: Element, tags: list[str]) -> bool:
     """disused:tourism=hotel was a hotel, and is none anymore."""
 
     def has(start):
@@ -277,7 +275,7 @@ def is_former(element, tags):
     return has("disused:") and not has("")
 
 
-def last_edit(element):
+def last_edit(element: Element) -> str:
     """Return the day when somebody last changed the place on the map, or looked at it there."""
     days = [
         element.get("timestamp", ""),
@@ -289,18 +287,18 @@ def last_edit(element):
     return max((day[:10] for day in days if re.match(r"20\d\d-\d\d-\d\d", day)), default="")
 
 
-def first_value(tags, *names):
+def first_value(tags: dict[str, str], *names: str) -> str:
     """Return the first tag that has a value."""
     return next((" ".join(tags[name].split()) for name in names if tags.get(name, "").strip()), "")
 
 
-def clean_phone(text):
+def clean_phone(text: str) -> str:
     """Return all numbers once, without texts that are not a phone number."""
     numbers = [part.strip() for part in text.split(";") if len(re.sub(r"\D", "", part)) >= 3]
     return ", ".join(dict.fromkeys(numbers))
 
 
-def clean_website(text):
+def clean_website(text: str) -> str:
     """Return one full address. People often write www.example.com without https://."""
     url = text.split(";")[0].strip()
     if re.match(r"(https?://)?(www\.)?google\.[a-z.]+/url\?", url, re.I):  # the real link is inside
@@ -315,7 +313,7 @@ def clean_website(text):
     return url if "." in host and " " not in url else ""
 
 
-def fill_empty_cells(place, other):
+def fill_empty_cells(place: Place, other: Place) -> None:
     """Copy the details that the first row does not have, and name the source."""
     copied = False
     if other["website"] and (not place["website"] or place["website"] == other["website"]):
@@ -327,9 +325,9 @@ def fill_empty_cells(place, other):
             value
             and field in place
             and field not in ("closed", "unsure_website")
-            and not place[field]
+            and not place[field]  # type: ignore[literal-required]
         ):
-            place[field] = value
+            place[field] = value  # type: ignore[literal-required]
             copied = True
     if copied and other["source"] not in place["source"]:
         place["source"] += " + " + other["source"]
@@ -337,7 +335,7 @@ def fill_empty_cells(place, other):
         place["closed"] = other.get("closed", True)
 
 
-def is_inside(east, north, rings):
+def is_inside(east: float, north: float, rings: list[list[Any]]) -> bool:
     """Draw a line from the point to the east.
 
     If it crosses the border an odd number of times, we are inside.
@@ -350,7 +348,7 @@ def is_inside(east, north, rings):
     return inside
 
 
-def how_far(place, element):
+def how_far(place: Place, element: Element) -> float:
     """Return the meters from a business to something on the map.
 
     0 inside a building, or else to its nearest wall.
@@ -372,7 +370,7 @@ def how_far(place, element):
     return best
 
 
-def nearest_addresses(places, country):
+def nearest_addresses(places: list[Place], country: str) -> list[str]:
     """Return the nearest address on the map for each place, or "" if there is none close by.
 
     It is often the house next door, so never use it as the address of the business.
@@ -400,7 +398,7 @@ def nearest_addresses(places, country):
     return result
 
 
-def is_branded(name, tags):
+def is_branded(name: str, tags: dict[str, str]) -> bool:
     """Say if the map knows the brand, and the name has it.
 
     A pub can also show the brand of its beer. A hotel has no such brands: with a brand that is not
@@ -412,7 +410,7 @@ def is_branded(name, tags):
     return "brand:wikidata" in tags and (not brand or brand in name or name in brand)
 
 
-def is_closed(tags):
+def is_closed(tags: dict[str, str]) -> bool:
     """The place is still on the map, but not open now: a hotel that is rebuilt, for example."""
     hours = tags.get("opening_hours", "").strip().casefold()
     return "yes" in (tags.get("disused"), tags.get("abandoned")) or bool(
@@ -420,7 +418,7 @@ def is_closed(tags):
     )
 
 
-def street_address(tags, country):
+def street_address(tags: dict[str, str], country: str) -> str:
     """Return the street and the number in the order of the country, or "" without a street."""
     street, number = (
         first_value(tags, "addr:street", "addr:place"),
@@ -433,7 +431,7 @@ def street_address(tags, country):
     )
 
 
-def parse_place(element, city, country):
+def parse_place(element: Element, city: str, country: str) -> Place:
     """Turn one thing on the map into a row. Raise ValueError if it has no name."""
     tags = element["tags"]
     name = first_value(tags, "name", "brand", "operator")

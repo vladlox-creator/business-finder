@@ -581,7 +581,7 @@ UNFINISHED_PAGES = (
 )
 
 
-def is_directory(host):
+def is_directory(host: str | None) -> bool:
     """www.facebook.com is a directory, and so is maps.google.de. notfacebook.com is not."""
     host = f".{(host or '').lower()}"
     return any(

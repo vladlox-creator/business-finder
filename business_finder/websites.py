@@ -5,12 +5,13 @@ import queue
 import re
 import socket
 import ssl
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from urllib.parse import unquote, urljoin, urlsplit
 
 import requests
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 from business_finder.check import (
     CONFIRMED,
@@ -26,6 +27,7 @@ from business_finder.check import (
 )
 from business_finder.emails import EMAIL, choose_email, is_named_after, main_domain, map_email
 from business_finder.places import meters
+from business_finder.rows import Place, Result, Site
 from business_finder.score import (
     NOT_FOUND,
     PLACEHOLDER,
@@ -49,7 +51,7 @@ WORKERS = 8  # websites read at the same time. One website always gets one visit
 CONTACT_PAGES = 3  # how many more pages to open when the first page does not show everything
 
 
-def contact_link(link, address):
+def contact_link(link: Tag, address: str) -> tuple[int, str] | None:
     """Return how good a contact link is and its full address, or None."""
     href = str(link["href"]).strip()
     text = f"{link.get_text(' ')} {unquote(href)}".lower()
@@ -66,12 +68,12 @@ def contact_link(link, address):
     return ranks[0], url
 
 
-def page_name(url):
+def page_name(url: str) -> str:
     """The same page can have many addresses: http://www.a.example/shop/ and https://a.example/shop#top."""
     return re.sub(r"^https?://(www\.)?", "", url.split("#")[0]).rstrip("/")
 
 
-def other_page(link, address):
+def other_page(link: Tag, address: str) -> str | None:
     """Return the name of another page of this site, or None.
 
     A contact link to another site is called "contact".
@@ -93,7 +95,7 @@ def other_page(link, address):
     return "contact" if re.search(r"contact|kontakt", link.get_text(" "), re.I) else None
 
 
-def read_page(page, address):
+def read_page(page: str | bytes, address: str) -> Site:
     """Return what a page shows: the text, emails, phones, addresses and the links to contact pages.
 
     Only addresses that the page shows openly. If a site hides them from programs, that is its
@@ -137,7 +139,7 @@ def read_page(page, address):
     }
 
 
-def is_about(place, site, result, domains):
+def is_about(place: Place, site: Site, result: Result, domains: set[str]) -> bool:
     """The page shows the name or a detail of the business, or its address has the name.
 
     Smile.example.
@@ -149,7 +151,7 @@ def is_about(place, site, result, domains):
     )
 
 
-def cannot_contact(site):
+def cannot_contact(site: Site) -> bool:
     """Say if the pages show no email, phone, form or booking link.
 
     A script could also build a form later, so then the answer is no.
@@ -163,7 +165,7 @@ def cannot_contact(site):
     )
 
 
-def why_no_email(site, stranger):
+def why_no_email(site: Site, stranger: bool) -> str:
     if stranger:
         return "the website may belong to another business"
     if site["emails"]:
@@ -171,7 +173,7 @@ def why_no_email(site, stranger):
     return "no email on the website"
 
 
-def compare(place, site, domains, chain):
+def compare(place: Place, site: Site, domains: set[str], chain: bool) -> Result:
     """Return the details of a business after reading its website, with a status for each."""
     known = map_email(place["map_email"])
     known_is_shown = known in site["emails"]
@@ -220,7 +222,7 @@ def compare(place, site, domains, chain):
     }
 
 
-def has_secure_version(address):
+def has_secure_version(address: str) -> bool:
     """Some websites have https:// but don't send visitors there. Browsers often find it themselves."""
     try:
         return get_page("https://" + address.split("://")[1]).url.startswith("https://")
@@ -228,7 +230,7 @@ def has_secure_version(address):
         return False
 
 
-def is_finished(result):
+def is_finished(result: Result) -> bool:
     """There is no reason to open more pages: nothing is missing or in doubt."""
     return all(
         result[status] in (CONFIRMED, TAKEN)
@@ -246,7 +248,7 @@ BAD_CERTIFICATE = (
 )  # OpenSSL's numbers for: too old, made by the website itself, for another name
 
 
-def what_is_broken(problem):
+def what_is_broken(problem: Exception) -> str:
     """Return what every visitor sees, or "" if maybe only this program has a problem.
 
     A slow answer, error 403 or an incomplete certificate is no proof: browsers can still open such
@@ -254,14 +256,14 @@ def what_is_broken(problem):
     """
     if isinstance(problem, requests.HTTPError):
         return NOT_FOUND if problem.response.status_code in (404, 410) else ""
-    cause = problem
+    cause: BaseException | None = problem
     while cause and not isinstance(cause, ssl.SSLError):  # requests puts its own errors around it
         cause = cause.__context__
     bad = getattr(cause, "verify_code", 0) in BAD_CERTIFICATE
     return WARNING if bad or getattr(cause, "reason", "") == "TLSV1_UNRECOGNIZED_NAME" else ""
 
 
-def home_pages(website):
+def home_pages(website: str) -> list[str]:
     """Return the ways to the home page: as in the link, and secure with and without www.
 
     Not http:// for a link with https://. Browsers warn there too, and it often shows only a page of
@@ -272,14 +274,17 @@ def home_pages(website):
     return [urljoin(website, "/"), f"https://{host}/", f"https://{other}/"]
 
 
-def first_page(website):
+def first_page(website: str) -> tuple[requests.Response, str]:
     """Return the page of the link and its address.
 
     For an old or broken link, try every way to the home page. So a website is only called broken or
     gone if no way leads to it. The name in the link counts most: if it has a proof, it does not
     matter that the name with or without www has no secure connection at all.
     """
-    unclear = proof = unclear_too = gone = None
+    unclear: Exception | None = None
+    proof: Exception | None = None
+    unclear_too: Exception | None = None
+    gone: Exception | None = None
     for address in dict.fromkeys([website, *home_pages(website)]):
         try:
             return get_page(address), address
@@ -294,10 +299,10 @@ def first_page(website):
                 unclear = unclear or problem
             else:
                 unclear_too = problem
-    raise unclear or proof or unclear_too or gone
+    raise unclear or proof or unclear_too or gone or ValueError("no address to try")
 
 
-def visit(website, places, chain=False):
+def visit(website: str, places: list[Place], chain: bool = False) -> list[Result]:
     """Read a website and compare it with its places.
 
     Return one result for each, or why it did not work.
@@ -369,7 +374,7 @@ def visit(website, places, chain=False):
     ]
 
 
-def visit_all(websites):
+def visit_all(websites: dict[str, list[Place]]) -> Iterator[tuple[str, list[Result]] | None]:
     """Read many websites at once. websites is {address: its places}.
 
     Yield (address, results) as soon as one is done, and None after every second without news.
@@ -398,7 +403,7 @@ def visit_all(websites):
         pool.shutdown(wait=False, cancel_futures=True)
 
 
-def is_chain(website, websites):
+def is_chain(website: str, websites: dict[str, list[Place]]) -> bool:
     """One website for businesses in different streets: its details can be those of another branch."""
     host = urlsplit(website).hostname
     places = [

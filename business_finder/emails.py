@@ -5,8 +5,10 @@ a person's (anna.schmidt@) is never saved, even if it is the only one on the pag
 """
 
 import re
+from collections.abc import Collection
 
 from business_finder.check import simplify
+from business_finder.rows import Place
 from business_finder.words import (
     ARTICLES,
     BUSINESS_PARTS,
@@ -24,7 +26,7 @@ EMAIL = re.compile(
 )
 
 
-def is_business_email(email):
+def is_business_email(email: str) -> bool:
     """info@ and zahnarztpraxis-mitte@ belong to a business, anna.schmidt@ belongs to a person."""
     name = email.split("@")[0].lower()
     words = set(re.split(r"[\W\d_]+", name))
@@ -33,7 +35,7 @@ def is_business_email(email):
     return bool(words & BUSINESS_WORDS) or any(part in name for part in BUSINESS_PARTS)
 
 
-def main_domain(host):
+def main_domain(host: str | None) -> str:
     """www.shop.example.co.uk -> example.co.uk"""
     parts = (host or "").lower().rstrip(".").split(".")
     short = (
@@ -44,7 +46,7 @@ def main_domain(host):
     return ".".join(parts[-3 if short else -2 :])
 
 
-def same_owner(domain, own_domains):
+def same_owner(domain: str, own_domains: Collection[str]) -> bool:
     """Say if two domains have one owner, like city-dent.de and city-dent.com."""
 
     def brand(name):
@@ -61,7 +63,7 @@ def same_owner(domain, own_domains):
     )
 
 
-def is_named_after(email, place):
+def is_named_after(email: str, place: Place) -> bool:
     """beacon@ belongs to a cafe called Beacon, and highstreet12@ to the one in High Street 12.
 
     An address that could be a person's does not count. So a name of one word is not enough for a
@@ -87,7 +89,7 @@ def is_named_after(email, place):
     return place["kind"] not in NAMED_AFTER_PEOPLE and (len(full) != 2 or full[0] in ARTICLES)
 
 
-def is_made_of(text, place, other_letters=3):
+def is_made_of(text: str, place: Place, other_letters: int = 3) -> bool:
     """hotel-stein-graz has only words of Hotel Stein in Graz and general ones.
 
     Stein-band has another one.
@@ -106,7 +108,7 @@ def is_made_of(text, place, other_letters=3):
     return len(text.replace(" ", "")) <= other_letters
 
 
-def name_words(place):
+def name_words(place: Place) -> list[str]:
     """The words of the name that are not general: sangria for the Restaurant Sangria."""
     return [
         word
@@ -115,7 +117,7 @@ def name_words(place):
     ]
 
 
-def can_be_a_person(place):
+def can_be_a_person(place: Place) -> bool:
     """Anna Schmidt is a person, also when it is the name of a business.
 
     Gatto Rosso can't be told apart from that.
@@ -128,7 +130,7 @@ def can_be_a_person(place):
     )
 
 
-def has_its_name(text, place, other_letters=3):
+def has_its_name(text: str, place: Place, other_letters: int = 3) -> bool:
     """sangriagalway and thepurpledooryork.
 
     The name of the business, the city and general words, but nothing else.
@@ -142,12 +144,14 @@ def has_its_name(text, place, other_letters=3):
     )
 
 
-def is_branch(email, place):
+def is_branch(email: str, place: Place) -> bool:
     """leeds@ is the Leeds branch of a chain."""
     return simplify(email.split("@")[0]) == simplify(place["city"])
 
 
-def choose_email(emails, domains=(), place=None):
+def choose_email(
+    emails: list[str], domains: Collection[str] = (), place: Place | None = None
+) -> str:
     """Return the best business address, or "".
 
     With domains, the address must be on one of them or at a free service like Gmail. Another
@@ -188,7 +192,7 @@ def choose_email(emails, domains=(), place=None):
     return best
 
 
-def website_of(text):
+def website_of(text: str) -> str:
     """The email on the map can name the website.
 
     Info@smile.example belongs to smile.example. Return its address.
@@ -197,6 +201,6 @@ def website_of(text):
     return next((f"http://{domain}" for domain in domains if not FREE_MAIL.fullmatch(domain)), "")
 
 
-def map_email(text):
+def map_email(text: str) -> str:
     """Return the email that is already on the map, if it belongs to the business."""
     return choose_email(EMAIL.findall(text))

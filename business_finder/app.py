@@ -8,14 +8,17 @@ the name of the website and APP_FOLDER to the folder where the app lives, for ex
 
 import io
 import os
+from collections.abc import Callable, Mapping
 from contextlib import closing
 from datetime import date, timedelta
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 import waitress
 from flask import (
     Flask,
+    Response,
     abort,
     current_app,
     g,
@@ -55,6 +58,7 @@ from business_finder.finder import summarize
 from business_finder.jobs import find_jobs, jobs_file
 from business_finder.links import call_links, form_link, google_maps_link, search_link, write_link
 from business_finder.places import KINDS, clean_website
+from business_finder.rows import Place
 from business_finder.score import LEADS, LOOK_FIRST, OPENED, SENTENCES, explain, lead, order
 from business_finder.trust import trust
 
@@ -88,16 +92,17 @@ POLICY = (
 )
 
 
-def fits(place):
+def fits(place: Place) -> bool:
     """A website that shows the phone, address or email of the business.
 
     If we don't know them, nobody can say.
     """
-    details = [place[f"{field}_status"] for field in ("phone", "address", "email") if place[field]]
+    row: dict[str, Any] = dict(place)
+    details = [row[f"{field}_status"] for field in ("phone", "address", "email") if row[field]]
     return not place["read"] or CONFIRMED in details or not {DIFFERENT, MAP_ONLY} & set(details)
 
 
-def protect():
+def protect() -> None:
     """Other websites that are open in your browser must not use the app.
 
     They can send forms to 127.0.0.1, so a form must come from our own page. And they can give their
@@ -115,7 +120,7 @@ def protect():
         abort(403)
 
 
-def add_headers(response):
+def add_headers(response: Response) -> Response:
     response.headers["Content-Security-Policy"] = POLICY
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = (
@@ -128,13 +133,13 @@ def add_headers(response):
     return response
 
 
-def day(text, today):
+def day(text: str, today: date) -> str:
     """2027-01-08 becomes 8 January, with the year if it is another one."""
     then = date.fromisoformat(text[:10])
     return f"{then.day} {then:%B}" + (f" {then.year}" if then.year != today.year else "")
 
 
-def when(text, today):
+def when(text: str, today: date) -> str:
     """Say how far away a planned day is."""
     days = (date.fromisoformat(text) - today).days
     if days < 0:
@@ -142,11 +147,13 @@ def when(text, today):
     return ("Today", "Tomorrow")[days] if days < 2 else day(text, today)
 
 
-def is_refused(mine):
-    return bool(mine) and mine["status"] == "do not contact"
+def is_refused(mine: Mapping[str, Any] | None) -> bool:
+    return mine is not None and mine["status"] == "do not contact"
 
 
-def create_app(folder=".", demo=False, today=date.today):
+def create_app(
+    folder: Path | str = ".", demo: bool = False, today: Callable[[], date] = date.today
+) -> Flask:
     """Make the app.
 
     The folder is where finder.db and app.db are. In the demo you can look, but not search or save.
@@ -240,7 +247,7 @@ def create_app(folder=".", demo=False, today=date.today):
             phone, call = next(iter(call_links(place["phone"])), ("", ""))
             places.append(
                 {
-                    **{key: place[key] for key in SHOWN},
+                    **{key: value for key, value in place.items() if key in SHOWN},
                     "phone": phone,
                     "call": call,
                     "write": write_link(place["email"]),
@@ -461,13 +468,13 @@ def create_app(folder=".", demo=False, today=date.today):
     return app
 
 
-def in_folder(app, name):
+def in_folder(app: Flask, name: str) -> Flask | DispatcherMiddleware:
     """Let the app live at example.com/name. Every other address does not exist."""
     name = name.strip("/")
     return DispatcherMiddleware(NotFound(), {f"/{name}": app}) if name else app
 
 
-def main():
+def main() -> None:
     with closing(open_app_db("app.db")):
         pass  # a clear error now is better than one in the browser
     port = int(os.environ.get("PORT") or 5000)

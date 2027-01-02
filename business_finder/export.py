@@ -2,15 +2,20 @@
 
 import base64
 import csv
+import io
 import json
 import re
+from collections.abc import Iterable, Sequence
 from pathlib import Path
+from typing import Any
 
 from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Font
+from openpyxl.worksheet.worksheet import Worksheet
 
 from business_finder.links import call_links, form_link, write_link
+from business_finder.rows import Place
 from business_finder.score import explain, lead
 from business_finder.trust import trust
 
@@ -76,7 +81,7 @@ TEMPLATE = Path(__file__).with_name("report_template.html")
 FONT = Path(__file__).with_name("static") / "fonts" / "overpass-latin.woff2"
 
 
-def with_reason(place):
+def with_reason(place: Place) -> dict[str, Any]:
     """Add what the app shows.
 
     If you can contact the business, and why. "Others" can be a chain, or closed.
@@ -94,7 +99,7 @@ def with_reason(place):
     }
 
 
-def csv_safe(value):
+def csv_safe(value: object) -> object:
     """Put ' before = + - @ so Excel shows the text instead of running a formula.
 
     Also after ";", because Excel splits cells there in some countries. A plain phone number like
@@ -105,7 +110,7 @@ def csv_safe(value):
     return value
 
 
-def save_csv(places, path):
+def save_csv(places: list[Place], path: str | Path) -> None:
     # utf-8-sig tells Excel that the file is UTF-8
     with open(path, "w", newline="", encoding="utf-8-sig") as file:
         writer = csv.DictWriter(file, FIELDS, extrasaction="ignore")
@@ -115,7 +120,7 @@ def save_csv(places, path):
         )
 
 
-def add_table(sheet, header, rows):
+def add_table(sheet: Worksheet, header: list[str], rows: Iterable[Sequence[Any]]) -> None:
     """Write rows of plain values. Text is always saved as text, never as a formula."""
     sheet.append(header)
     for number, row in enumerate(rows, start=2):
@@ -136,7 +141,7 @@ def add_table(sheet, header, rows):
     sheet.freeze_panes = "A2"  # the header stays visible
 
 
-def save_excel(places, summary, path):
+def save_excel(places: list[Place], summary: dict[str, Any], path: str | Path | io.BytesIO) -> None:
     book = Workbook()
     sheet = book.active
     sheet.title = "Businesses"
@@ -190,7 +195,7 @@ def save_excel(places, summary, path):
     book.save(path)
 
 
-def save_html(places, summary, path):
+def save_html(places: list[Place], summary: dict[str, Any], path: str | Path) -> None:
     """One file that works without the internet. The page builds itself from the data inside."""
     shown = [
         "name",

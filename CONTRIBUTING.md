@@ -29,6 +29,7 @@ The code is in the folder `business_finder`. `app.py` and `finder.py` next to it
 | File | What it does |
 |---|---|
 | `finder.py` | Starts everything, removes repeats, prints the report |
+| `rows.py` | What a business, a city and an entry in an official list consist of. A good place to start |
 | `places.py` | Asks OpenStreetMap. A new kind of business needs one line |
 | `overture.py` | Asks Overture Maps and joins both lists |
 | `registers.py` | Reads the official lists of the UK, France, Denmark and Norway. Another country needs one function there |
