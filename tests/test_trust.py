@@ -57,6 +57,11 @@ def test_a_business_that_may_be_closed_is_not_ready_to_contact(place):
     ("Daff", "Daffodil", True),
     ("The Leeds Cafe", "Leeds Restaurant", False),  # only the city and general words
     ("Sushi Bar", "Al Madina Mandi", False),
+    ("Burger Shack", "The Burger Concept", False),  # a new owner, and the same kind of food
+    ("Bishy Fish", "Fishy House", False),
+    ("Bouche B", "B.T.V", False),
+    ("New Empire Chinese Takeaway", "New Empire Take Away", True),
+    ("Indian Street Food", "Street Food of India", True),  # two such words
 ])
 def test_the_name_at_the_same_address(name, other, same):
     assert trust.is_same_name(name, other, "Leeds") is same
