@@ -24,7 +24,7 @@ from business_finder.places import KINDS, split_cities, title_of
 from business_finder.rows import Place
 from business_finder.storage import forget_check, forget_old, known_check, open_db
 from business_finder.timing import about, estimate, in_words, seconds_left
-from business_finder.web import robots
+from business_finder.web import robots, silent
 
 SAVE_EVERY = 10  # websites
 
@@ -104,6 +104,7 @@ class Background:
             }
         self.started, self.ends = time.monotonic(), 0.0
         self.stopping.clear()
+        silent.clear()
         robots.cache_clear()  # the app can run for weeks, and websites change their rules
         self.thread = threading.Thread(
             target=self.run, args=(city, kind, again, places), daemon=True

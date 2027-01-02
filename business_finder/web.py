@@ -55,6 +55,9 @@ api.mount(
 
 Question = Mapping[str, str | float]  # what we ask a service
 
+TIMEOUT = 8, 15  # seconds to connect, and to wait for the next part of the page
+SILENT = 300  # seconds in which a server that did not answer is not asked again
+silent: dict[str, float] = {}  # website -> when it did not answer
 last_visit: dict[str, float] = {}  # website -> when we last asked it for something
 own = threading.local()
 
@@ -111,11 +114,13 @@ def download(url: str) -> requests.Response:
     """Get one address, without following redirects, and stop if it is too big or too slow."""
     check_address(url)
     site = "{0.scheme}://{0.netloc}".format(urlsplit(url))
+    if time.monotonic() - silent.get(site, -SILENT) < SILENT:
+        raise requests.ConnectTimeout(f"{site} did not answer before")
     if site in last_visit:
         time.sleep(max(0, last_visit[site] + PAUSE - time.monotonic()))
     end = time.monotonic() + MAX_SECONDS
     try:
-        with session().get(url, timeout=15, stream=True, allow_redirects=False) as response:
+        with session().get(url, timeout=TIMEOUT, stream=True, allow_redirects=False) as response:
             body = b""
             # read1 returns what has arrived. To wait for a full part could take hours if a website
             # is very slow
@@ -123,6 +128,9 @@ def download(url: str) -> requests.Response:
                 body += part
                 if len(body) > MAX_BYTES or time.monotonic() > end:
                     raise ValueError("the page is too big or too slow")
+    except requests.ConnectTimeout:
+        silent[site] = time.monotonic()
+        raise
     except HTTPError as problem:  # requests changes these errors only if it reads the page itself
         raise requests.ConnectionError(problem) from problem
     finally:

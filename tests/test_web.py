@@ -229,3 +229,24 @@ def test_a_name_is_looked_up_twice(monkeypatch):
 )
 def test_addresses_in_your_own_network(address, public):
     assert web.is_public(address) is public
+
+
+def test_a_server_that_does_not_answer_is_not_asked_again(monkeypatch):
+    """Every try can take a minute, and a search waits for the slowest website."""
+    asked = []
+
+    def get(self, url, **options):
+        asked.append(url)
+        raise web.requests.ConnectTimeout
+
+    monkeypatch.setattr(web, "check_address", lambda url: None)
+    monkeypatch.setattr(web.requests.Session, "get", get)
+    monkeypatch.setattr(web, "silent", {})
+    for address in "http://dead.example/", "http://dead.example/kontakt", "https://dead.example/":
+        with pytest.raises(web.requests.ConnectTimeout):
+            web.download(address)
+    assert asked == ["http://dead.example/", "https://dead.example/"]  # https can still work
+    monkeypatch.setattr(web, "SILENT", 0)
+    with pytest.raises(web.requests.ConnectTimeout):
+        web.download("http://dead.example/")
+    assert len(asked) == 3
