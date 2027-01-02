@@ -573,9 +573,9 @@ def add_nearest(
     ]
     try:
         for start in range(0, len(new), 300):
-            some = new[start : start + 300]
+            batch = new[start : start + 300]
             say("Looking for the nearest addresses")
-            for place, address in zip(some, nearest_addresses(some, country), strict=True):
+            for place, address in zip(batch, nearest_addresses(batch, country), strict=True):
                 save(db, questions[id(place)], address)
     except (requests.RequestException, ValueError, KeyError) as problem:
         say(f"Going on without the nearest addresses: {problem}")

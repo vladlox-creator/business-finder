@@ -353,7 +353,7 @@ def how_far(place: Place, element: Element) -> float:
 
     0 inside a building, or else to its nearest wall.
     """
-    points = [(one["lon"], one["lat"]) for one in element.get("geometry", [element]) if one]
+    points = [(point["lon"], point["lat"]) for point in element.get("geometry", [element]) if point]
     if (
         not points or abs(points[0][1] - place["latitude"]) > 0.01
     ):  # a kilometer, and no house is so big

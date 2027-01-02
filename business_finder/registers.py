@@ -133,22 +133,25 @@ def read_british(places: list[Place], kind: str, say: Callable[[str], object]) -
                 },
             )
             response.raise_for_status()
-            some = response.json()["establishments"]
-            for one in some:
-                where, day = one.get("geocode") or {}, real_day((one.get("RatingDate") or "")[:10])
-                lines = [one.get(f"AddressLine{line}") for line in (1, 2, 3)]
+            businesses = response.json()["establishments"]
+            for business in businesses:
+                where, day = (
+                    business.get("geocode") or {},
+                    real_day((business.get("RatingDate") or "")[:10]),
+                )
+                lines = [business.get(f"AddressLine{line}") for line in (1, 2, 3)]
                 if where.get("latitude"):  # the others are mostly people who cook at home
                     found.append(
                         entry(
-                            one["FHRSID"],
-                            [one.get("BusinessName")],
+                            business["FHRSID"],
+                            [business.get("BusinessName")],
                             ", ".join(filter(None, lines)),
                             where["latitude"],
                             where["longitude"],
                             checked=day if day > "2000" else "",
                         )
                     )  # 1901: nobody was there yet
-            if len(some) < PAGE:
+            if len(businesses) < PAGE:
                 break
             page += 1
     return found
@@ -225,23 +228,23 @@ def read_french_circle(
 def keep_french(answer: dict[str, Any], found: dict[str, Entry]) -> None:
     for company in answer["results"]:
         person = str(company.get("nature_juridique", "")).startswith("1")
-        for one in company.get("matching_etablissements") or []:
-            names = [*(one.get("liste_enseignes") or []), one.get("nom_commercial")]
+        for shop in company.get("matching_etablissements") or []:
+            names = [*(shop.get("liste_enseignes") or []), shop.get("nom_commercial")]
             if not person:  # a business, not a person: the name of its owner is not read
                 names += [company.get("nom_raison_sociale"), company.get("sigle")]
             closed = (
-                (real_day(one.get("date_fermeture") or "") or "unknown")
-                if one.get("etat_administratif") == "F"
+                (real_day(shop.get("date_fermeture") or "") or "unknown")
+                if shop.get("etat_administratif") == "F"
                 else ""
             )
             if any(names):
-                found[one["siret"]] = entry(
-                    one["siret"],
+                found[shop["siret"]] = entry(
+                    shop["siret"],
                     names,
-                    re.sub(r" \d{5} .*", "", one.get("adresse") or ""),
-                    one.get("latitude"),
-                    one.get("longitude"),
-                    postcode=one.get("code_postal") or "",
+                    re.sub(r" \d{5} .*", "", shop.get("adresse") or ""),
+                    shop.get("latitude"),
+                    shop.get("longitude"),
+                    postcode=shop.get("code_postal") or "",
                     closed=closed,
                 )
 
@@ -255,21 +258,21 @@ def read_danish(places: list[Place], kind: str, say: Callable[[str], object]) ->
     for _, row in ElementTree.iterparse(io.BytesIO(response.content)):
         if row.find("ID_nummer") is None:
             continue
-        one = {cell.tag: (cell.text or "").strip() for cell in row}
+        business = {cell.tag: (cell.text or "").strip() for cell in row}
         row.clear()
-        if one.get("Virksomhedstype") == "Detail":  # not the wholesalers
+        if business.get("Virksomhedstype") == "Detail":  # not the wholesalers
             day = re.match(
-                r"(\d\d)/(\d\d)/(\d{4})", one.get("Seneste_kontrol_dato", "")
+                r"(\d\d)/(\d\d)/(\d{4})", business.get("Seneste_kontrol_dato", "")
             )  # the month comes first
             found.append(
                 entry(
-                    one["ID_nummer"],
-                    [one.get("Virksomhed")],
-                    one.get("Adresse", ""),
-                    postcode=one.get("Postnummer", ""),
-                    town=one.get("By", ""),
+                    business["ID_nummer"],
+                    [business.get("Virksomhed")],
+                    business.get("Adresse", ""),
+                    postcode=business.get("Postnummer", ""),
+                    town=business.get("By", ""),
                     checked=real_day(f"{day[3]}-{day[1]}-{day[2]}") if day else "",
-                    no_ads=one.get("Reklamebeskyttelse") == "1",
+                    no_ads=business.get("Reklamebeskyttelse") == "1",
                 )
             )
     return found
@@ -279,18 +282,18 @@ def read_norwegian(places: list[Place], kind: str, say: Callable[[str], object])
     response = api.get(NORWEGIAN_LIST, timeout=300)
     response.raise_for_status()
     found: dict[str, Entry] = {}
-    for one in csv.DictReader(
+    for inspection in csv.DictReader(
         io.StringIO(response.content.decode("utf-8-sig"), newline=""), delimiter=";", restval=""
     ):  # a short line must not stop the others
-        number, text = one["tilsynsobjektid"], one["dato"]  # 20112026
+        number, text = inspection["tilsynsobjektid"], inspection["dato"]  # 20112026
         day = real_day(f"{text[4:]}-{text[2:4]}-{text[:2]}")
         if number not in found or day > found[number]["checked"]:
             found[number] = entry(
                 number,
-                [one["navn"]],
-                one["adrlinje1"],
-                postcode=one["postnr"],
-                town=one["poststed"],
+                [inspection["navn"]],
+                inspection["adrlinje1"],
+                postcode=inspection["postnr"],
+                town=inspection["poststed"],
                 checked=day,
             )
     return list(found.values())
