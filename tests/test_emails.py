@@ -137,6 +137,28 @@ def test_the_website_wins_over_an_old_email_on_the_map(sites, ask):
     assert ask("https://c.example/", map_email="info@c.example")["email_status"] == "from the map only"
 
 
+def test_a_phone_that_only_the_website_has(sites, ask):
+    sites[0]["https://a.example/"] = "word " * 30 + '<a href="tel:+494099999">Call</a>'
+    found = ask("https://a.example/")
+    assert (found["phone"], found["phone_status"]) == ("+494099999", "from the website")
+
+
+def test_one_address_on_two_pages_is_still_one(sites, ask):
+    """With two different addresses, nobody can say which one is right."""
+    shown = '<script type="application/ld+json">{{"streetAddress": "{}", "addressLocality": "Berlin"}}</script>'
+    pages, _ = sites
+    pages["https://a.example/"] = "word " * 30 + '<a href="/kontakt">Kontakt</a>' + shown.format("Low Road 3")
+    for street, found in ("Low Road 3", "Low Road 3"), ("Hill 5", ""):
+        pages["https://a.example/kontakt"] = shown.format(street)
+        assert ask("https://a.example/")["address"] == found
+
+
+def test_the_city_alone_is_not_the_name(place):
+    here = place(name="Sangria Lounge", kind="bar")
+    assert emails.has_its_name("sangria", here)
+    assert not emails.has_its_name("berlin", here)
+
+
 def test_an_old_domain_with_a_new_owner(sites, ask):
     pages, _ = sites
     pages["https://a.example/"] = '<a href="tel:+494099999">Call</a> info@a.example, High Street 1'
@@ -221,6 +243,7 @@ def test_the_problems_of_a_website(sites, ask):
 
 @pytest.mark.parametrize("link, known", [
     ('<a href="#menu">Menu</a> <a href="https://www.a.example">Home</a> <a href="/cake.jpg">Cake</a>', True),
+    ('<a href="javascript:openMenu()">Menu</a>', True),
     ('<a href="https://other.example/">Our partner</a> <a href="https://[broken">Shop</a>', True),
     ('<a href="/order">Order a cake</a>', False),  # this page was not read, so we don't know
     ('<a href="https://other.example/">Contact us</a>', False)])

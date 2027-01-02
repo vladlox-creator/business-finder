@@ -94,6 +94,18 @@ def test_a_list_without_positions(place, name, address, postcode, found):
     assert ("id" in here["register"]) is found
 
 
+@pytest.mark.parametrize("name, meters, found", [
+    ("Stein Lounge", 100, True),  # nearly the same name, and close
+    ("Stein Lounge", 200, False),
+    ("Stein", 200, True),
+    ("Stein", 400, False),
+])
+def test_how_far_away_it_can_be(place, name, meters, found):
+    here = place(name=name, address="", latitude=52.5 + meters / 111_000)
+    trust.look_up([here], [entry("1", ["Stein"], "High Street 9", 52.5, 13.4)], "Berlin")
+    assert ("id" in here["register"]) is found
+
+
 def test_an_entry_without_a_name(place):
     here = place(name="!!!")
     trust.look_up([here], [entry("1", [None, "***"], None, 52.5, 13.4)], "Berlin")

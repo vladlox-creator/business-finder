@@ -82,6 +82,16 @@ def test_one_open_row_is_enough(place, first, second, closed):
     assert row["closed"] is closed
 
 
+def test_every_source_is_named_once(place):
+    row = place(phone="", email="", source="OpenStreetMap")
+    fill_empty_cells(row, place(source="Overture"))
+    assert row["source"] == "OpenStreetMap + Overture"
+    fill_empty_cells(row, place(email="info@a.example", source="Overture"))
+    assert row["source"] == "OpenStreetMap + Overture"
+    fill_empty_cells(row, place(source="Somebody"))
+    assert row["source"] == "OpenStreetMap + Overture"  # nothing was copied
+
+
 def test_the_number_comes_first_in_british_addresses():
     assert parse_place(NODE, "Leeds", "gb")["address"] == "34a Parkweg"
 

@@ -77,6 +77,8 @@ WEEK = ('{"openingHoursSpecification": [{"opens": "9:00", "closes": "18:00:00", 
     ('{"openingHoursSpecification": {"opens": "09:00", "closes": "18:00", "validFrom": "2026-12-24"}}', ""),
     ('{"openingHoursSpecification": {"opens": "soon"}}', ""),
     ('{"openingHours": "call us"}', ""),
+    ('{"openingHoursSpecification": [' + MONDAY + ', {"opens": "00:00", "closes": "00:00", "dayOfWeek": "Sunday"}]}',
+     "Mo 09:00-18:00"),  # closed on Sunday
     ("[1, null", ""),
     ('{"openingHours": "Mo,Tu,We,Th,Fr,Sa,Su 09:00-17:00"}', ""),  # nobody filled it in
     ('{"openingHours": "Mo-Fr 09:00-17:00; Sa 10:00-14:00"}', "Mo-Fr 09:00-17:00; Sa 10:00-14:00"),
