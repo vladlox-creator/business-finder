@@ -1,9 +1,11 @@
-"""A second source: Overture Maps, open data about places from Meta, Microsoft, Foursquare and others.
+"""A second source: Overture Maps, open data about places from Meta, Microsoft, Foursquare and
+others.
 
-It fills empty cells of the businesses on the map. Its other businesses are added only if you want them: it knows far
-more than OpenStreetMap in many cities, but also has more old and doubtful ones.
+It fills empty cells of the businesses on the map. Its other businesses are added only if you want
+them: it knows far more than OpenStreetMap in many cities, but also has more old and doubtful ones.
 The data is one very big table in the cloud. DuckDB reads only the rows of one city from it.
 """
+
 import functools
 import itertools
 import re
@@ -25,33 +27,70 @@ MAYBE = 0.3  # enough if the map knows the place too
 
 # What you type -> how Overture calls it
 CATEGORIES = {
-    "bakery": ["bakery"], "bar": ["bar"], "beauty salon": ["beauty_salon"], "bicycle shop": ["bike_store"],
-    "bookshop": ["bookstore"], "cafe": ["cafe", "coffee_shop"], "car dealer": ["auto_dealer", "used_auto_dealer"],
-    "car repair": ["automotive_repair"], "clothes shop": ["clothing_store", "fashion_boutique"],
-    "dentist": ["dental_clinic"], "doctor": ["doctors_office"], "driving school": ["driving_school"],
-    "electrician": ["electrician"], "estate agent": ["real_estate_agent"], "florist": ["florist"], "gym": ["gym"],
-    "hairdresser": ["hair_salon", "barber"], "hotel": ["hotel", "guest_house"],
-    "language school": ["language_school"], "lawyer": ["attorney_or_law_firm"],
+    "bakery": ["bakery"],
+    "bar": ["bar"],
+    "beauty salon": ["beauty_salon"],
+    "bicycle shop": ["bike_store"],
+    "bookshop": ["bookstore"],
+    "cafe": ["cafe", "coffee_shop"],
+    "car dealer": ["auto_dealer", "used_auto_dealer"],
+    "car repair": ["automotive_repair"],
+    "clothes shop": ["clothing_store", "fashion_boutique"],
+    "dentist": ["dental_clinic"],
+    "doctor": ["doctors_office"],
+    "driving school": ["driving_school"],
+    "electrician": ["electrician"],
+    "estate agent": ["real_estate_agent"],
+    "florist": ["florist"],
+    "gym": ["gym"],
+    "hairdresser": ["hair_salon", "barber"],
+    "hotel": ["hotel", "guest_house"],
+    "language school": ["language_school"],
+    "lawyer": ["attorney_or_law_firm"],
     "optician": ["eyewear_store", "optometry"],
-    "pharmacy": ["pharmacy"], "photographer": ["photography_service"], "physiotherapist": ["physical_therapy"],
-    "plumber": ["plumbing"], "restaurant": ["restaurant"], "tattoo studio": ["tattoo_and_piercing"],
+    "pharmacy": ["pharmacy"],
+    "photographer": ["photography_service"],
+    "physiotherapist": ["physical_therapy"],
+    "plumber": ["plumbing"],
+    "restaurant": ["restaurant"],
+    "tattoo studio": ["tattoo_and_piercing"],
     "vet": ["veterinary_care"],
     "toy shop": ["toy_store"],
 }
-# The same business can have another category there: our cafe is their bakery. To fill gaps, the big group is enough
-GROUPS = {"food_and_drink": ["bakery", "bar", "cafe", "restaurant"], "lodging": ["hotel"],
-          "lifestyle_services": ["beauty salon", "hairdresser", "tattoo studio", "vet"],
-          "health_care": ["dentist", "doctor", "physiotherapist", "optician"],
-          "services_and_business": ["electrician", "estate agent", "lawyer", "photographer", "plumber"],
-          "education": ["driving school", "language school"], "travel_and_transportation": ["car repair"],
-          "sports_and_recreation": ["gym"],
-          "shopping": ["bakery", "bicycle shop", "bookshop", "car dealer", "car repair", "clothes shop", "florist",
-                       "optician", "pharmacy", "toy shop"]}
+# The same business can have another category there: our cafe is their bakery. To fill gaps, the big
+# group is enough
+GROUPS = {
+    "food_and_drink": ["bakery", "bar", "cafe", "restaurant"],
+    "lodging": ["hotel"],
+    "lifestyle_services": ["beauty salon", "hairdresser", "tattoo studio", "vet"],
+    "health_care": ["dentist", "doctor", "physiotherapist", "optician"],
+    "services_and_business": ["electrician", "estate agent", "lawyer", "photographer", "plumber"],
+    "education": ["driving school", "language school"],
+    "travel_and_transportation": ["car repair"],
+    "sports_and_recreation": ["gym"],
+    "shopping": [
+        "bakery",
+        "bicycle shop",
+        "bookshop",
+        "car dealer",
+        "car repair",
+        "clothes shop",
+        "florist",
+        "optician",
+        "pharmacy",
+        "toy shop",
+    ],
+}
 
 
 def newest_release():
-    """Return the name of the newest release, for example 2026-12-16.0. Old ones are deleted after some weeks."""
-    response = api.get(BUCKET, params={"list-type": "2", "prefix": "release/", "delimiter": "/"}, timeout=60)
+    """Return the name of the newest release, for example 2026-12-16.0.
+
+    Old ones are deleted after some weeks.
+    """
+    response = api.get(
+        BUCKET, params={"list-type": "2", "prefix": "release/", "delimiter": "/"}, timeout=60
+    )
     response.raise_for_status()
     releases = re.findall(r"<Prefix>release/(\d{4}-\d\d-\d\d\.\d+)/</Prefix>", response.text)
     if not releases:
@@ -62,17 +101,21 @@ def newest_release():
 def find_more(kind, rings, city):
     """Return the businesses inside the border as rows, like parse_place() does for OpenStreetMap.
 
-    Rows that are not "sure" are only good enough to fill the gaps of a business that the map knows too.
+    Rows that are not "sure" are only good enough to fill the gaps of a business that the map knows
+    too.
     """
     points = [point for ring in rings for point in ring]
     west, east = min(x for x, _ in points), max(x for x, _ in points)
     south, north = min(y for _, y in points), max(y for _, y in points)
-    files = f"s3://overturemaps-us-west-2/release/{newest_release()}/theme=places/type=place/*.parquet"
+    files = (
+        f"s3://overturemaps-us-west-2/release/{newest_release()}/theme=places/type=place/*.parquet"
+    )
     groups = [group for group, kinds in GROUPS.items() if kind in kinds]
     try:
         with duckdb.connect() as cloud:
             cloud.execute("INSTALL httpfs; LOAD httpfs; SET s3_region = 'us-west-2'")
-            found = cloud.execute("""
+            found = cloud.execute(
+                """
                 SELECT id, names."primary", addresses[1].freeform, addresses[1].postcode, addresses[1].locality,
                        phones, websites, emails, bbox.xmin, bbox.ymin, sources[1].dataset, sources[1].license,
                        confidence, confidence >= ? AND list_has_any(taxonomy.hierarchy, ?)
@@ -80,15 +123,34 @@ def find_more(kind, rings, city):
                 WHERE bbox.xmin BETWEEN ? AND ? AND bbox.ymin BETWEEN ? AND ?
                   AND confidence >= ? AND operating_status IS DISTINCT FROM 'permanently_closed'
                   AND list_contains(?, taxonomy.hierarchy[1])""",
-                [SURE, CATEGORIES[kind], files, west, east, south, north, MAYBE, groups]).fetchall()
+                [SURE, CATEGORIES[kind], files, west, east, south, north, MAYBE, groups],
+            ).fetchall()
     except duckdb.Error as problem:
         raise ValueError(f"Overture did not answer: {str(problem)[:200]}") from problem
-    return [make_row(place, city) for place in found if place[1] and is_inside(place[8], place[9], rings)]
+    return [
+        make_row(place, city)
+        for place in found
+        if place[1] and is_inside(place[8], place[9], rings)
+    ]
 
 
 def make_row(place, city):
-    (number, name, address, postcode, town, phones, websites, emails, longitude, latitude, company, license_name,
-     confidence, sure) = place
+    (
+        number,
+        name,
+        address,
+        postcode,
+        town,
+        phones,
+        websites,
+        emails,
+        longitude,
+        latitude,
+        company,
+        license_name,
+        confidence,
+        sure,
+    ) = place
     return {
         "id": f"overture/{number}",
         "name": " ".join(name.split()),
@@ -102,7 +164,7 @@ def make_row(place, city):
         "latitude": latitude,
         "longitude": longitude,
         "map_link": f"https://www.openstreetmap.org/?mlat={latitude:.6f}&mlon={longitude:.6f}#map=18/{latitude:.6f}/"
-                    f"{longitude:.6f}",
+        f"{longitude:.6f}",
         "chain": False,
         "unsure_website": True,
         "on_both_maps": False,
@@ -125,29 +187,47 @@ def keys(place):
 
 @functools.lru_cache(maxsize=50_000)
 def core(name, city):
-    """The words that make a name special: Hotel Stein, Stein and Stein Hotel Salzburg are all {stein}."""
+    """The words that make a name special.
+
+    Hotel Stein, Stein and Stein Hotel Salzburg are all {stein}.
+    """
     return frozenset(simplify(name).split()) - GENERAL_WORDS - set(simplify(city).split())
 
 
 def is_own_name(website, place):
-    """hotel-stein-graz.at and stein.wixsite.com belong to Hotel Stein in Graz. stein-band.at may not."""
+    """hotel-stein-graz.at and stein.wixsite.com belong to Hotel Stein in Graz.
+
+    Stein-band.at may not.
+    """
     host = (urlsplit(website).hostname or "").removeprefix("www.")
     ending = main_domain(host).partition(".")[2]
     return any(is_made_of(part, place) for part in host.removesuffix(f".{ending}").split("."))
 
 
 def has_other_contacts(place, other):
-    """Both have a phone or both have a website, but not the same one: a hotel and the restaurant next door."""
+    """Both have a phone or both have a website, but not the same one.
+
+    A hotel and the restaurant next door.
+    """
     ours, theirs = set(keys(place)), set(keys(other))
-    return any(mine and yours and not mine & yours for mine, yours in (
-        ({key for key in ours if key.isdigit()}, {key for key in theirs if key.isdigit()}),
-        ({key for key in ours if not key.isdigit()}, {key for key in theirs if not key.isdigit()})))
+    return any(
+        mine and yours and not mine & yours
+        for mine, yours in (
+            ({key for key in ours if key.isdigit()}, {key for key in theirs if key.isdigit()}),
+            (
+                {key for key in ours if not key.isdigit()},
+                {key for key in theirs if not key.isdigit()},
+            ),
+        )
+    )
 
 
 def is_hotel_and_restaurant(name, other):
     """Restaurant Stein in the house of Hotel Stein often has its own website."""
     one, two = simplify(name), simplify(other)
-    return ("hotel" in one) != ("hotel" in two) and bool(FOOD & set((two if "hotel" in one else one).split()))
+    return ("hotel" in one) != ("hotel" in two) and bool(
+        FOOD & set((two if "hotel" in one else one).split())
+    )
 
 
 def same_address(place, other):
@@ -163,17 +243,27 @@ def in_one_word(name):
 def is_nearly_same(one, two):
     """The quick questions come first: they take less time, and rule out most names."""
     compare = SequenceMatcher(None, one, two)
-    return all(ratio() >= 0.88 for ratio in (compare.real_quick_ratio, compare.quick_ratio, compare.ratio))
+    return all(
+        ratio() >= 0.88 for ratio in (compare.real_quick_ratio, compare.quick_ratio, compare.ratio)
+    )
 
 
 def likeness(name, other, city):
-    """Return 3 for the same name, 2 for nearly the same, 1 if one name is a part of the other, or 0."""
+    """Say how similar two names are.
+
+    3 is the same name, 2 nearly the same, 1 means that one is a part of the other, and 0 is
+    different.
+    """
     full, full_other = in_one_word(name), in_one_word(other)
     words, words_other = core(name, city), core(other, city)
     if (full and full == full_other) or (words and words == words_other):
         return 3
-    # Lokal Mueller and Lokal Müller, Cafe Fontana and Caffe Fontana. Short names are too easy to mix up
-    for one, two, least in ((full, full_other, 6), ("".join(sorted(words)), "".join(sorted(words_other)), 5)):
+    # Lokal Mueller and Lokal Müller, Cafe Fontana and Caffe Fontana. Short names are too easy to
+    # mix up
+    for one, two, least in (
+        (full, full_other, 6),
+        ("".join(sorted(words)), "".join(sorted(words_other)), 5),
+    ):
         if min(len(one), len(two)) >= least and is_nearly_same(one, two):
             return 2
     shared = words & words_other
@@ -181,7 +271,10 @@ def likeness(name, other, city):
 
 
 def match(place, other, city):
-    """Say how sure it is that two rows are the same business: from 6, the best, to 0, which means no."""
+    """Say how sure it is that two rows are the same business.
+
+    From 6, the best, to 0, which means no.
+    """
     away, close = meters(place, other), same_address(place, other)
     if away > 300 and not close:
         return 0
@@ -190,9 +283,13 @@ def match(place, other, city):
         return 3 + like if like or other.get("sure", True) else 0
     if not like or away > 300 or is_hotel_and_restaurant(place["name"], other["name"]):
         return 0
-    conflict, addresses = has_other_contacts(place, other), bool(place["address"] and other["address"])
+    conflict, addresses = (
+        has_other_contacts(place, other),
+        bool(place["address"] and other["address"]),
+    )
     if like == 3:
-        # One business can have an old and a new phone number, but then the full name must be the same
+        # One business can have an old and a new phone number, but then the full name must be the
+        # same
         if conflict and simplify(place["name"]) != simplify(other["name"]):
             return 0
         return 3 if away < 60 or close or (away < 150 and not conflict and not addresses) else 0
@@ -217,7 +314,12 @@ def finder_for(places):
         north, east = round(row["latitude"], 2), round(row["longitude"], 2)
         steps = itertools.product((-0.01, 0, 0.01), repeat=2)
         around = [(round(north + up, 2), round(east + right, 2)) for up, right in steps]
-        return {place["id"]: place for square in (*around, *keys(row)) for place in squares.get(square, ())}.values()
+        return {
+            place["id"]: place
+            for square in (*around, *keys(row))
+            for place in squares.get(square, ())
+        }.values()
+
     return candidates
 
 
@@ -227,14 +329,21 @@ def has_link_only(place):
 
 
 def merge(places, more, city=""):
-    """Fill the gaps of the places with the same business in the other source, and add its other sure businesses."""
+    """Fill the gaps of the places from the other source, and add its other sure businesses."""
     result = [{**place, "on_both_maps": False} for place in places]
     candidates = finder_for(result)
     partners: dict[int, list[tuple]] = {}
     new = []
     for row in more:
-        found = sorted(((points, -meters(place, row), index, place) for index, place in enumerate(candidates(row))
-                        if (points := match(place, row, city))), key=lambda one: one[:3], reverse=True)
+        found = sorted(
+            (
+                (points, -meters(place, row), index, place)
+                for index, place in enumerate(candidates(row))
+                if (points := match(place, row, city))
+            ),
+            key=lambda one: one[:3],
+            reverse=True,
+        )
         if not found:
             new.append(row)
             continue
@@ -247,9 +356,13 @@ def merge(places, more, city=""):
         else:
             new.append(row)
     for place in result:
-        # The best match first. A link to Facebook or Booking only counts if no other row has a real website
-        for _, row in sorted(partners.get(id(place), []), reverse=True,
-                             key=lambda one: (one[0], not has_link_only(one[1]), one[1].get("confidence", 1))):
+        # The best match first. A link to Facebook or Booking only counts if no other row has a real
+        # website
+        for _, row in sorted(
+            partners.get(id(place), []),
+            reverse=True,
+            key=lambda one: (one[0], not has_link_only(one[1]), one[1].get("confidence", 1)),
+        ):
             if row["website"] and has_link_only(place) and not has_link_only(row):
                 place["website"] = ""
             fill_empty_cells(place, row)
@@ -261,8 +374,16 @@ def without_repeats(rows):
     kept: list[dict] = []
     known: dict[str, list[dict]] = {}
     for row in rows:
-        same = next((other for key in keys(row) for other in known.get(key, []) if meters(row, other) < 300
-                     or row["address"].casefold() == other["address"].casefold() != ""), None)
+        same = next(
+            (
+                other
+                for key in keys(row)
+                for other in known.get(key, [])
+                if meters(row, other) < 300
+                or row["address"].casefold() == other["address"].casefold() != ""
+            ),
+            None,
+        )
         if same:
             fill_empty_cells(same, row)
         else:

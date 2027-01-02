@@ -1,4 +1,5 @@
 """Download pages politely and safely: every request of this program goes through here."""
+
 import functools
 import html
 import ipaddress
@@ -24,17 +25,30 @@ MAX_BYTES = 3_000_000
 MAX_SECONDS = 30
 WITH_IPV4 = ipaddress.ip_network("64:ff9b::/96"), ipaddress.ip_network("::/96")
 
-# A small page that only sends the browser to another one: <meta http-equiv="refresh" content="0; url=/start">
-FORWARD = re.compile(r"""<meta[^>]*http-equiv=["']?refresh\b[^>]*content=["']?\s*[0-3]\s*;"""
-                     r"""\s*url=\s*["']?([^"'>\s]+)""", re.I)
+# A small page that only sends the browser to another one: <meta http-equiv="refresh" content="0;
+# url=/start">
+FORWARD = re.compile(
+    r"""<meta[^>]*http-equiv=["']?refresh\b[^>]*content=["']?\s*[0-3]\s*;"""
+    r"""\s*url=\s*["']?([^"'>\s]+)""",
+    re.I,
+)
 
 # The two OpenStreetMap services get a second chance when they are busy. Small websites don't:
 # if one does not answer, it is better to leave it alone.
 api = requests.Session()
 api.headers["User-Agent"] = USER_AGENT
-api.mount("https://", HTTPAdapter(max_retries=Retry(
-    total=4, backoff_factor=5, status_forcelist=[429, 502, 503, 504], allowed_methods=["GET", "POST"],
-    retry_after_max=90)))
+api.mount(
+    "https://",
+    HTTPAdapter(
+        max_retries=Retry(
+            total=4,
+            backoff_factor=5,
+            status_forcelist=[429, 502, 503, 504],
+            allowed_methods=["GET", "POST"],
+            retry_after_max=90,
+        )
+    ),
+)
 
 last_visit: dict[str, float] = {}  # website -> when we last asked it for something
 own = threading.local()
@@ -49,7 +63,10 @@ def session():
 
 
 def look_up(host):
-    """Ask twice before saying that a name does not exist: under load, the first answer can be wrong."""
+    """Ask twice before saying that a name does not exist.
+
+    Under load, the first answer can be wrong.
+    """
     try:
         return socket.getaddrinfo(host, None)
     except socket.gaierror:
@@ -58,10 +75,13 @@ def look_up(host):
 
 
 def is_public(address):
-    """Also for the IPv6 forms with an IPv4 address inside: 64:ff9b::7f00:1 and ::7f00:1 can mean 127.0.0.1."""
+    """Also for the IPv6 forms with an IPv4 address inside.
+
+    64:ff9b::7f00:1 and ::7f00:1 can mean 127.0.0.1.
+    """
     ip = ipaddress.ip_address(address)
     if ip.version == 6 and any(ip in network for network in WITH_IPV4):
-        ip = ipaddress.ip_address(int(ip) & 0xffff_ffff)
+        ip = ipaddress.ip_address(int(ip) & 0xFFFF_FFFF)
     return ip.is_global
 
 
@@ -69,8 +89,8 @@ def check_address(url):
     """Allow only normal public websites.
 
     Anyone can write any link on the map, also http://192.168.1.1 or http://localhost, and a
-    program must not open those on your own network. (The name is looked up once here and once by the
-    download, so a very determined attacker could still answer differently the second time.)
+    program must not open those on your own network. (The name is looked up once here and once by
+    the download, so a very determined attacker could still answer differently the second time.)
     """
     parts = urlsplit(url)
     if parts.scheme not in ("http", "https") or not parts.hostname:
@@ -92,7 +112,8 @@ def download(url):
     try:
         with session().get(url, timeout=15, stream=True, allow_redirects=False) as response:
             body = b""
-            # read1 returns what has arrived. To wait for a full part could take hours if a website is very slow
+            # read1 returns what has arrived. To wait for a full part could take hours if a website
+            # is very slow
             while part := response.raw.read1(50_000, decode_content=True):
                 body += part
                 if len(body) > MAX_BYTES or time.monotonic() > end:
@@ -115,7 +136,9 @@ def follow(url, check):
             if step == 0:
                 raise
             # The first name exists. A forward to a wrong one does not mean that the website is gone
-            raise requests.ConnectionError(f"it forwards to a name that does not exist: {url}") from problem
+            raise requests.ConnectionError(
+                f"it forwards to a name that does not exist: {url}"
+            ) from problem
         if not response.is_redirect:
             response.url = url
             return response
@@ -145,7 +168,10 @@ def check_robots(url):
 
 
 def get_page(url, again=True):
-    """Download a page of a business website, only if its robots.txt allows it. Go on once if it only forwards."""
+    """Download a page of a business website, only if its robots.txt allows it.
+
+    Go on once if it only forwards.
+    """
     response = follow(url, check_robots)
     response.raise_for_status()
     if "html" not in response.headers.get("content-type", "html"):

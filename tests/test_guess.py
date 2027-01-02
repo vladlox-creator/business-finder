@@ -14,16 +14,20 @@ def web(monkeypatch):
     def visit(website, places):
         opened.append(website)
         return [{"phone_status": names[website.removeprefix("http://")], "address_status": ""}]
+
     monkeypatch.setattr(guess, "exists", lambda host: host in names)
     monkeypatch.setattr(guess, "visit", visit)
     return names, opened
 
 
-@pytest.mark.parametrize("name, city, country, first", [
-    ("Dragon Peak", "Galway", "ie", ["dragonpeak.ie", "dragonpeak.com", "dragon-peak.ie"]),
-    ("Café Müller", "Graz", "at", ["cafemueller.at", "cafemueller.com", "cafe-mueller.at"]),
-    ("Joe's", "Leeds", "gb", ["joes.co.uk", "joes.com", "joesleeds.co.uk"]),
-])
+@pytest.mark.parametrize(
+    "name, city, country, first",
+    [
+        ("Dragon Peak", "Galway", "ie", ["dragonpeak.ie", "dragonpeak.com", "dragon-peak.ie"]),
+        ("Café Müller", "Graz", "at", ["cafemueller.at", "cafemueller.com", "cafe-mueller.at"]),
+        ("Joe's", "Leeds", "gb", ["joes.co.uk", "joes.com", "joesleeds.co.uk"]),
+    ],
+)
 def test_likely_names(name, city, country, first):
     assert guess.addresses(name, city, country)[:3] == first
 

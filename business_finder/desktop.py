@@ -4,6 +4,7 @@ With --shortcut, it puts an icon on the desktop of Windows instead.
 
 The lists and notes are in the folder "Business Finder" in your home folder.
 """
+
 import ctypes
 import os
 import socket
@@ -38,7 +39,9 @@ def start_server(folder, port=PORT):
         pass  # a clear error now is better than one in the window
     place = socket.socket()
     # Windows lets two programs share an address if one of them does not say no
-    place.setsockopt(socket.SOL_SOCKET, getattr(socket, "SO_EXCLUSIVEADDRUSE", socket.SO_REUSEADDR), 1)
+    place.setsockopt(
+        socket.SOL_SOCKET, getattr(socket, "SO_EXCLUSIVEADDRUSE", socket.SO_REUSEADDR), 1
+    )
     try:
         place.bind(("127.0.0.1", port))
     except OSError:
@@ -79,15 +82,21 @@ def main():
     address = f"http://127.0.0.1:{server.effective_port}"
     try:
         import webview
-    except ImportError:  # on Linux the window needs more programs, so there the browser is the window
+    except (
+        ImportError
+    ):  # on Linux the window needs more programs, so there the browser is the window
         print(f"Open {address} in your browser. Press Ctrl+C here to close the app.")
         webbrowser.open(address)
         while True:
             time.sleep(3600)
     if sys.platform == "win32":  # without its own name, the taskbar shows the icon of Python
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("vladlox-creator.business-finder")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+            "vladlox-creator.business-finder"
+        )
     webview.settings["ALLOW_DOWNLOADS"] = True  # for the Excel file
-    webview.create_window(TITLE, address, width=1280, height=860, min_size=(380, 500), text_select=True)
+    webview.create_window(
+        TITLE, address, width=1280, height=860, min_size=(380, 500), text_select=True
+    )
     webview.start(icon=str(ICON), private_mode=False, storage_path=str(folder / "window"))
 
 
@@ -108,8 +117,12 @@ def add_shortcut():
     python = Path(sys.executable).with_name("pythonw.exe")
     if not python.is_file():
         sys.exit("This works only on Windows. Start the app with: business-finder-app")
-    made = subprocess.run(["powershell", "-NoProfile", "-Command", SHORTCUT], capture_output=True, text=True,
-                          env={**os.environ, "FINDER_PYTHON": str(python), "FINDER_ICON": str(ICON)})
+    made = subprocess.run(
+        ["powershell", "-NoProfile", "-Command", SHORTCUT],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "FINDER_PYTHON": str(python), "FINDER_ICON": str(ICON)},
+    )
     if made.returncode:
         sys.exit(f"The shortcut did not work: {made.stderr.strip()[:300]}")
     print("Done: the icon is on your desktop")

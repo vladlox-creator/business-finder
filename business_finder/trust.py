@@ -1,8 +1,10 @@
 """Say how sure it is that a business is open, and why.
 
-I compared 838 cafes, restaurants and bars in three UK cities with the official list of food businesses. If their own
-website shows the same address, 92% were in it. If two map sources know them, 71%. If only one does, 49%.
+I compared 838 cafes, restaurants and bars in three UK cities with the official list of food
+businesses. If their own website shows the same address, 92% were in it. If two map sources know
+them, 71%. If only one does, 49%.
 """
+
 import itertools
 import re
 from datetime import date
@@ -20,15 +22,24 @@ RANK = (OPEN, PROBABLY, "", UNSURE)
 def is_same_name(name, other, city):
     """At one address, much less is enough: Cafe #9 is Cafe No. 9, and Daff is Daffodil.
 
-    One word that says something about the business, or two that many others have too: Chicken Shack is fine.
+    One word that says something about the business, or two that many others have too: Chicken Shack
+    is fine.
     """
+
     def words(text):
-        return {word for word in simplify(re.sub("['’`]", "", text)).split()
-                if word not in GENERAL_WORDS | NOT_A_NAME and word not in simplify(city).split()
-                and (len(word) > 1 or word.isdigit())}
+        return {
+            word
+            for word in simplify(re.sub("['’`]", "", text)).split()
+            if word not in GENERAL_WORDS | NOT_A_NAME
+            and word not in simplify(city).split()
+            and (len(word) > 1 or word.isdigit())
+        }
+
     common = set()
     for one, two in itertools.product(words(name), words(other)):
-        if one == two or (min(len(one), len(two)) >= 4 and (one.startswith(two) or two.startswith(one))):
+        if one == two or (
+            min(len(one), len(two)) >= 4 and (one.startswith(two) or two.startswith(one))
+        ):
             if not {one, two} & FOOD_WORDS:
                 return True
             common.add(one)
@@ -43,7 +54,10 @@ def house(address):
 
 
 def finder_of(register):
-    """Return a function that lists the entries that could be a business: near it, or with its street or name."""
+    """Return a function that lists the entries that could be a business.
+
+    Near it, or with its street or name.
+    """
     known: dict[tuple, list[dict]] = {}
     for entry in register:
         signs = [("name", simplify(name)) for name in entry["names"]]
@@ -60,11 +74,15 @@ def finder_of(register):
         signs = [(round(north + up, 2), round(east + right, 2)) for up, right in steps]
         signs += [("name", simplify(place["name"])), ("street", house(place["address"]))]
         return {entry["id"]: entry for sign in signs for entry in known.get(sign, ())}.values()
+
     return candidates
 
 
 def look_up(places, register, city):
-    """Write into every place what the official list says: the entry, or who else is at this address."""
+    """Write into every place what the official list says.
+
+    The entry, or who else is at this address.
+    """
     candidates = finder_of(register)
     for place in places:
         street = simple_street(place["address"].split(",")[0])
@@ -81,16 +99,22 @@ def look_up(places, register, city):
             else:  # without a position, the postcode or the town must be the same
                 postcode = bool(place["postcode"]) and place["postcode"] == entry["postcode"]
                 town = simplify(entry["town"])  # Aarhus C is a part of Aarhus
-                if not postcode and not any(town.startswith(simplify(name)) for name in (city, place["city"]) if name):
+                if not postcode and not any(
+                    town.startswith(simplify(name)) for name in (city, place["city"]) if name
+                ):
                     continue
                 enough = like == 3 and (postcode or here)
-            if enough or (here and any(is_same_name(place["name"], name, city) for name in entry["names"])):
+            if enough or (
+                here and any(is_same_name(place["name"], name, city) for name in entry["names"])
+            ):
                 same.append((not entry["closed"], like, here, -away, entry["id"], entry))
             elif here and not entry["closed"]:
                 others.append(entry["names"][0])
         if same:
             entry = max(same)[-1]
-            place["register"] = {name: entry[name] for name in ("id", "checked", "closed", "no_ads")}
+            place["register"] = {
+                name: entry[name] for name in ("id", "checked", "closed", "no_ads")
+            }
         else:
             place["register"] = {"other": min(others, default="")}
 
@@ -104,7 +128,10 @@ def month(text):
 
 
 def trust(place):
-    """Return how sure it is that a business is open, and the reason. An old list does not say it: then it is empty."""
+    """Return how sure it is that a business is open, and the reason.
+
+    An old list does not say it: then it is empty.
+    """
     if place.get("closed"):
         return "", ""
     found = place.get("register") or {}
@@ -115,10 +142,15 @@ def trust(place):
         found, closed = {}, ""
     if "id" in found and not closed:
         checked = month(found.get("checked", ""))
-        return OPEN, f"It is in {official.name}" + (f", and the last inspection was in {checked}" if checked else "")
+        return OPEN, f"It is in {official.name}" + (
+            f", and the last inspection was in {checked}" if checked else ""
+        )
     complete = bool(found) and "id" not in found and official.complete and place.get("kind") in FOOD
     if complete and found.get("other"):  # an old website can stay online for years
-        return UNSURE, f"{official.name[0].upper()}{official.name[1:]} has {found['other']} at this address"
+        return (
+            UNSURE,
+            f"{official.name[0].upper()}{official.name[1:]} has {found['other']} at this address",
+        )
     doubt = ""
     if closed:
         doubt = f"{official.name} says that it closed in {month(closed)}"

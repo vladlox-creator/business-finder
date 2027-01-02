@@ -1,4 +1,12 @@
-from business_finder.storage import check_name, days_ago, forget_old, known_check, open_db, remember, save
+from business_finder.storage import (
+    check_name,
+    days_ago,
+    forget_old,
+    known_check,
+    open_db,
+    remember,
+    save,
+)
 
 
 def test_a_question_is_asked_once_a_week():
@@ -7,6 +15,7 @@ def test_a_question_is_asked_once_a_week():
     def ask():
         asked.append(1)
         return ["café"]
+
     assert remember(db, "Berlin", ask, days=7) == ["café"]
     assert remember(db, "Berlin", ask, days=7) == ["café"]
     assert len(asked) == 1
@@ -26,7 +35,9 @@ def test_websites_are_checked_again_later(place):
     save(db, check_name(place()), {"read": True, "problems": []})
     save(db, check_name(down), {"read": False})
     assert known_check(db, place()) and known_check(db, down)
-    assert not known_check(db, place(phone="+49 30 9"))  # the map has changed, so the answer is too old
+    assert not known_check(
+        db, place(phone="+49 30 9")
+    )  # the map has changed, so the answer is too old
     db.execute("UPDATE answers SET saved_at = ?", (days_ago(2),))
     assert known_check(db, place()) and not known_check(db, down)
     db.execute("UPDATE answers SET saved_at = ?", (days_ago(31),))

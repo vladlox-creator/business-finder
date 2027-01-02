@@ -11,13 +11,19 @@ def jobs_db(monkeypatch, tmp_path):
     monkeypatch.setenv("JOBS_DB", str(file))
     db = sqlite3.connect(file)
     with db:
-        db.execute("CREATE TABLE jobs (source, title, company, location, remote, skills, tags, posted_at, url, "
-                   "still_listed)")
-        db.executemany("INSERT INTO jobs VALUES ('Site', ?, 'Acme', ?, ?, ?, NULL, ?, 'https://jobs.example', ?)", [
-            ("Python developer", "Berlin", 0, "Python, SQL", "2026-12-01", 1),
-            ("Web designer", "Anywhere", 1, None, "2026-12-03", 1),
-            ("Python teacher", "Anywhere", 1, "Python", "2026-12-02", 1),
-            ("Python tester", "Anywhere", 1, "Python", "2026-12-04", 0)])
+        db.execute(
+            "CREATE TABLE jobs (source, title, company, location, remote, skills, tags, posted_at, url, "
+            "still_listed)"
+        )
+        db.executemany(
+            "INSERT INTO jobs VALUES ('Site', ?, 'Acme', ?, ?, ?, NULL, ?, 'https://jobs.example', ?)",
+            [
+                ("Python developer", "Berlin", 0, "Python, SQL", "2026-12-01", 1),
+                ("Web designer", "Anywhere", 1, None, "2026-12-03", 1),
+                ("Python teacher", "Anywhere", 1, "Python", "2026-12-02", 1),
+                ("Python tester", "Anywhere", 1, "Python", "2026-12-04", 0),
+            ],
+        )
     db.close()
     return file
 
@@ -27,7 +33,11 @@ def titles(*args, **kwargs):
 
 
 def test_find_jobs(jobs_db):
-    assert titles() == ["Web designer", "Python teacher", "Python developer"]  # the newest first, only open ones
+    assert titles() == [
+        "Web designer",
+        "Python teacher",
+        "Python developer",
+    ]  # the newest first, only open ones
     assert titles("PYTHON") == ["Python teacher", "Python developer"]
     assert titles("python berlin") == ["Python developer"]
     assert titles("python", remote=True) == ["Python teacher"]

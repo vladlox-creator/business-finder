@@ -3,6 +3,7 @@
 Only addresses of the business itself count, such as info@ or praxis@. An address that looks like
 a person's (anna.schmidt@) is never saved, even if it is the only one on the page.
 """
+
 import re
 
 from business_finder.check import simplify
@@ -18,7 +19,9 @@ from business_finder.words import (
     TITLES,
 )
 
-EMAIL = re.compile(r"(?<![\w.+-])[a-z0-9][\w.+-]*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?![\w-])", re.I)
+EMAIL = re.compile(
+    r"(?<![\w.+-])[a-z0-9][\w.+-]*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?![\w-])", re.I
+)
 
 
 def is_business_email(email):
@@ -33,12 +36,17 @@ def is_business_email(email):
 def main_domain(host):
     """www.shop.example.co.uk -> example.co.uk"""
     parts = (host or "").lower().rstrip(".").split(".")
-    short = len(parts) > 2 and len(parts[-1]) == 2 and parts[-2] in ("ac", "co", "com", "gov", "net", "org")
-    return ".".join(parts[-3 if short else -2:])
+    short = (
+        len(parts) > 2
+        and len(parts[-1]) == 2
+        and parts[-2] in ("ac", "co", "com", "gov", "net", "org")
+    )
+    return ".".join(parts[-3 if short else -2 :])
 
 
 def same_owner(domain, own_domains):
-    """city-dent.de and city-dent.com have one owner, and so have praxis-mitte.de and praxismitte.de."""
+    """Say if two domains have one owner, like city-dent.de and city-dent.com."""
+
     def brand(name):
         name = name.split(".")[0]
         if name.startswith("xn--"):  # how the internet writes names with letters like ä
@@ -46,8 +54,11 @@ def same_owner(domain, own_domains):
         for letter, plain in ("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss"), ("-", ""):
             name = name.replace(letter, plain)
         return name
+
     domain = main_domain(domain)
-    return domain in own_domains or (len(brand(domain)) > 5 and brand(domain) in map(brand, own_domains))
+    return domain in own_domains or (
+        len(brand(domain)) > 5 and brand(domain) in map(brand, own_domains)
+    )
 
 
 def is_named_after(email, place):
@@ -60,9 +71,15 @@ def is_named_after(email, place):
     full = simplify(re.sub("['’]", "", place["name"])).split()
     words = full[1:] if len(full) > 1 and full[0] in ("the", "cafe") else full
     street = simplify(place["address"]).split()
-    if name in ("".join(street), "".join(street[:1] + street[-1:])) and any(map(str.isdigit, street)):
+    if name in ("".join(street), "".join(street[:1] + street[-1:])) and any(
+        map(str.isdigit, street)
+    ):
         return True
-    if len(name) < 4 or re.sub(r"\d+$", "", name) not in ("".join(full), "".join(words)) or TITLES & set(words):
+    if (
+        len(name) < 4
+        or re.sub(r"\d+$", "", name) not in ("".join(full), "".join(words))
+        or TITLES & set(words)
+    ):
         return False
     if NOT_A_NAME & set(words):
         return True
@@ -71,9 +88,18 @@ def is_named_after(email, place):
 
 
 def is_made_of(text, place, other_letters=3):
-    """hotel-stein-graz has only words of Hotel Stein in Graz and general ones. stein-band has another one."""
-    own = {word for word in simplify(f"{place['name']} {place['city']} {place['address']}").split() if len(word) > 1}
-    general = {word for word in NOT_A_NAME | GENERAL_WORDS if len(word) > 3}  # a short one is in many others
+    """hotel-stein-graz has only words of Hotel Stein in Graz and general ones.
+
+    Stein-band has another one.
+    """
+    own = {
+        word
+        for word in simplify(f"{place['name']} {place['city']} {place['address']}").split()
+        if len(word) > 1
+    }
+    general = {
+        word for word in NOT_A_NAME | GENERAL_WORDS if len(word) > 3
+    }  # a short one is in many others
     text = re.sub(r"[\W\d_]", "", simplify(text))
     for word in sorted(own | general, key=len, reverse=True):
         text = text.replace(word, " ")
@@ -82,23 +108,38 @@ def is_made_of(text, place, other_letters=3):
 
 def name_words(place):
     """The words of the name that are not general: sangria for the Restaurant Sangria."""
-    return [word for word in simplify(re.sub("['’]", "", place["name"])).split()
-            if word not in GENERAL_WORDS and len(word) > 2]
+    return [
+        word
+        for word in simplify(re.sub("['’]", "", place["name"])).split()
+        if word not in GENERAL_WORDS and len(word) > 2
+    ]
 
 
 def can_be_a_person(place):
-    """Anna Schmidt is a person, also when it is the name of a business. Gatto Rosso can't be told apart from that."""
+    """Anna Schmidt is a person, also when it is the name of a business.
+
+    Gatto Rosso can't be told apart from that.
+    """
     words = simplify(re.sub("['’]", "", place["name"])).split()
-    return place["kind"] in NAMED_AFTER_PEOPLE or (len(words) == 2 and not set(words) & (NOT_A_NAME | ARTICLES)
-                                                   and all(map(str.isalpha, words)))
+    return place["kind"] in NAMED_AFTER_PEOPLE or (
+        len(words) == 2
+        and not set(words) & (NOT_A_NAME | ARTICLES)
+        and all(map(str.isalpha, words))
+    )
 
 
 def has_its_name(text, place, other_letters=3):
-    """sangriagalway and thepurpledooryork: the name of the business, the city and general words, but nothing else."""
+    """sangriagalway and thepurpledooryork.
+
+    The name of the business, the city and general words, but nothing else.
+    """
     plain = re.sub(r"[\W_]", "", simplify(text))
     words = name_words(place)
-    return bool(words) and is_made_of(text, place, other_letters) and (
-        "".join(words) in plain or any(len(word) >= 5 and word in plain for word in words))
+    return (
+        bool(words)
+        and is_made_of(text, place, other_letters)
+        and ("".join(words) in plain or any(len(word) >= 5 and word in plain for word in words))
+    )
 
 
 def is_branch(email, place):
@@ -117,17 +158,30 @@ def choose_email(emails, domains=(), place=None):
         email = email.lower()
         domain = email.split("@")[1]
         free = FREE_MAIL.fullmatch(domain)
-        own = same_owner(domain, domains) or bool(place and domains and not free and has_its_name(
-            main_domain(domain).split(".")[0], place))  # art-floral.de also belongs to Art Floral
+        own = same_owner(domain, domains) or bool(
+            place
+            and domains
+            and not free
+            and has_its_name(main_domain(domain).split(".")[0], place)
+        )  # art-floral.de also belongs to Art Floral
         if domains and not own and not free:
             continue
-        named = place is not None and (is_named_after(email, place) or (own and is_branch(email, place)) or (
-            not can_be_a_person(place) and not NOT_FOR_CUSTOMERS & set(re.split(r"[\W\d_]+", email.split("@")[0]))
-            and has_its_name(email.split("@")[0], place, other_letters=0)))  # f.kaden@ is a person
+        named = place is not None and (
+            is_named_after(email, place)
+            or (own and is_branch(email, place))
+            or (
+                not can_be_a_person(place)
+                and not NOT_FOR_CUSTOMERS & set(re.split(r"[\W\d_]+", email.split("@")[0]))
+                and has_its_name(email.split("@")[0], place, other_letters=0)
+            )
+        )  # f.kaden@ is a person
         if not named and not is_business_email(email):
             continue
-        # The own domain matters most, then the name of the business, then info@. The first one wins a draw
-        branch = own and place is not None and is_branch(email, place)  # salzburg@ is better than hauptbahnhof@
+        # The own domain matters most, then the name of the business, then info@. The first one wins
+        # a draw
+        branch = (
+            own and place is not None and is_branch(email, place)
+        )  # salzburg@ is better than hauptbahnhof@
         points = 1 + 4 * own + 2 * named + branch + email.startswith("info@")
         if points > best_points:
             best, best_points = email, points
@@ -135,7 +189,10 @@ def choose_email(emails, domains=(), place=None):
 
 
 def website_of(text):
-    """The email on the map can name the website: info@smile.example belongs to smile.example. Return its address."""
+    """The email on the map can name the website.
+
+    Info@smile.example belongs to smile.example. Return its address.
+    """
     domains = [email.lower().split("@")[1] for email in EMAIL.findall(text)]
     return next((f"http://{domain}" for domain in domains if not FREE_MAIL.fullmatch(domain)), "")
 

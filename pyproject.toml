@@ -46,12 +46,13 @@ version = { attr = "business_finder.__version__" }
 testpaths = ["tests"]
 
 [tool.ruff]
-line-length = 120
+line-length = 100
 target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 ignore = [
+    "E501",    # ruff format sets the length of the lines, only long texts can be longer
     "B905",    # zip() of lists that have the same length by design
     "RUF001", "RUF002", "RUF003",  # dashes and currency signs are on purpose
     "RUF005", "SIM105",  # the suggested form is harder to read here

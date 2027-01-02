@@ -2,6 +2,7 @@
 
 Run: python finder.py Berlin dentist
 """
+
 import argparse
 import io
 import json
@@ -34,12 +35,25 @@ from business_finder.places import (
 )
 from business_finder.registers import REGISTERS
 from business_finder.score import NOT_READ, OPENED, by_group, rate
-from business_finder.storage import check_name, forget_old, known_check, open_db, remember, save, saved
+from business_finder.storage import (
+    check_name,
+    forget_old,
+    known_check,
+    open_db,
+    remember,
+    save,
+    saved,
+)
 from business_finder.websites import SOCIAL, visit_all
 from business_finder.words import BUSINESS_PARTS, BUSINESS_WORDS, is_directory
 
-DETAILS = {"Address": "address", "Phone": "phone", "Website": "website", "Email": "email",
-           "Opening hours": "opening_hours"}
+DETAILS = {
+    "Address": "address",
+    "Phone": "phone",
+    "Website": "website",
+    "Email": "email",
+    "Opening hours": "opening_hours",
+}
 
 
 class SearchError(Exception):
@@ -51,21 +65,36 @@ class SearchError(Exception):
 
 
 def drop_repeats(places):
-    """The map often has a business twice: as a point and as a building. Keep one, with the details of both.
+    """Keep one row for a business that is twice on the map, with the details of both.
 
-    The same business means the same name, and the same address or less than 60 meters apart. The doctors
-    of one practice have different names, so they need the same address and the same phone or website.
+    The same business means the same name, and the same address or less than 60 meters apart. The
+    doctors of one practice have different names, so they need the same address and the same phone
+    or website.
     """
     kept: list[dict] = []
     known: dict[str, list[dict]] = {}  # name, phone or website -> the rows that have it
     for place in places:
         name, contacts = simplify(place["name"]), list(overture.keys(place))
         address = simple_street(place["address"]) if re.search(r"\d", place["address"]) else ""
-        same = next((other for other in known.get(name, []) if meters(place, other) < 60
-                     or (place["address"] and simplify(place["address"]) == simplify(other["address"]))), None)
+        same = next(
+            (
+                other
+                for other in known.get(name, [])
+                if meters(place, other) < 60
+                or (place["address"] and simplify(place["address"]) == simplify(other["address"]))
+            ),
+            None,
+        )
         if not same and address:
-            same = next((other for key in contacts for other in known.get(key, [])
-                         if simple_street(other["address"]) == address), None)
+            same = next(
+                (
+                    other
+                    for key in contacts
+                    for other in known.get(key, [])
+                    if simple_street(other["address"]) == address
+                ),
+                None,
+            )
         if same:
             fill_empty_cells(same, place)
             if name not in map(simplify, [same["name"], *same["other_names"]]):
@@ -80,7 +109,10 @@ def drop_repeats(places):
 
 def is_general(name):
     """Zahnarztpraxis or Hotel Restaurant: a kind of business, not the name of one."""
-    return all(word in BUSINESS_WORDS or any(part in word for part in BUSINESS_PARTS) for word in name.split())
+    return all(
+        word in BUSINESS_WORDS or any(part in word for part in BUSINESS_PARTS)
+        for word in name.split()
+    )
 
 
 def own_domain(place):
@@ -104,14 +136,19 @@ def mark_chains(places):
         name, domain = simplify(place["name"]), own_domain(place)
         for chain, domains in chains.items():
             if name.startswith(f"{chain} ") and (
-                    domain in domains if domain else is_general(name.removeprefix(chain))):
+                domain in domains if domain else is_general(name.removeprefix(chain))
+            ):
                 place["chain"] = True
 
 
 def mark_namesakes(places):
     """Another place with the same name can have the website that is missing here."""
-    websites = {simplify(place["name"]): place["website"] for place in places
-                if place["website_check"] in ("needs work", "small fixes", "no problem found", "could not check")}
+    websites = {
+        simplify(place["name"]): place["website"]
+        for place in places
+        if place["website_check"]
+        in ("needs work", "small fixes", "no problem found", "could not check")
+    }
     for place in places:
         name = simplify(place["name"])
         missing = place["website_check"] == "no website known" and not is_general(name)
@@ -120,15 +157,19 @@ def mark_namesakes(places):
 
 def show_progress(number, total):
     if number == 0:
-        print(f"  {total} to go, this takes about {total // 60 + 1} min. "
-              "You can stop with Ctrl+C and continue later.")
+        print(
+            f"  {total} to go, this takes about {total // 60 + 1} min. "
+            "You can stop with Ctrl+C and continue later."
+        )
     elif number % 50 == 0 or number == total:
         print(f"  {number} of {total}")
 
 
 def is_proved(check):
     """A website that we only guessed from the email must show the same email, phone or address."""
-    return bool(check) and CONFIRMED in [check[0].get(f"{field}_status") for field in ("email", "phone", "address")]
+    return bool(check) and CONFIRMED in [
+        check[0].get(f"{field}_status") for field in ("email", "phone", "address")
+    ]
 
 
 def no_news():
@@ -145,11 +186,23 @@ def ready_ones(results, waiting):
 
 
 def find_websites(db, places, progress=show_progress, again=False, waiting=no_news):
-    """Look for the websites that no map knows. What was found, and that nothing was found, is remembered."""
-    missing = [place for place in places if (not place["website"] or overture.has_link_only(place))
-               and place.get("country") and guess.can_be_proved(place) and not is_general(simplify(place["name"]))]
-    questions = {id(place): "guess 1 " + json.dumps([place[key] for key in ("name", "address", "phone", "city")])
-                 for place in missing}
+    """Look for the websites that no map knows.
+
+    What was found, and that nothing was found, is remembered.
+    """
+    missing = [
+        place
+        for place in places
+        if (not place["website"] or overture.has_link_only(place))
+        and place.get("country")
+        and guess.can_be_proved(place)
+        and not is_general(simplify(place["name"]))
+    ]
+    questions = {
+        id(place): "guess 1 "
+        + json.dumps([place[key] for key in ("name", "address", "phone", "city")])
+        for place in missing
+    }
     new = [place for place in missing if again or not saved(db, questions[id(place)], days=30)]
     if new:
         progress(0, len(new))
@@ -187,10 +240,18 @@ def check_websites(db, places, visit_websites=True, progress=show_progress, wait
     for place in places:
         if id(place) in old and not is_proved(known.get(id(place))):
             place["website"] = old[id(place)]
-            known[id(place)] = ({"note": SOCIAL, "remarks": [], "read": False}, "") if place["website"] else None
-        # Overture sometimes has the website of somebody else. If it does not work, nobody can say whose it was
-        if (place.get("unsure_website") and (check := known.get(id(place))) and not check[0]["read"]
-                and NOT_READ.get(check[0]["note"]) in OPENED and not overture.is_own_name(place["website"], place)):
+            known[id(place)] = (
+                ({"note": SOCIAL, "remarks": [], "read": False}, "") if place["website"] else None
+            )
+        # Overture sometimes has the website of somebody else. If it does not work, nobody can say
+        # whose it was
+        if (
+            place.get("unsure_website")
+            and (check := known.get(id(place)))
+            and not check[0]["read"]
+            and NOT_READ.get(check[0]["note"]) in OPENED
+            and not overture.is_own_name(place["website"], place)
+        ):
             place["website"], known[id(place)] = "", None
         nothing = "website not visited" if place["website"] else "no website known"
         result, when = known.get(id(place)) or ({"note": nothing, "remarks": [], "read": False}, "")
@@ -204,10 +265,14 @@ def check_websites(db, places, visit_websites=True, progress=show_progress, wait
         place["contact_form"] = "" if place["email"] else result.get("contact_form", "")
         if place["address"]:
             place["nearest_address"] = ""
-        place["checked_on"] = when[:10] if result["read"] or place["website_check"] in OPENED else ""
+        place["checked_on"] = (
+            when[:10] if result["read"] or place["website_check"] in OPENED else ""
+        )
         place["note"] = "" if place["email"] else result["note"]
         names = [f"also called {', '.join(place['other_names'])}"] if place["other_names"] else []
-        if place["website"] and place.get("found_by_name") == place["website"]:  # not if you chose another one
+        if (
+            place["website"] and place.get("found_by_name") == place["website"]
+        ):  # not if you chose another one
             names.append("no map has this website, but it shows the same phone or address")
         place["remarks"] = "; ".join(names + place["remarks"])
     mark_namesakes(places)
@@ -218,9 +283,18 @@ def summarize(title, places):
     return {
         "title": title,
         "businesses": len(places),
-        "filled": [(name, sum(bool(place[field]) for place in places)) for name, field in DETAILS.items()],
-        "checks": [(name, Counter(place[f"{name.lower()}_status"] for place in places if place[name.lower()])
-                    .most_common()) for name in ("Address", "Phone", "Email")],
+        "filled": [
+            (name, sum(bool(place[field]) for place in places)) for name, field in DETAILS.items()
+        ],
+        "checks": [
+            (
+                name,
+                Counter(
+                    place[f"{name.lower()}_status"] for place in places if place[name.lower()]
+                ).most_common(),
+            )
+            for name in ("Address", "Phone", "Email")
+        ],
         "websites": Counter(place["website_check"] for place in places).most_common(),
         "reasons": Counter(place["note"] for place in places if place["note"]).most_common(),
     }
@@ -228,9 +302,16 @@ def summarize(title, places):
 
 def report(summary):
     """Return the summary as text."""
-    lines = [f"  {name}: {count} ({count / summary['businesses']:.0%})" for name, count in summary["filled"]]
+    lines = [
+        f"  {name}: {count} ({count / summary['businesses']:.0%})"
+        for name, count in summary["filled"]
+    ]
     lines.append("How sure the details are:")
-    lines += [f"  {name} {status}: {count}" for name, counts in summary["checks"] for status, count in counts]
+    lines += [
+        f"  {name} {status}: {count}"
+        for name, counts in summary["checks"]
+        for status, count in counts
+    ]
     lines.append("How the websites are:")
     lines += [f"  {check}: {count}" for check, count in summary["websites"]]
     if summary["reasons"]:
@@ -240,17 +321,31 @@ def report(summary):
 
 
 def read_arguments():
-    parser = argparse.ArgumentParser(description="Find all businesses of one kind in a city",
-                                     epilog="Kinds: " + ", ".join(KINDS))
+    parser = argparse.ArgumentParser(
+        description="Find all businesses of one kind in a city", epilog="Kinds: " + ", ".join(KINDS)
+    )
     parser.add_argument("city", help='for example Berlin, or "Bristol, UK"')
     parser.add_argument("kind", nargs="?", default="", help='for example dentist or "car repair"')
-    parser.add_argument("--tag", action="append", metavar="KEY=VALUE",
-                        help="any other kind from the map, for example shop=pet (see wiki.openstreetmap.org)")
-    parser.add_argument("--overture", action="store_true",
-                        help="add the businesses that only Overture Maps has: many of them are closed")
-    parser.add_argument("--no-websites", action="store_true", help="only use the map, visit no websites")
-    parser.add_argument("--with-email", action="store_true", help="only businesses that have an email")
-    parser.add_argument("--limit", type=int, help="only the first LIMIT businesses, for a quick try")
+    parser.add_argument(
+        "--tag",
+        action="append",
+        metavar="KEY=VALUE",
+        help="any other kind from the map, for example shop=pet (see wiki.openstreetmap.org)",
+    )
+    parser.add_argument(
+        "--overture",
+        action="store_true",
+        help="add the businesses that only Overture Maps has: many of them are closed",
+    )
+    parser.add_argument(
+        "--no-websites", action="store_true", help="only use the map, visit no websites"
+    )
+    parser.add_argument(
+        "--with-email", action="store_true", help="only businesses that have an email"
+    )
+    parser.add_argument(
+        "--limit", type=int, help="only the first LIMIT businesses, for a quick try"
+    )
     args = parser.parse_args()
     args.kind = " ".join(args.kind.lower().replace("_", " ").split())
     if not args.tag and args.kind not in KINDS:
@@ -269,8 +364,10 @@ def choose_city(db, name, say=print):
         raise SearchError(f"Cannot find a city called {name}")
     others = "".join(f"\n  {city['full_name']}" for city in cities[1:6])
     if not is_clear(cities, name):
-        raise SearchError(f"Which one? Add the region or country, or copy a line:\n  {cities[0]['full_name']}{others}",
-                          [city["full_name"] for city in cities[:6]])
+        raise SearchError(
+            f"Which one? Add the region or country, or copy a line:\n  {cities[0]['full_name']}{others}",
+            [city["full_name"] for city in cities[:6]],
+        )
     city = cities[0]
     say(f"City: {city['full_name']}")
     if others:
@@ -281,56 +378,87 @@ def choose_city(db, name, say=print):
 
 
 def search_map(db, city, tags, say=print):
-    """Return the businesses in OpenStreetMap without repeats, and the ones that the map calls former."""
-    found = remember(db, f"places 2 {city['inside']} {' '.join(tags)}",
-                     lambda: find_places(city["inside"], tags), days=7)
+    """Return the businesses in OpenStreetMap without repeats, and the former ones."""
+    found = remember(
+        db,
+        f"places 2 {city['inside']} {' '.join(tags)}",
+        lambda: find_places(city["inside"], tags),
+        days=7,
+    )
     places, former, unnamed = [], [], 0
     for element in found:
         try:
-            (former if is_former(element, tags) else places).append(parse_place(element, city["name"], city["country"]))
+            (former if is_former(element, tags) else places).append(
+                parse_place(element, city["name"], city["country"])
+            )
         except (KeyError, TypeError, ValueError):
             unnamed += 1  # one incomplete place must not stop the others
     unique = drop_repeats(places)
-    say(f"On the map: {len(found) - len(former)}. Skipped: {unnamed} without a name, "
-        f"{len(places) - len(unique)} repeated")
+    say(
+        f"On the map: {len(found) - len(former)}. Skipped: {unnamed} without a name, "
+        f"{len(places) - len(unique)} repeated"
+    )
     return unique, former
 
 
 def add_overture(db, city, kind, places, former=(), say=print):
-    """Fill the empty cells of the places from Overture Maps. Return them, and the businesses that only Overture has.
+    """Fill the empty cells of the places from Overture Maps.
 
-    If Overture has a problem, go on without it.
+    Return them, and the businesses that only Overture has. If Overture has a problem, go on without
+    it.
     """
     say("Reading Overture Maps, this takes a minute or two the first time")
     try:
-        # With other details in overture.py, change the number: then old answers are not used any more
-        more = remember(db, f"overture 4 {city['inside']} {kind}",
-                        lambda: overture.find_more(kind, border(city["inside"]), city["name"]), days=30)
+        # With other details in overture.py, change the number: then old answers are not used any
+        # more
+        more = remember(
+            db,
+            f"overture 4 {city['inside']} {kind}",
+            lambda: overture.find_more(kind, border(city["inside"]), city["name"]),
+            days=30,
+        )
     except (requests.RequestException, ValueError) as problem:
         say(f"Going on without Overture: {problem}")
         return places, []
     together = drop_repeats(overture.merge(places, more, city["name"]))
     full = {place["id"]: place for place in together}
     result = [full.pop(place["id"], place) for place in places]
-    websites, phones = (sum(new[field] != old[field] for new, old in zip(result, places, strict=True))
-                        for field in ("website", "phone"))
+    websites, phones = (
+        sum(new[field] != old[field] for new, old in zip(result, places, strict=True))
+        for field in ("website", "phone")
+    )
     say(f"From Overture: {websites} missing websites and {phones} missing phones")
     closed = overture.finder_for(former)
-    return result, [place for place in full.values()
-                    if not any(overture.match(one, place, city["name"]) >= 2 for one in closed(place))]
+    return result, [
+        place
+        for place in full.values()
+        if not any(overture.match(one, place, city["name"]) >= 2 for one in closed(place))
+    ]
 
 
 def add_register(db, city, kind, places, others, say=print):
-    """Look for every business in the official list of its country. Return the places, and the others that are in it."""
+    """Look for every business in the official list of its country.
+
+    Return the places, and the others that are in it.
+    """
     official = REGISTERS.get(city["country"])
     if not official or kind not in official.kinds or not places + others:
         return places, []
     say(f"Reading {official.name}")
-    # The other lists are read only around these businesses, and the hotels can be farther out than the bakeries
+    # The other lists are read only around these businesses, and the hotels can be farther out than
+    # the bakeries
     where = city["country"] if official.whole_country else f"{city['inside']} {kind}"
     try:
-        register = remember(db, f"register 3 {where}", lambda: official.read(places + others, kind, say), days=7)
-    except (requests.RequestException, ValueError, KeyError, TypeError, ElementTree.ParseError) as problem:
+        register = remember(
+            db, f"register 3 {where}", lambda: official.read(places + others, kind, say), days=7
+        )
+    except (
+        requests.RequestException,
+        ValueError,
+        KeyError,
+        TypeError,
+        ElementTree.ParseError,
+    ) as problem:
         say(f"Going on without {official.name}: {problem}")
         return places, []
     if not register:  # an empty answer does not mean that every business is closed
@@ -340,22 +468,35 @@ def add_register(db, city, kind, places, others, say=print):
 
     def proved(place):
         return "id" in place["register"] and not place["register"]["closed"]
+
     known = {place["register"].get("id") for place in places}
     new = {place["register"]["id"]: place for place in others if proved(place)}
     new = [place for number, place in new.items() if number not in known]
-    say(f"In {official.name}: {sum(map(proved, places))} of {len(places)}, "
-        f"and {len(new)} more that the map does not have")
+    say(
+        f"In {official.name}: {sum(map(proved, places))} of {len(places)}, "
+        f"and {len(new)} more that the map does not have"
+    )
     return places, new
 
 
 def add_nearest(db, places, country, say=print):
-    """For a business without an address, remember the nearest one on the map. It is only a hint where to look."""
-    questions = {id(place): f"nearest 1 {place['latitude']} {place['longitude']}" for place in places
-                 if not place["address"]}
-    new = [place for place in places if id(place) in questions and not saved(db, questions[id(place)], days=30)]
+    """For a business without an address, remember the nearest one on the map.
+
+    It is only a hint where to look.
+    """
+    questions = {
+        id(place): f"nearest 1 {place['latitude']} {place['longitude']}"
+        for place in places
+        if not place["address"]
+    }
+    new = [
+        place
+        for place in places
+        if id(place) in questions and not saved(db, questions[id(place)], days=30)
+    ]
     try:
         for start in range(0, len(new), 300):
-            some = new[start:start + 300]
+            some = new[start : start + 300]
             say("Looking for the nearest addresses")
             for place, address in zip(some, nearest_addresses(some, country), strict=True):
                 save(db, questions[id(place)], address)
@@ -367,16 +508,19 @@ def add_nearest(db, places, country, say=print):
 
 
 def find_businesses(db, city_name, kind, tags, with_overture=False, say=print, fill=True):
-    """Return the city and its businesses of one kind, sorted by name. The websites are not checked yet.
+    """Return the city and its businesses of one kind, sorted by name.
 
-    Overture fills the gaps, if it knows this kind of business. Its other businesses are often closed, so they are only
-    added if an official list has them too, or if you want them.
+    The websites are not checked yet. Overture fills the gaps, if it knows this kind of business.
+    Its other businesses are often closed, so they are only added if an official list has them too,
+    or if you want them.
     """
     try:
         city = choose_city(db, city_name, say)
         places, former = search_map(db, city, tags, say)
     except requests.RequestException as problem:
-        raise SearchError(f"OpenStreetMap is busy or not reachable, try again in a few minutes: {problem}") from problem
+        raise SearchError(
+            f"OpenStreetMap is busy or not reachable, try again in a few minutes: {problem}"
+        ) from problem
     except ValueError as problem:
         raise SearchError(f"The search did not work: {problem}") from problem
     others: list[dict] = []
@@ -414,16 +558,24 @@ def save_files(places, summary, name):
 def main():
     args = read_arguments()
     if isinstance(sys.stdout, io.TextIOWrapper):
-        sys.stdout.reconfigure(errors="replace")  # a rare letter must not stop the program on Windows
+        sys.stdout.reconfigure(
+            errors="replace"
+        )  # a rare letter must not stop the program on Windows
 
     with closing(open_db("finder.db")) as db:
         forget_old(db)
         try:
-            city, places = find_businesses(db, args.city, args.kind, args.tags, args.overture,
-                                             fill=not args.tag and not args.no_websites)
+            city, places = find_businesses(
+                db,
+                args.city,
+                args.kind,
+                args.tags,
+                args.overture,
+                fill=not args.tag and not args.no_websites,
+            )
         except SearchError as problem:
             sys.exit(str(problem))
-        places = places[:args.limit]
+        places = places[: args.limit]
         try:
             if not args.no_websites:
                 print("Looking for websites that are not on the map")
@@ -440,8 +592,13 @@ def main():
             sys.exit("None of these businesses has an email")
     places.sort(key=by_group)
     summary = summarize(title_of(args.kind, city), places)
-    name = f"{simplify(city['name'])}-{args.kind}"  # a part of the list never replaces the file with all of it
-    save_files(places, summary, name + "-with-email" * args.with_email + (f"-first-{args.limit}" if args.limit else ""))
+    # a part of the list never replaces the file with all of it
+    name = f"{simplify(city['name'])}-{args.kind}"
+    save_files(
+        places,
+        summary,
+        name + "-with-email" * args.with_email + (f"-first-{args.limit}" if args.limit else ""),
+    )
     print(report(summary))
 
 

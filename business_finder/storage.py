@@ -1,4 +1,5 @@
 """Remember answers in a SQLite file, so a second run is fast and asks the same servers less."""
+
 import json
 import sqlite3
 from datetime import UTC, datetime, timedelta
@@ -16,14 +17,19 @@ def days_ago(days):
 
 def saved(db, question, days):
     """Return the saved answer and when it was saved, or None if it is older than the days."""
-    row = db.execute("SELECT answer, saved_at FROM answers WHERE question = ? AND saved_at > ?",
-                     (question, days_ago(days))).fetchone()
+    row = db.execute(
+        "SELECT answer, saved_at FROM answers WHERE question = ? AND saved_at > ?",
+        (question, days_ago(days)),
+    ).fetchone()
     return row and (json.loads(row[0]), row[1])
 
 
 def save(db, question, answer):
     with db:
-        db.execute("INSERT OR REPLACE INTO answers VALUES (?, ?, ?)", (question, json.dumps(answer), days_ago(0)))
+        db.execute(
+            "INSERT OR REPLACE INTO answers VALUES (?, ?, ?)",
+            (question, json.dumps(answer), days_ago(0)),
+        )
 
 
 def remember(db, question, ask, days):
@@ -44,11 +50,14 @@ def forget_old(db, days=31):
 
 
 def check_name(place):
-    """The question for a website check. If the map changes one of these details, it is a new question.
+    """Return the question for a website check.
 
-    With better rules, change the number: then every website is checked again.
+    If the map changes one of these details, it is a new question. With better rules, change the
+    number: then every website is checked again.
     """
-    return "check 7 " + json.dumps([place[key] for key in ("website", "name", "address", "phone", "map_email")])
+    return "check 7 " + json.dumps(
+        [place[key] for key in ("website", "name", "address", "phone", "map_email")]
+    )
 
 
 def forget_check(db, place):
@@ -57,7 +66,10 @@ def forget_check(db, place):
 
 
 def known_check(db, place):
-    """Return the last check of this business. A website that was not read gets a new chance the next day."""
+    """Return the last check of this business.
+
+    A website that was not read gets a new chance the next day.
+    """
     known = saved(db, check_name(place), days=30)
     if known and known[0]["read"] and "problems" not in known[0]:
         return None  # saved by an older version, which did not look for problems

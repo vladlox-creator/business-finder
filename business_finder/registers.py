@@ -1,8 +1,9 @@
 """Read the official lists of businesses in some countries. What is in such a list is really there.
 
-Every reader returns entries: dicts with an id, the names, the address and, if the list has them, the position, the
-day of the last inspection, and the day when it closed.
+Every reader returns entries: dicts with an id, the names, the address and, if the list has them,
+the position, the day of the last inspection, and the day when it closed.
 """
+
 import csv
 import io
 import itertools
@@ -22,21 +23,41 @@ from business_finder.web import api
 FOOD = {"bakery", "bar", "cafe", "restaurant"}
 # What France calls each kind. Without the kinds that share a number with many others
 FRENCH = {
-    "bakery": ["10.71C", "10.71D", "47.24Z"], "bar": ["56.30Z"], "beauty salon": ["96.02B"],
-    "bicycle shop": ["47.64Z", "95.29Z"], "bookshop": ["47.61Z"], "cafe": ["56.30Z", "56.10A", "56.10C"],
-    "car dealer": ["45.11Z"], "car repair": ["45.20A"], "clothes shop": ["47.71Z"], "dentist": ["86.23Z"],
-    "doctor": ["86.21Z", "86.22C"], "driving school": ["85.53Z"], "electrician": ["43.21A"],
-    "estate agent": ["68.31Z"], "florist": ["47.76Z"], "gym": ["93.13Z"], "hairdresser": ["96.02A"],
-    "hotel": ["55.10Z"], "lawyer": ["69.10Z"], "optician": ["47.78A"], "pharmacy": ["47.73Z"],
-    "photographer": ["74.20Z"], "physiotherapist": ["86.90E"], "plumber": ["43.22A"],
-    "restaurant": ["56.10A", "56.10C"], "toy shop": ["47.65Z"], "vet": ["75.00Z"],
+    "bakery": ["10.71C", "10.71D", "47.24Z"],
+    "bar": ["56.30Z"],
+    "beauty salon": ["96.02B"],
+    "bicycle shop": ["47.64Z", "95.29Z"],
+    "bookshop": ["47.61Z"],
+    "cafe": ["56.30Z", "56.10A", "56.10C"],
+    "car dealer": ["45.11Z"],
+    "car repair": ["45.20A"],
+    "clothes shop": ["47.71Z"],
+    "dentist": ["86.23Z"],
+    "doctor": ["86.21Z", "86.22C"],
+    "driving school": ["85.53Z"],
+    "electrician": ["43.21A"],
+    "estate agent": ["68.31Z"],
+    "florist": ["47.76Z"],
+    "gym": ["93.13Z"],
+    "hairdresser": ["96.02A"],
+    "hotel": ["55.10Z"],
+    "lawyer": ["69.10Z"],
+    "optician": ["47.78A"],
+    "pharmacy": ["47.73Z"],
+    "photographer": ["74.20Z"],
+    "physiotherapist": ["86.90E"],
+    "plumber": ["43.22A"],
+    "restaurant": ["56.10A", "56.10C"],
+    "toy shop": ["47.65Z"],
+    "vet": ["75.00Z"],
 }
 FRENCH_LIST = "https://recherche-entreprises.api.gouv.fr/near_point"
 FRENCH_LIMIT = 10_000  # it shows no more businesses for one question
 FRENCH_WORKERS, FRENCH_PAUSE = 4, 0.65  # together 6 questions a second, and it allows 7
 
 BRITISH_LIST = "https://api.ratings.food.gov.uk/Establishments"
-# Restaurants, shops, takeaways, bars, hotels, other caterers, vans and producers. Without schools and hospitals
+# Restaurants, shops, takeaways, bars, hotels, other caterers, vans and producers. Without schools
+# and hospitals
 BRITISH_TYPES = (1, 4613, 7839, 7841, 7842, 7843, 7844, 7846)
 PAGE = 5000
 MILE = 1609
@@ -60,15 +81,27 @@ def entry(number, names, address, latitude=None, longitude=None, **more):
     except (TypeError, ValueError):
         latitude = longitude = None
     names = [name for name in dict.fromkeys(names) if name and simplify(name)]
-    return {"id": str(number), "names": names, "address": address or "",
-            "latitude": latitude, "longitude": longitude, "postcode": "", "town": "", "checked": "", "closed": "",
-            "no_ads": False, **more}
+    return {
+        "id": str(number),
+        "names": names,
+        "address": address or "",
+        "latitude": latitude,
+        "longitude": longitude,
+        "postcode": "",
+        "town": "",
+        "checked": "",
+        "closed": "",
+        "no_ads": False,
+        **more,
+    }
 
 
 def circle(places):
     """Return the middle of the places, and the meters to the one that is farthest away."""
-    middle = {name: (min(place[name] for place in places) + max(place[name] for place in places)) / 2
-              for name in ("latitude", "longitude")}
+    middle = {
+        name: (min(place[name] for place in places) + max(place[name] for place in places)) / 2
+        for name in ("latitude", "longitude")
+    }
     return middle, max(meters(middle, place) for place in places) + 300
 
 
@@ -78,18 +111,34 @@ def read_british(places, kind, say):
     for number in BRITISH_TYPES:
         page = 1
         while True:
-            response = api.get(BRITISH_LIST, timeout=90, headers={"x-api-version": "2", "accept": "application/json"},
-                               params={**middle, "maxDistanceLimit": min(30, int(size / MILE) + 1),
-                                       "businessTypeId": number, "pageSize": PAGE, "pageNumber": page})
+            response = api.get(
+                BRITISH_LIST,
+                timeout=90,
+                headers={"x-api-version": "2", "accept": "application/json"},
+                params={
+                    **middle,
+                    "maxDistanceLimit": min(30, int(size / MILE) + 1),
+                    "businessTypeId": number,
+                    "pageSize": PAGE,
+                    "pageNumber": page,
+                },
+            )
             response.raise_for_status()
             some = response.json()["establishments"]
             for one in some:
                 where, day = one.get("geocode") or {}, real_day((one.get("RatingDate") or "")[:10])
                 lines = [one.get(f"AddressLine{line}") for line in (1, 2, 3)]
                 if where.get("latitude"):  # the others are mostly people who cook at home
-                    found.append(entry(one["FHRSID"], [one.get("BusinessName")], ", ".join(filter(None, lines)),
-                                       where["latitude"], where["longitude"],
-                                       checked=day if day > "2000" else ""))  # 1901: nobody was there yet
+                    found.append(
+                        entry(
+                            one["FHRSID"],
+                            [one.get("BusinessName")],
+                            ", ".join(filter(None, lines)),
+                            where["latitude"],
+                            where["longitude"],
+                            checked=day if day > "2000" else "",
+                        )
+                    )  # 1901: nobody was there yet
             if len(some) < PAGE:
                 break
             page += 1
@@ -99,25 +148,46 @@ def read_british(places, kind, say):
 def read_french(places, kind, say):
     middle, size = circle(places)
     found: dict[str, dict] = {}
-    read_french_circle(",".join(FRENCH[kind]), middle["latitude"], middle["longitude"], min(50, size / 1000), found,
-                       say)
+    read_french_circle(
+        ",".join(FRENCH[kind]),
+        middle["latitude"],
+        middle["longitude"],
+        min(50, size / 1000),
+        found,
+        say,
+    )
     return list(found.values())
 
 
 def ask_french(numbers, latitude, longitude, size, page):
     """Return one page. Only companies that still exist, but also their shops that are closed."""
     start = time.monotonic()
-    response = api.get(FRENCH_LIST, timeout=60, params={
-        "lat": latitude, "long": longitude, "radius": round(size, 2), "activite_principale": numbers, "page": page,
-        "per_page": 25, "etat_administratif": "A", "minimal": "true", "include": "matching_etablissements",
-        "limite_matching_etablissements": 100})
+    response = api.get(
+        FRENCH_LIST,
+        timeout=60,
+        params={
+            "lat": latitude,
+            "long": longitude,
+            "radius": round(size, 2),
+            "activite_principale": numbers,
+            "page": page,
+            "per_page": 25,
+            "etat_administratif": "A",
+            "minimal": "true",
+            "include": "matching_etablissements",
+            "limite_matching_etablissements": 100,
+        },
+    )
     response.raise_for_status()
     time.sleep(max(0, FRENCH_PAUSE - (time.monotonic() - start)))
     return response.json()
 
 
 def read_french_circle(numbers, latitude, longitude, size, found, say):
-    """Read all businesses in a circle. Four smaller ones cover a circle that has too many, like Paris."""
+    """Read all businesses in a circle.
+
+    Four smaller ones cover a circle that has too many, like Paris.
+    """
     say(f"Reading the French company register, {len(found):,} so far")
     first = ask_french(numbers, latitude, longitude, size, 1)
     if first["total_results"] >= FRENCH_LIMIT and size > 1:
@@ -129,8 +199,10 @@ def read_french_circle(numbers, latitude, longitude, size, found, say):
     with ThreadPoolExecutor(FRENCH_WORKERS) as pool:
         pages = range(2, first["total_pages"] + 1)
         for start in range(0, len(pages), 20):  # a few at a time, so Stop works
-            for answer in pool.map(lambda page: ask_french(numbers, latitude, longitude, size, page),
-                                   pages[start:start + 20]):
+            for answer in pool.map(
+                lambda page: ask_french(numbers, latitude, longitude, size, page),
+                pages[start : start + 20],
+            ):
                 keep_french(answer, found)
             say(f"Reading the French company register, {len(found):,} so far")
 
@@ -142,31 +214,49 @@ def keep_french(answer, found):
             names = [*(one.get("liste_enseignes") or []), one.get("nom_commercial")]
             if not person:  # a business, not a person: the name of its owner is not read
                 names += [company.get("nom_raison_sociale"), company.get("sigle")]
-            closed = (real_day(one.get("date_fermeture") or "") or "unknown") if one.get(
-                "etat_administratif") == "F" else ""
+            closed = (
+                (real_day(one.get("date_fermeture") or "") or "unknown")
+                if one.get("etat_administratif") == "F"
+                else ""
+            )
             if any(names):
-                found[one["siret"]] = entry(one["siret"], names, re.sub(r" \d{5} .*", "", one.get("adresse") or ""),
-                                            one.get("latitude"), one.get("longitude"),
-                                            postcode=one.get("code_postal") or "",
-                                            closed=closed)
+                found[one["siret"]] = entry(
+                    one["siret"],
+                    names,
+                    re.sub(r" \d{5} .*", "", one.get("adresse") or ""),
+                    one.get("latitude"),
+                    one.get("longitude"),
+                    postcode=one.get("code_postal") or "",
+                    closed=closed,
+                )
 
 
 def read_danish(places, kind, say):
     response = api.get(DANISH_LIST, timeout=300)
     response.raise_for_status()
     found = []
-    # One line after the other, because the whole file at once needs more than half a gigabyte of memory
+    # One line after the other, because the whole file at once needs more than half a gigabyte of
+    # memory
     for _, row in ElementTree.iterparse(io.BytesIO(response.content)):
         if row.find("ID_nummer") is None:
             continue
         one = {cell.tag: (cell.text or "").strip() for cell in row}
         row.clear()
         if one.get("Virksomhedstype") == "Detail":  # not the wholesalers
-            day = re.match(r"(\d\d)/(\d\d)/(\d{4})", one.get("Seneste_kontrol_dato", ""))  # the month comes first
-            found.append(entry(one["ID_nummer"], [one.get("Virksomhed")], one.get("Adresse", ""),
-                               postcode=one.get("Postnummer", ""), town=one.get("By", ""),
-                               checked=real_day(f"{day[3]}-{day[1]}-{day[2]}") if day else "",
-                               no_ads=one.get("Reklamebeskyttelse") == "1"))
+            day = re.match(
+                r"(\d\d)/(\d\d)/(\d{4})", one.get("Seneste_kontrol_dato", "")
+            )  # the month comes first
+            found.append(
+                entry(
+                    one["ID_nummer"],
+                    [one.get("Virksomhed")],
+                    one.get("Adresse", ""),
+                    postcode=one.get("Postnummer", ""),
+                    town=one.get("By", ""),
+                    checked=real_day(f"{day[3]}-{day[1]}-{day[2]}") if day else "",
+                    no_ads=one.get("Reklamebeskyttelse") == "1",
+                )
+            )
     return found
 
 
@@ -174,13 +264,20 @@ def read_norwegian(places, kind, say):
     response = api.get(NORWEGIAN_LIST, timeout=300)
     response.raise_for_status()
     found: dict[str, dict] = {}
-    for one in csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"), newline=""), delimiter=";",
-                              restval=""):  # a short line must not stop the others
+    for one in csv.DictReader(
+        io.StringIO(response.content.decode("utf-8-sig"), newline=""), delimiter=";", restval=""
+    ):  # a short line must not stop the others
         number, text = one["tilsynsobjektid"], one["dato"]  # 20112026
         day = real_day(f"{text[4:]}-{text[2:4]}-{text[:2]}")
         if number not in found or day > found[number]["checked"]:
-            found[number] = entry(number, [one["navn"]], one["adrlinje1"], postcode=one["postnr"],
-                                  town=one["poststed"], checked=day)
+            found[number] = entry(
+                number,
+                [one["navn"]],
+                one["adrlinje1"],
+                postcode=one["postnr"],
+                town=one["poststed"],
+                checked=day,
+            )
     return list(found.values())
 
 
@@ -194,8 +291,17 @@ class Register:
 
 
 REGISTERS = {
-    "gb": Register("the official UK food register", frozenset(FOOD | {"hotel"}), read_british, complete=True),
+    "gb": Register(
+        "the official UK food register", frozenset(FOOD | {"hotel"}), read_british, complete=True
+    ),
     "fr": Register("the French company register", frozenset(FRENCH), read_french),
-    "dk": Register("the Danish food register", frozenset(FOOD | {"hotel"}), read_danish, whole_country=True),
-    "no": Register("the Norwegian food register", frozenset(FOOD | {"hotel"}), read_norwegian, whole_country=True),
+    "dk": Register(
+        "the Danish food register", frozenset(FOOD | {"hotel"}), read_danish, whole_country=True
+    ),
+    "no": Register(
+        "the Norwegian food register",
+        frozenset(FOOD | {"hotel"}),
+        read_norwegian,
+        whole_country=True,
+    ),
 }

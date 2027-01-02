@@ -25,7 +25,9 @@ def number(tmp_path, place):
     """A saved search with one business that has a dangerous name."""
     db = open_app_db(tmp_path / "app.db")
     city = {"name": "Berlin", "country_name": "Germany", "full_name": "Berlin, Germany"}
-    number = save_search(db, city, "dentist", [place(name="</script><script>alert(1)</script>")], finished=True)
+    number = save_search(
+        db, city, "dentist", [place(name="</script><script>alert(1)</script>")], finished=True
+    )
     db.close()
     return number
 
@@ -48,7 +50,9 @@ def test_other_websites_cannot_use_the_app(client, monkeypatch):
     assert client.get("/", headers={"Host": "finder.example"}).status_code == 200
     assert client.post("/").status_code == 403
     assert client.post("/", headers={"Origin": "https://evil.example"}).status_code == 403
-    assert client.post("/", headers={"Origin": "http://localhost"}).status_code == 405  # allowed, but not a form
+    assert (
+        client.post("/", headers={"Origin": "http://localhost"}).status_code == 405
+    )  # allowed, but not a form
 
 
 def test_a_search_from_the_form(client, monkeypatch):
@@ -63,7 +67,9 @@ def test_a_search_from_the_form(client, monkeypatch):
 def test_a_second_search_has_to_wait(client):
     background = client.application.extensions["background"]
     background.show(running=True, city="Bristol", kind="cafe")
-    page = client.get(post(client, "/search", city="Leeds & York", kind="vet").headers["Location"]).text
+    page = client.get(
+        post(client, "/search", city="Leeds & York", kind="vet").headers["Location"]
+    ).text
     assert "The search for Bristol is still running. Stop it or wait." in page
     assert 'value="Leeds &amp; York"' in page and '<option value="vet" selected>' in page
     background.show(running=False)
@@ -101,7 +107,9 @@ def test_the_progress(client):
     assert background.stopping.is_set()
     background.show(running=False, error="Which one?", cities=["Berlin, Germany"], kind="vet")
     page = client.get("/").text
-    assert "Which one?" in page and 'value="Berlin, Germany"' in page and "Stop</button>" not in page
+    assert (
+        "Which one?" in page and 'value="Berlin, Germany"' in page and "Stop</button>" not in page
+    )
 
 
 def test_the_results(client, number):
@@ -117,14 +125,31 @@ def test_the_results(client, number):
 def test_the_list_says_why_and_how(tmp_path, client, place):
     db = open_app_db(tmp_path / "app.db")
     city = {"name": "Berlin", "country_name": "Germany", "full_name": "Berlin, Germany"}
-    number = save_search(db, city, "dentist", [
-        place(id="node/2", name="Good"),
-        place(id="node/3", name="Small", website_check="small fixes", website_points=8,
-              website_problems="no useful title"),
-        place(id="node/4", name="Bad", website_check="needs work", website_points=55, phone="030 1234567, 0800 SMILE",
-              email="info@smile.example?bcc=x@evil.example",
-              website_problems="no version for phones; no secure connection"),
-    ], finished=True)
+    number = save_search(
+        db,
+        city,
+        "dentist",
+        [
+            place(id="node/2", name="Good"),
+            place(
+                id="node/3",
+                name="Small",
+                website_check="small fixes",
+                website_points=8,
+                website_problems="no useful title",
+            ),
+            place(
+                id="node/4",
+                name="Bad",
+                website_check="needs work",
+                website_points=55,
+                phone="030 1234567, 0800 SMILE",
+                email="info@smile.example?bcc=x@evil.example",
+                website_problems="no version for phones; no secure connection",
+            ),
+        ],
+        finished=True,
+    )
     db.close()
     page = client.get(f"/search/{number}").text
     places = json.loads(re.search(r'id="data">(.*?)</script>', page, re.S)[1])
@@ -134,8 +159,15 @@ def test_the_list_says_why_and_how(tmp_path, client, place):
     post(client, "/business/node/4", status="do not contact")
     assert '"group": "ready"' not in client.get(f"/search/{number}").text
     assert 'data-name="ready to contact"><b>0<' in client.get("/").text
-    assert places[0]["reason"] == "No version for phones" and places[0]["detail"] == "No secure connection"
-    assert places[0]["phone"] == "030 1234567" and places[0]["call"] == "tel:0301234567" and places[0]["write"] == ""
+    assert (
+        places[0]["reason"] == "No version for phones"
+        and places[0]["detail"] == "No secure connection"
+    )
+    assert (
+        places[0]["phone"] == "030 1234567"
+        and places[0]["call"] == "tel:0301234567"
+        and places[0]["write"] == ""
+    )
     page = client.get("/business/node/4").text
     assert 'href="tel:0301234567"' in page and "mailto:" not in page and "points" not in page
     assert "shows it tiny" in page
@@ -144,12 +176,22 @@ def test_the_list_says_why_and_how(tmp_path, client, place):
 def test_dates():
     today = date(2026, 12, 30)
     days = ("2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-08")
-    assert [when(text, today) for text in days] == ["2 days late", "1 day late", "Today", "Tomorrow", "8 January 2027"]
+    assert [when(text, today) for text in days] == [
+        "2 days late",
+        "1 day late",
+        "Today",
+        "Tomorrow",
+        "8 January 2027",
+    ]
     assert day("2026-12-05T10:00:00", today) == "5 December"
 
 
 def test_every_error_has_a_way_back(client):
-    for answer in client.get("/nothing"), post(client, "/search", city="", kind="vet"), client.post("/search"):
+    for answer in (
+        client.get("/nothing"),
+        post(client, "/search", city="", kind="vet"),
+        client.post("/search"),
+    ):
         assert answer.status_code in ERRORS
         assert ERRORS[answer.status_code] in answer.text and 'href="/"' in answer.text
 
@@ -163,11 +205,18 @@ def test_the_excel_file(client, number):
     assert {"Name", "Website check", "Opening hours"} <= {cell.value for cell in sheet[1]}
 
 
-@pytest.mark.parametrize("city, name", [
-    ("Łódź", "dentists-in-lodz-germany.xlsx"), ("Београд", "dentists-in-%D0%B1%D0%B5%D0%BE%D0%B3%D1%80%D0%B0%D0%B4")])
+@pytest.mark.parametrize(
+    "city, name",
+    [
+        ("Łódź", "dentists-in-lodz-germany.xlsx"),
+        ("Београд", "dentists-in-%D0%B1%D0%B5%D0%BE%D0%B3%D1%80%D0%B0%D0%B4"),
+    ],
+)
 def test_the_file_name_of_every_city(client, tmp_path, place, city, name):
     with closing(open_app_db(tmp_path / "app.db")) as db:
-        number = save_search(db, {**BERLIN, "name": city}, "dentist", [{**place(), "other_names": []}], finished=True)
+        number = save_search(
+            db, {**BERLIN, "name": city}, "dentist", [{**place(), "other_names": []}], finished=True
+        )
     header = post(client, f"/search/{number}/excel", ids="node/1").headers["Content-Disposition"]
     assert name in header
 
@@ -177,12 +226,20 @@ def test_one_business(client, number):
     assert "Main Street 1" in page and "<script>alert" not in page
     assert client.get("/business/node/2").status_code == 404
 
-    answer = post(client, "/business/node/1", status="contacted", note=" Call Kim ", next_contact="2027-01-07")
+    answer = post(
+        client, "/business/node/1", status="contacted", note=" Call Kim ", next_contact="2027-01-07"
+    )
     page = client.get(answer.headers["Location"]).text
-    assert "Saved" in page and "Call Kim</textarea>" in page and 'value="contacted" selected' in page
+    assert (
+        "Saved" in page and "Call Kim</textarea>" in page and 'value="contacted" selected' in page
+    )
     post(client, "/business/node/1", status="interested")  # the list sends only the status
     page = client.get("/business/node/1").text
-    assert "Call Kim</textarea>" in page and 'value="2027-01-07"' in page and 'value="interested" selected' in page
+    assert (
+        "Call Kim</textarea>" in page
+        and 'value="2027-01-07"' in page
+        and 'value="interested" selected' in page
+    )
     assert post(client, "/business/node/1", status="friend").status_code == 400
     assert post(client, "/business/node/1", status="new", next_contact="soon").status_code == 400
     assert '"status": "interested"' in client.get(f"/search/{number}").text
@@ -191,19 +248,29 @@ def test_one_business(client, number):
 
 
 def test_the_proof_is_one_click_away(client, tmp_path, place):
-    rows = [place(id="node/1", website_check="broken", website_note="x", checked_on="2026-12-31"),
-            place(id="node/2", website_check="gone", website_note="x", checked_on="2026-12-31"),
-            place(id="node/3", website="", website_check="no website known"),
-            place(id="node/4", website="javascript:alert(1)", website_check="broken", website_note="x")]
+    rows = [
+        place(id="node/1", website_check="broken", website_note="x", checked_on="2026-12-31"),
+        place(id="node/2", website_check="gone", website_note="x", checked_on="2026-12-31"),
+        place(id="node/3", website="", website_check="no website known"),
+        place(id="node/4", website="javascript:alert(1)", website_check="broken", website_note="x"),
+    ]
     with closing(open_app_db(tmp_path / "app.db")) as db:
         number = save_search(db, BERLIN, "dentist", rows, finished=True)
     page = client.get(f"/search/{number}").text
     shown = json.loads(re.search(r'id="data">(.*?)</script>', page, re.S)[1])
     links = {row["id"]: [text for text, _ in row["links"]] for row in shown}
-    assert links == {"node/1": ["Open the website", "Search the web"], "node/2": ["Search the web"],
-                     "node/3": ["Search the web"], "node/4": ["Search the web"]}
+    assert links == {
+        "node/1": ["Open the website", "Search the web"],
+        "node/2": ["Search the web"],
+        "node/3": ["Search the web"],
+        "node/4": ["Search the web"],
+    }
     pages = [client.get(f"/business/node/{row}").text for row in (1, 2, 3)]
-    assert ["Copy the facts" in page and "Checked on 31 December" in page for page in pages] == [True, True, False]
+    assert ["Copy the facts" in page and "Checked on 31 December" in page for page in pages] == [
+        True,
+        True,
+        False,
+    ]
 
 
 def test_a_website_that_you_found(client, tmp_path, place, monkeypatch):
@@ -212,16 +279,24 @@ def test_a_website_that_you_found(client, tmp_path, place, monkeypatch):
     def visit_all(websites):
         checked.extend(websites)
         return ((website, [result(problems=["no version for phones"])]) for website in websites)
+
     monkeypatch.setattr("business_finder.finder.visit_all", visit_all)
     row = {**place(website="", website_check="no website known"), "other_names": []}
     with closing(open_app_db(tmp_path / "app.db")) as db:
         save_search(db, BERLIN, "dentist", [row], finished=True)
     page = client.get("/business/node/1").text
-    assert "https://www.google.com/search?q=Smile+Dental" in page and "Did you find another website?" in page
+    assert (
+        "https://www.google.com/search?q=Smile+Dental" in page
+        and "Did you find another website?" in page
+    )
     post(client, "/business/node/1", status="new", note="Call Kim")
     assert post(client, "/business/node/1/website", website="smile.example").status_code == 302
     page = client.get("/business/node/1").text
-    assert checked == ["https://smile.example"] and "No version for phones" in page and "Call Kim" in page
+    assert (
+        checked == ["https://smile.example"]
+        and "No version for phones" in page
+        and "Call Kim" in page
+    )
     with closing(open_app_db(tmp_path / "app.db")) as db:
         assert own_websites(db) == {"node/1": "https://smile.example"}
     for wrong in "not a website", "", "  ":
@@ -230,17 +305,27 @@ def test_a_website_that_you_found(client, tmp_path, place, monkeypatch):
     assert "No version for phones" in client.get("/business/node/1").text  # nothing changed
     post(client, "/business/node/1/website", map="on")
     page = client.get("/business/node/1").text
-    assert "No website on the map" in page and "You chose this website" not in page and "Call Kim" in page
-    assert post(client, "/business/node/1/website", map="on").status_code == 400  # there is nothing to go back to
+    assert (
+        "No website on the map" in page
+        and "You chose this website" not in page
+        and "Call Kim" in page
+    )
+    assert (
+        post(client, "/business/node/1/website", map="on").status_code == 400
+    )  # there is nothing to go back to
     client.application.extensions["background"].show(running=True)
     assert post(client, "/business/node/1/website", website="smile.example").status_code == 409
 
 
 def test_the_opening_hours_of_a_wrong_website_go_away(client, tmp_path, place, monkeypatch):
-    monkeypatch.setattr("business_finder.finder.visit_all",
-                        lambda websites: ((website, [result(problems=[])]) for website in websites))
-    rows = [{**place(id=f"node/{number}", opening_hours="Mo 09:00-12:00"), "other_names": [], **more}
-            for number, more in ((1, {"hours_from_website": True}), (2, {}))]
+    monkeypatch.setattr(
+        "business_finder.finder.visit_all",
+        lambda websites: ((website, [result(problems=[])]) for website in websites),
+    )
+    rows = [
+        {**place(id=f"node/{number}", opening_hours="Mo 09:00-12:00"), "other_names": [], **more}
+        for number, more in ((1, {"hours_from_website": True}), (2, {}))
+    ]
     with closing(open_app_db(tmp_path / "app.db")) as db:
         save_search(db, BERLIN, "dentist", rows, finished=True)
     for number, stays in (1, False), (2, True):  # the second one has them from the map
@@ -249,12 +334,30 @@ def test_the_opening_hours_of_a_wrong_website_go_away(client, tmp_path, place, m
 
 
 def test_others_start_with_small_fixes_and_a_chain_is_your_decision(client, tmp_path, place):
-    rows = [place(id="node/1", name="Good"), place(id="node/2", name="Costa", website_check="gone", chain=True),
-            place(id="node/3", name="Refused", website_check="broken", website_note="x"),
-            place(id="node/4", name="Twin", website_check="no website known", namesake="https://twin.example"),
-            place(id="node/5", name="Slow", website_check="could not check"),
-            place(id="node/6", name="Arcotel", website_check="needs work", website_problems="no version for phones"),
-            place(id="node/7", name="Small", website_check="small fixes", website_problems="no useful title")]
+    rows = [
+        place(id="node/1", name="Good"),
+        place(id="node/2", name="Costa", website_check="gone", chain=True),
+        place(id="node/3", name="Refused", website_check="broken", website_note="x"),
+        place(
+            id="node/4",
+            name="Twin",
+            website_check="no website known",
+            namesake="https://twin.example",
+        ),
+        place(id="node/5", name="Slow", website_check="could not check"),
+        place(
+            id="node/6",
+            name="Arcotel",
+            website_check="needs work",
+            website_problems="no version for phones",
+        ),
+        place(
+            id="node/7",
+            name="Small",
+            website_check="small fixes",
+            website_problems="no useful title",
+        ),
+    ]
     with closing(open_app_db(tmp_path / "app.db")) as db:
         number = save_search(db, BERLIN, "dentist", rows, finished=True)
     post(client, "/business/node/3", status="do not contact")
@@ -262,7 +365,11 @@ def test_others_start_with_small_fixes_and_a_chain_is_your_decision(client, tmp_
     def groups():
         page = client.get(f"/search/{number}").text
         shown = json.loads(re.search(r'id="data">(.*?)</script>', page, re.S)[1])
-        return [[place["name"] for place in shown if place["group"] == name] for name in ("ready", "skipped")]
+        return [
+            [place["name"] for place in shown if place["group"] == name]
+            for name in ("ready", "skipped")
+        ]
+
     assert groups() == [["Arcotel"], ["Small", "Slow", "Good", "Twin", "Costa", "Refused"]]
     post(client, "/business/node/6/chain", chain="on")
     post(client, "/business/node/2/chain")
@@ -271,14 +378,18 @@ def test_others_start_with_small_fixes_and_a_chain_is_your_decision(client, tmp_
 
 
 def test_a_wrong_website_can_be_taken_back(client, tmp_path, place, monkeypatch):
-    monkeypatch.setattr("business_finder.finder.visit_all", lambda websites: (
-        (website, [result()]) for website in websites))
+    monkeypatch.setattr(
+        "business_finder.finder.visit_all",
+        lambda websites: ((website, [result()]) for website in websites),
+    )
     with closing(open_app_db(tmp_path / "app.db")) as db:
         save_search(db, BERLIN, "dentist", [{**place(), "other_names": []}], finished=True)
     for website in "wrong.example", "wrong-too.example":
         post(client, "/business/node/1/website", website=website)
     page = client.get("/business/node/1").text
-    assert 'href="https://wrong-too.example"' in page and "The map has https://smile.example" in page
+    assert (
+        'href="https://wrong-too.example"' in page and "The map has https://smile.example" in page
+    )
     post(client, "/business/node/1/website", map="on")
     page = client.get("/business/node/1").text
     assert 'href="https://smile.example"' in page and "wrong" not in page
@@ -286,14 +397,28 @@ def test_a_wrong_website_can_be_taken_back(client, tmp_path, place, monkeypatch)
         assert own_websites(db) == {}
 
 
-@pytest.mark.parametrize("found, asks", [
-    ({"phone_status": "confirmed on the website"}, False),
-    ({"phone_status": "from the map only", "address_status": "different on the website"}, True),
-    ({"phone": "", "phone_status": "", "address": "Side Street 9", "address_status": "from the website"}, False),
-    ({"read": False, "note": "the website did not answer"}, False)])
+@pytest.mark.parametrize(
+    "found, asks",
+    [
+        ({"phone_status": "confirmed on the website"}, False),
+        ({"phone_status": "from the map only", "address_status": "different on the website"}, True),
+        (
+            {
+                "phone": "",
+                "phone_status": "",
+                "address": "Side Street 9",
+                "address_status": "from the website",
+            },
+            False,
+        ),
+        ({"read": False, "note": "the website did not answer"}, False),
+    ],
+)
 def test_a_website_of_somebody_else(client, tmp_path, place, monkeypatch, found, asks):
-    monkeypatch.setattr("business_finder.finder.visit_all", lambda websites: (
-        (website, [result(**found)]) for website in websites))
+    monkeypatch.setattr(
+        "business_finder.finder.visit_all",
+        lambda websites: ((website, [result(**found)]) for website in websites),
+    )
     with closing(open_app_db(tmp_path / "app.db")) as db:
         save_search(db, BERLIN, "dentist", [{**place(), "other_names": []}], finished=True)
     answer = post(client, "/business/node/1/website", website="other.example")
@@ -308,6 +433,7 @@ def test_after_a_contact_there_is_a_next_date(tmp_path, number):
     def saved_date():
         with closing(open_app_db(tmp_path / "app.db")) as db:
             return [row["next_contact"] for row in my_list(db)]
+
     post(client, "/business/node/1", status="contacted")
     assert saved_date() == ["2027-01-07"]
     post(client, "/business/node/1", next_contact="2027-02-01")
@@ -316,7 +442,11 @@ def test_after_a_contact_there_is_a_next_date(tmp_path, number):
     assert saved_date() == ["2027-02-01"]  # your own date stays
     now[0] = date(2027, 1, 31)
     page = client.get("/my-list").text
-    assert page.index('data-group="to do"') < page.index("Tomorrow") < page.index('data-group="waiting"')
+    assert (
+        page.index('data-group="to do"')
+        < page.index("Tomorrow")
+        < page.index('data-group="waiting"')
+    )
     post(client, "/business/node/1", next_contact="")
     assert saved_date() == [""]
 
@@ -326,8 +456,13 @@ def test_a_note_or_a_date_without_a_status_is_not_lost(client, tmp_path, number,
     post(client, "/business/node/1", **{"status": "", "note": "", "next_contact": "", **typed})
     with closing(open_app_db(tmp_path / "app.db")) as db:
         [row] = my_list(db)
-    assert row["status"] == "new" and next(iter(typed.values())) in (row["note_of_mine"], row["next_contact"])
-    post(client, "/business/node/1", status="", note="Call Anna")  # "Not on my list (deletes the notes)"
+    assert row["status"] == "new" and next(iter(typed.values())) in (
+        row["note_of_mine"],
+        row["next_contact"],
+    )
+    post(
+        client, "/business/node/1", status="", note="Call Anna"
+    )  # "Not on my list (deletes the notes)"
     assert "Nobody is on your list yet" in client.get("/my-list").text
 
 
@@ -338,7 +473,9 @@ def test_saving_nothing_changes_nothing(client, number):
 
 def test_my_list(client, number):
     assert "Nobody is on your list yet" in client.get("/my-list").text
-    post(client, "/business/node/1", status="contacted", note="<b>Kim</b>", next_contact="2020-01-07")
+    post(
+        client, "/business/node/1", status="contacted", note="<b>Kim</b>", next_contact="2020-01-07"
+    )
     page = client.get("/my-list").text
     assert 'href="/business/node/1"' in page and " days late</b>" in page
     assert "&lt;b&gt;Kim" in page and 'href="tel:+4930123456"' in page
@@ -358,7 +495,9 @@ def test_the_demo_saves_nothing(tmp_path, number):
 
 def test_the_work_page(client):
     assert "No projects yet" in client.get("/work").text
-    answer = post(client, "/work", title=" Fix  my <shop>", link="https://jobs.example/1", price="200 EUR")
+    answer = post(
+        client, "/work", title=" Fix  my <shop>", link="https://jobs.example/1", price="200 EUR"
+    )
     assert answer.headers["Location"] == "/work#project-1"
     assert "Fix my &lt;shop&gt;" in client.get("/work").text
     assert post(client, "/work", title="Bad", link="javascript:alert(1)").status_code == 400
@@ -376,10 +515,14 @@ def test_jobs_from_job_scraper(client, tmp_path):
     assert "Job Scraper" not in client.get("/work").text
     db = sqlite3.connect(tmp_path / "jobs.db")
     with db:
-        db.execute("CREATE TABLE jobs (source, title, company, location, remote, skills, tags, posted_at, url, "
-                   "still_listed)")
-        db.execute("INSERT INTO jobs VALUES ('Site', 'Web <designer>', 'Acme', 'Rome', 1, NULL, NULL, '2026-12-01', "
-                   "'https://jobs.example/7', 1)")
+        db.execute(
+            "CREATE TABLE jobs (source, title, company, location, remote, skills, tags, posted_at, url, "
+            "still_listed)"
+        )
+        db.execute(
+            "INSERT INTO jobs VALUES ('Site', 'Web <designer>', 'Acme', 'Rome', 1, NULL, NULL, '2026-12-01', "
+            "'https://jobs.example/7', 1)"
+        )
     db.close()
     page = client.get("/work?words=rome&remote=on").text
     assert "Web &lt;designer&gt;" in page and ">1 job." in page
@@ -396,7 +539,9 @@ def test_the_app_can_live_in_a_folder_of_a_website(client, number):
         own = re.findall(r'(?:href|src|action)="(/[^"]*)"', page)
         assert len(own) > 5 and all(link.startswith("/finder/") for link in own), address
         assert 'data-root="/finder"' in page
-    answer = client.post("/stop", base_url="http://localhost/finder", headers={"Origin": "http://localhost"})
+    answer = client.post(
+        "/stop", base_url="http://localhost/finder", headers={"Origin": "http://localhost"}
+    )
     assert answer.headers["Location"] == "/finder/"
 
 
