@@ -1,3 +1,5 @@
+import threading
+
 import pytest
 
 from business_finder import guess
@@ -55,3 +57,13 @@ def test_without_a_phone_and_a_house_number_there_is_no_proof(place):
     assert guess.can_be_proved(place(address=""))
     assert not guess.can_be_proved(place(phone="", address="Main Street"))
     assert not guess.can_be_proved(place(chain=True))
+
+
+def test_news_every_second(place, monkeypatch):
+    """Also if nothing is found yet, so the search can be stopped."""
+    ready = threading.Event()
+    monkeypatch.setattr(guess, "find_website", lambda here: ready.wait(10) and None)
+    found = guess.find_all([place()])
+    assert next(found) is None
+    ready.set()
+    assert next(one for one in found if one) == (place(), None)

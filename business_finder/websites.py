@@ -305,7 +305,7 @@ def visit(website, places, chain=False):
 def visit_all(websites):
     """Read many websites at once. websites is {address: its places}.
 
-    Yield (address, results) as soon as one is done.
+    Yield (address, results) as soon as one is done, and None after every second without news.
     """
     groups: dict[str, list[str]] = {}
     for website in websites:  # one worker reads all pages of a chain, so it never gets two visitors
@@ -325,7 +325,7 @@ def visit_all(websites):
                 yield done.get(timeout=1)  # wake up every second, so Ctrl+C works on Windows
                 left -= 1
             except queue.Empty:
-                pass
+                yield None  # so the caller can stop, also if the last websites are slow
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
 

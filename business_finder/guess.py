@@ -7,7 +7,7 @@ import re
 import socket
 import threading
 from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 from business_finder.check import CONFIRMED, simplify
 from business_finder.websites import visit
@@ -62,9 +62,19 @@ def can_be_proved(place):
 
 
 def find_all(places):
-    """Look for many websites at once. Yield (place, what was found) as soon as one is done."""
+    """Look for many websites at once.
+
+    Yield (place, what was found) as soon as one is done, and None after every second without news.
+    """
     pool = ThreadPoolExecutor(WORKERS)
     try:
-        yield from zip(places, pool.map(find_website, places))
+        searches = {pool.submit(find_website, place): place for place in places}
+        left = set(searches)
+        while left:
+            done, left = wait(left, timeout=1, return_when=FIRST_COMPLETED)
+            for search in done:
+                yield searches[search], search.result()
+            if not done:
+                yield None
     finally:
         pool.shutdown(wait=False, cancel_futures=True)

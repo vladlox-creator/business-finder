@@ -11,6 +11,7 @@ from urllib.parse import urljoin, urlsplit
 import requests
 from protego import Protego
 from requests.adapters import HTTPAdapter
+from urllib3.exceptions import HTTPError
 from urllib3.util.retry import Retry
 
 BOT_NAME = "business-finder"
@@ -89,10 +90,13 @@ def download(url):
     try:
         with session().get(url, timeout=15, stream=True, allow_redirects=False) as response:
             body = b""
-            for part in response.iter_content(50_000):
+            # read1 returns what has arrived. To wait for a full part could take hours if a website is very slow
+            while part := response.raw.read1(50_000, decode_content=True):
                 body += part
                 if len(body) > MAX_BYTES or time.monotonic() > end:
                     raise ValueError("the page is too big or too slow")
+    except HTTPError as problem:  # requests changes these errors only if it reads the page itself
+        raise requests.ConnectionError(problem) from problem
     finally:
         last_visit[site] = time.monotonic()
     response._content = body

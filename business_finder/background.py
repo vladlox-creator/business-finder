@@ -87,9 +87,12 @@ class Background:
             self.show(running=False)
 
     def search(self, db, app_db, city_name, kind, again):
-        def say(text):
+        def check_stop():
             if self.stopping.is_set():
                 raise Stopped
+
+        def say(text):
+            check_stop()
             self.show(message=text)
 
         city, places = find_businesses(db, city_name, kind, KINDS[kind], say=say)
@@ -111,8 +114,7 @@ class Background:
 
         def progress(message):
             def step(number, total):
-                if self.stopping.is_set():
-                    raise Stopped
+                check_stop()
                 self.show(message=message, done=number, total=total)
                 if number and number % SAVE_EVERY == 0:
                     save_ready()
@@ -120,8 +122,8 @@ class Background:
 
         self.show(search=save_ready())
         try:
-            find_websites(db, places, progress("Looking for websites that are not on the map"), again)
-            check_websites(db, places, progress=progress("Checking websites"))
+            find_websites(db, places, progress("Looking for websites that are not on the map"), again, check_stop)
+            check_websites(db, places, progress=progress("Checking websites"), waiting=check_stop)
         except Stopped:
             save_ready()
             self.show(message="Stopped. Search again to go on")
