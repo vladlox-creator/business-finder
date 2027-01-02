@@ -313,9 +313,10 @@ def add_register(db, city, kind, places, others, say=print):
     if not official or kind not in official.kinds or not places + others:
         return places, []
     say(f"Reading {official.name}")
-    where = city["country"] if official.whole_country else f"{city['inside']} {kind if city['country'] == 'fr' else ''}"
+    # The other lists are read only around these businesses, and the hotels can be farther out than the bakeries
+    where = city["country"] if official.whole_country else f"{city['inside']} {kind}"
     try:
-        register = remember(db, f"register 2 {where}", lambda: official.read(places + others, kind, say), days=7)
+        register = remember(db, f"register 3 {where}", lambda: official.read(places + others, kind, say), days=7)
     except (requests.RequestException, ValueError, KeyError, TypeError, ElementTree.ParseError) as problem:
         say(f"Going on without {official.name}: {problem}")
         return places, []
