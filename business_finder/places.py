@@ -82,6 +82,11 @@ NUMBER_FIRST = {
 }
 
 
+def split_cities(text: str) -> list[str]:
+    """Return the cities in "Leeds, UK; York, UK", every one once."""
+    return list(dict.fromkeys(" ".join(city.split()) for city in text.split(";") if city.strip()))
+
+
 def title_of(kind: str, city: Mapping[str, Any]) -> str:
     """Cafes in Bristol, United Kingdom"""
     if kind == "car repair":

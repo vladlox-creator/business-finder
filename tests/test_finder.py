@@ -731,3 +731,28 @@ def test_your_own_list_on_the_command_line(monkeypatch, tmp_path, capsys):
     for words in ["--list", "a.csv", "Leeds"], []:
         with pytest.raises(SystemExit):
             run(monkeypatch, *words)
+
+
+def test_several_cities_in_one_file(monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+
+    def find_cities(name):
+        return (
+            []
+            if name.startswith("Berlni")
+            else [{**BERLIN, "name": name, "inside": f"area:{name}"}]
+        )
+
+    def find_places(area, tags):
+        tags = {"name": f"Cafe {area}"}
+        return [{"type": "node", "id": len(area), "lat": 52.5, "lon": 13.4, "tags": tags}]
+
+    monkeypatch.setattr(finder, "find_cities", find_cities)
+    monkeypatch.setattr(finder, "find_places", find_places)
+    run(monkeypatch, "Berlin; Berlni; Bonn", "cafe", "--no-websites", "--json")
+    out = capsys.readouterr().out
+    assert "Cannot find a city called Berlni" in out and "Saved 2 businesses" in out
+    saved = json.loads((tmp_path / "results" / "berlin-bonn-cafe.json").read_text("utf-8"))
+    assert saved["search"] == "Cafes in Berlin and Bonn, Germany"
+    with pytest.raises(SystemExit, match="None of these cities"):
+        run(monkeypatch, "Berlni; Berlni 2", "cafe", "--no-websites")

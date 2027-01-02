@@ -113,6 +113,7 @@ td select, td input:not([type=checkbox]) { min-height: 36px; border-color: var(-
 .search { display: grid; grid-template-columns: 1.3fr 1fr auto; gap: 12px; align-items: end; }
 .search input, .search select { min-height: 48px !important; margin-top: 5px; font-size: 17px !important; }
 .search .button { min-height: 48px; padding: 0 28px; font-size: 16px; }
+.help { margin-top: 8px; font-size: 14px; }
 .search + .check { margin-top: 8px; }
 .narrow .progress { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; padding: 16px 0; border-block: 1px solid var(--line); }
 .progress p { flex: 1 1 100%; font-weight: 650; }

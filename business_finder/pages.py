@@ -47,7 +47,7 @@ from business_finder.finder import summarize
 from business_finder.jobs import find_jobs
 from business_finder.links import call_links, form_link, google_maps_link, search_link, write_link
 from business_finder.ownlist import KIND, MOST_ROWS, read_list
-from business_finder.places import KINDS, clean_website
+from business_finder.places import KINDS, clean_website, split_cities
 from business_finder.rows import Place
 from business_finder.score import LEADS, LOOK_FIRST, OPENED, SENTENCES, explain, lead, order
 from business_finder.trust import trust
@@ -57,6 +57,7 @@ business_pages = Blueprint("business", __name__)
 list_pages = Blueprint("my_list", __name__)
 work_pages = Blueprint("work", __name__)
 
+MOST_CITIES = 20  # for one search. The map services are free, and for moderate use
 # What the list shows of every business
 SHOWN = (
     "id",
@@ -131,6 +132,7 @@ def start(problem: str = "") -> str:
         typed=request.args,
         problem=problem,
         most_rows=MOST_ROWS,
+        most_cities=MOST_CITIES,
     )
 
 
@@ -227,8 +229,8 @@ def excel(number: int) -> Response:
 
 @search_pages.post("/search")
 def run() -> BaseResponse:
-    city, kind = " ".join(request.form.get("city", "").split())[:200], request.form.get("kind")
-    if not city or kind not in KINDS:
+    city, kind = " ".join(request.form.get("city", "").split())[:1000], request.form.get("kind")
+    if not split_cities(city) or len(split_cities(city)) > MOST_CITIES or kind not in KINDS:
         abort(400)
     if not background().start(city, kind, "again" in request.form):
         return redirect(

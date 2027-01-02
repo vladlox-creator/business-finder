@@ -13,6 +13,7 @@ If you installed the program with `pip`, type `business-finder` instead of `pyth
 ```
 python finder.py Berlin dentist
 python finder.py "Bristol, UK" cafe          # add the country if there are several
+python finder.py "Leeds, UK; York, UK" cafe   # several cities in one file
 python finder.py Nairobi hotel --overture    # add the businesses that only the second source has (many are closed)
 python finder.py Berlin dentist --with-email     # only businesses with an email
 python finder.py Leeds "car repair" --limit 20   # a quick try

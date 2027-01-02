@@ -42,6 +42,7 @@ from business_finder.places import (
     meters,
     nearest_addresses,
     parse_place,
+    split_cities,
     title_of,
 )
 from business_finder.registers import REGISTERS
@@ -402,7 +403,12 @@ def read_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Find all businesses of one kind in a city", epilog="Kinds: " + ", ".join(KINDS)
     )
-    parser.add_argument("city", nargs="?", default="", help='for example Berlin, or "Bristol, UK"')
+    parser.add_argument(
+        "city",
+        nargs="?",
+        default="",
+        help='for example Berlin, "Bristol, UK" or "Leeds, UK; York, UK"',
+    )
     parser.add_argument(
         "--list",
         metavar="FILE",
@@ -438,7 +444,7 @@ def read_arguments() -> argparse.Namespace:
         if args.city or args.tag or args.overture or args.no_websites:
             parser.error("--list needs no city, kind, --tag, --overture or --no-websites")
         return args
-    if not args.city:
+    if not split_cities(args.city):
         parser.error("choose a city, or your own list with --list")
     if not args.tag and args.kind not in KINDS:
         parser.error(f"choose a kind: {', '.join(KINDS)}\nor use --tag, for example --tag shop=pet")
@@ -662,6 +668,41 @@ def find_businesses(
     return city, sorted(places, key=lambda place: simplify(place["name"]))
 
 
+def find_in_cities(
+    db: sqlite3.Connection, names: list[str], *search: Any, **options: Any
+) -> tuple[list[City], list[Place]]:
+    """Search one or several cities. One that is not found does not stop the others."""
+    cities, places = [], {}
+    for name in names:
+        try:
+            city, found = find_businesses(db, name, *search, **options)
+        except SearchError as problem:
+            if len(names) == 1:
+                raise
+            print(problem)
+            continue
+        cities.append(city)
+        places.update({place["id"]: place for place in found})  # two borders can overlap
+    if not cities:
+        raise SearchError("None of these cities worked")
+    return cities, list(places.values())
+
+
+def together(cities: list[City]) -> dict[str, str]:
+    """Leeds, York and Hull, United Kingdom"""
+    *first, last = [city["name"] for city in cities]
+    countries = dict.fromkeys(city["country_name"] for city in cities)
+    return {
+        "name": f"{', '.join(first)} and {last}" if first else last,
+        "country_name": ", ".join(countries),
+    }
+
+
+def file_name(cities: list[City]) -> str:
+    names = [simplify(city["name"]) for city in cities]
+    return "-".join(names) if len(names) < 4 else f"{names[0]}-and-{len(names) - 1}-more"
+
+
 def save_files(
     places: list[Place], summary: dict[str, Any], name: str, with_json: bool = False
 ) -> None:
@@ -696,15 +737,16 @@ def main() -> None:
                 title, name = list_title(file.name), simplify(file.stem) or "list"
                 mark_chains(places)
             else:
-                city, places = find_businesses(
+                cities, places = find_in_cities(
                     db,
-                    args.city,
+                    split_cities(args.city),
                     args.kind,
                     args.tags,
                     args.overture,
                     fill=not args.tag and not args.no_websites,
                 )
-                title, name = title_of(args.kind, city), f"{simplify(city['name'])}-{args.kind}"
+                title = title_of(args.kind, together(cities))
+                name = f"{file_name(cities)}-{args.kind}"
         except (SearchError, ValueError) as problem:
             sys.exit(str(problem))
         except OSError:

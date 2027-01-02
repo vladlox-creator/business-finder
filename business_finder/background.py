@@ -19,7 +19,7 @@ from business_finder.finder import (
     mark_chains,
 )
 from business_finder.ownlist import list_title
-from business_finder.places import KINDS, title_of
+from business_finder.places import KINDS, split_cities, title_of
 from business_finder.rows import Place
 from business_finder.storage import forget_check, forget_old, open_db
 from business_finder.web import robots
@@ -31,12 +31,19 @@ class Stopped(Exception):
     """Somebody pressed Stop."""
 
 
+def what_is_unclear(problem: SearchError) -> str:
+    if problem.cities:
+        return "There are several places with this name. Which one?"
+    return str(problem)
+
+
 class Background:
     def __init__(self, folder: Path | str) -> None:
         self.folder = Path(folder)
         self.lock = threading.Lock()
         self.stopping = threading.Event()
         self.thread: threading.Thread | None = None
+        self.place_in_line = ""  # Leeds (2 of 3), if there are several cities
         self.state = {
             "running": False,
             "message": "",
@@ -50,6 +57,8 @@ class Background:
         }
 
     def show(self, **changes: Any) -> None:
+        if changes.get("message") and self.place_in_line:
+            changes["message"] = f"{self.place_in_line}: {changes['message']}"
         with self.lock:
             self.state.update(changes)
 
@@ -63,7 +72,8 @@ class Background:
         """Start a search. Return False if another one is still running.
 
         The free map services allow only one at a time. With again, every website is opened again,
-        also if its last check is new. Places are the businesses from your own list, and then the
+        also if its last check is new. Several cities with ";" between them are searched one after
+        the other, and every one gets its own list. Places are the businesses from your own list, and then the
         city is the name of the file.
         """
         with self.lock:
@@ -113,21 +123,43 @@ class Background:
                 closing(open_app_db(self.folder / "app.db")) as app_db,
             ):
                 forget_old(db)
-                self.search(db, app_db, city, kind, again, places)
+                cities = [city] if places else split_cities(city)
+                if len(cities) > 1:
+                    self.search_cities(db, app_db, cities, kind, again)
+                else:
+                    self.search(db, app_db, cities[0], kind, again, places)
         except SearchError as problem:
-            text = (
-                "There are several places with this name. Which one?"
-                if problem.cities
-                else str(problem)
-            )
-            self.show(error=text, cities=list(problem.cities))
+            self.show(error=what_is_unclear(problem), cities=list(problem.cities))
         except Stopped:
             self.show(message="Stopped")
         except Exception:
             logging.exception("The search failed")
             self.show(error="Something went wrong. The window where you started the app says more.")
         finally:
+            self.place_in_line = ""
             self.show(running=False)
+
+    def search_cities(
+        self,
+        db: sqlite3.Connection,
+        app_db: sqlite3.Connection,
+        cities: list[str],
+        kind: str,
+        again: bool,
+    ) -> None:
+        """One city that is not found does not stop the others."""
+        problems = []
+        for number, city in enumerate(cities, start=1):
+            self.place_in_line = f"{city} ({number} of {len(cities)})"
+            self.show(done=0, total=0, search=None)
+            try:
+                self.search(db, app_db, city, kind, again, None)
+            except SearchError as problem:
+                problems.append(f"{city}: {what_is_unclear(problem)}")
+            if self.stopping.is_set():
+                return
+        self.place_in_line = ""
+        self.show(message="Ready", error=". ".join(problems))
 
     def search(
         self,
