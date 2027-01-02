@@ -190,15 +190,19 @@ def opening_hours(soup: BeautifulSoup) -> str:
 
     def times(node):
         rows: dict[str, list[str]] = {}
-        for one in node if isinstance(node, list) else [node]:
-            if not isinstance(one, dict) or one.get("validFrom"):  # only for some days of the year
+        for part in node if isinstance(node, list) else [node]:
+            if not isinstance(part, dict) or part.get(
+                "validFrom"
+            ):  # only for some days of the year
                 return ""
-            clock = [CLOCK.match(str(one.get(key) or "")) for key in ("opens", "closes")]
-            parts = [f"{int(part[1]):02}:{part[2]}" for part in clock if part]
+            clock = [CLOCK.match(str(part.get(key) or "")) for key in ("opens", "closes")]
+            parts = [
+                f"{int(clock_time[1]):02}:{clock_time[2]}" for clock_time in clock if clock_time
+            ]
             if len(parts) < 2:
                 return ""
             span = "-".join(parts)
-            days = one.get("dayOfWeek") or []
+            days = part.get("dayOfWeek") or []
             for day in days if isinstance(days, list) else [days]:
                 name = DAYS.get(str(day).rsplit("/", 1)[-1].casefold())
                 if name and span != "00:00-00:00":  # this is how many write closed

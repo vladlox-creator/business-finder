@@ -42,7 +42,8 @@ The code is in the folder `business_finder`. `app.py` and `finder.py` next to it
 | `score.py` | Finds problems of a website, gives them points and explains them |
 | `links.py` | Makes safe links to call and to write |
 | `web.py` | Downloads pages politely and safely |
-| `app.py`, `templates`, `static` | The app in the browser |
+| `app.py` | Puts the app together, and protects it from other websites |
+| `pages.py`, `templates`, `static` | The pages of the app, in four groups: search, business, my list and work |
 | `desktop.py` | The window and the icon on the desktop |
 | `jobs.py` | Reads the open jobs of Job Scraper |
 | `demo.py` | Builds the public demo in `docs/demo`. Run it again after changing a page |

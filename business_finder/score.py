@@ -138,9 +138,8 @@ def has_form(soup: BeautifulSoup) -> bool:
     links = [
         attribute(link, "href") or attribute(link, "src") for link in soup.find_all(["a", "iframe"])
     ]
-    return any(
-        word in link.lower() for link in links if "facebook." not in link for word in BOOKING_LINKS
-    )
+    own_links = " ".join(link.lower() for link in links if "facebook." not in link)
+    return any(word in own_links for word in BOOKING_LINKS)
 
 
 def has_message_form(soup: BeautifulSoup) -> bool:
