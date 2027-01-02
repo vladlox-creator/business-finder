@@ -43,12 +43,13 @@ from business_finder.score import (
     shows_phone,
 )
 from business_finder.social import only_page
-from business_finder.web import get_page
+from business_finder.web import get_page, time_limit
 from business_finder.words import CONTACT_LINKS, is_directory
 
 logging.getLogger("bs4.dammit").setLevel(
     logging.ERROR
 )  # one strange letter on a page is not worth a message
+LONGEST = 180  # seconds for one website. Some ask for a pause of 30 seconds between two pages
 WORKERS = 8  # websites read at the same time. One website always gets one visitor
 CONTACT_PAGES = 3  # how many more pages to open when the first page does not show everything
 
@@ -412,7 +413,9 @@ def visit_all(websites: dict[str, list[Place]]) -> Iterator[tuple[str, list[Resu
 
     def work(group):
         for website in group:
-            done.put((website, visit(website, websites[website], is_chain(website, websites))))
+            with time_limit(LONGEST):
+                results = visit(website, websites[website], is_chain(website, websites))
+            done.put((website, results))
 
     pool = ThreadPoolExecutor(WORKERS)
     try:

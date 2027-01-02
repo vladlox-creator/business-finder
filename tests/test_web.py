@@ -250,3 +250,24 @@ def test_a_server_that_does_not_answer_is_not_asked_again(monkeypatch):
     with pytest.raises(web.requests.ConnectTimeout):
         web.download("http://dead.example/")
     assert len(asked) == 3
+
+
+def test_a_time_limit_for_one_website(monkeypatch):
+    clock, asked = [0.0], []
+
+    def get(self, url, **options):
+        asked.append(url)
+        clock[0] += 50  # every answer takes this long
+        raise web.requests.exceptions.SSLError
+
+    monkeypatch.setattr(web, "check_address", lambda url: None)
+    monkeypatch.setattr(web.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(web.requests.Session, "get", get)
+    with web.time_limit(60):
+        for number in range(5):
+            with pytest.raises(web.requests.RequestException):
+                web.download(f"https://slow{number}.example/")
+    assert len(asked) == 2
+    with pytest.raises(web.requests.RequestException):
+        web.download("https://next.example/")
+    assert len(asked) == 3  # the limit is over

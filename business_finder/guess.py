@@ -14,10 +14,12 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 from business_finder.check import CONFIRMED, simplify
 from business_finder.rows import Place, Result
+from business_finder.web import time_limit
 from business_finder.websites import visit
 from business_finder.words import GENERAL_WORDS
 
 WORKERS = 12
+LONGEST = 60  # seconds for one business
 TRIES = 4  # websites to open for one business
 # Countries where the websites of businesses have another ending than the code of the country
 ENDINGS = {
@@ -71,16 +73,14 @@ def find_website(place: Place) -> tuple[str, Result] | None:
     live = (
         host for host in addresses(place["name"], place["city"], place["country"]) if exists(host)
     )
-    for _, host in zip(range(TRIES), live):
-        website = f"http://{host}"
-        with locks[
-            host
-            # two businesses with one name have the same ideas, but a website gets one visitor at a
-            # time
-        ]:
-            [result] = visit(website, [{**place, "website": website}])
-        if CONFIRMED in (result.get("phone_status"), result.get("address_status")):
-            return website, result
+    with time_limit(LONGEST):
+        for _, host in zip(range(TRIES), live):
+            website = f"http://{host}"
+            # Two businesses with one name have the same ideas, but a website gets one visitor at a time
+            with locks[host]:
+                [result] = visit(website, [{**place, "website": website}])
+            if CONFIRMED in (result.get("phone_status"), result.get("address_status")):
+                return website, result
     return None
 
 
