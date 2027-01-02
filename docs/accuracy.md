@@ -145,6 +145,16 @@ Links to social networks and directories don't count as a website here. Business
 
 **Why not 100%?** I took 16 random businesses that still had no website, and searched the web for each, with AI assistance. I found no website of their own for any of them: only directories, delivery services and booking pages, or nothing at all. 16 is a small sample, and a search can miss one. But most of the missing websites probably don't exist.
 
+**Version 1.3** was measured in the same eight cities on 2 January 2027. With the businesses that are added from the UK register, these are 1,035:
+
+| Website | Phone | Email | Address | Opening hours | Any contact | Facebook or Instagram |
+|---|---|---|---|---|---|---|
+| 55% | 67% | 35% | 85% | 33% | 71% | 52% |
+
+If I leave out the ones marked "not sure", 688 are left. Of these, 73% have a website, 86% a phone, 47% an email and 90% any contact.
+
+**How long it takes.** The eight searches took between 65 and 271 seconds. The app uses these times to say how long a search still takes. I tested that in two other cities: for 235 seconds in Bath it said 231 at the beginning, and for 75 in Coimbra it said 100. On a slower connection it takes longer, and the app notices that while it runs.
+
 ## The nearest address and the contact form
 
 Later on 1 January 2027, I added two details for gaps that nothing else fills. The same eight cities, 1,003 businesses:

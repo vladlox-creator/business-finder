@@ -9,6 +9,7 @@ import json
 import re
 import sqlite3
 import sys
+import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import closing
@@ -57,6 +58,7 @@ from business_finder.storage import (
     save,
     saved,
 )
+from business_finder.timing import estimate, in_words
 from business_finder.websites import SOCIAL, not_read, visit_all
 from business_finder.words import BUSINESS_PARTS, BUSINESS_WORDS, is_directory
 
@@ -171,7 +173,7 @@ def mark_namesakes(places: list[Place]) -> None:
 def show_progress(number: int, total: int) -> None:
     if number == 0:
         print(
-            f"  {total} to go, this takes about {total // 60 + 1} min. "
+            f"  {total} to go, this takes about {in_words(estimate(total))}. "
             "You can stop with Ctrl+C and continue later."
         )
     elif number % 50 == 0 or number == total:
@@ -722,6 +724,7 @@ def save_files(
 
 
 def main() -> None:
+    start = time.monotonic()
     args = read_arguments()
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(
@@ -776,6 +779,7 @@ def main() -> None:
         args.json,
     )
     print(report(summary))
+    print(f"This took {in_words(time.monotonic() - start)}")
 
 
 if __name__ == "__main__":

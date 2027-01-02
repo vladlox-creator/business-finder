@@ -40,12 +40,8 @@ def finish(runner):
 def test_a_search_in_the_background(runner, tmp_path):
     assert runner.start("Berlin", "dentist")
     state = finish(runner)
-    assert (state["running"], state["done"], state["total"], state["message"]) == (
-        False,
-        3,
-        3,
-        "Ready",
-    )
+    assert (state["running"], state["done"], state["total"]) == (False, 3, 3)
+    assert state["message"].startswith("Ready in ")
     db = open_app_db(tmp_path / "app.db")
     search = get_search(db, state["search"])
     assert search["finished"]
@@ -163,7 +159,7 @@ def test_several_cities(runner, monkeypatch, tmp_path):
     monkeypatch.setattr(runner, "show", remember)
     runner.start("Berlin; Berlni ;  Bonn;Berlin", "dentist")
     state = finish(runner)
-    assert state["message"] == "Ready"
+    assert state["message"].startswith("Ready in ")
     assert state["error"] == "Berlni: Cannot find a city called Berlni"
     assert any(message.startswith("Bonn (3 of 3): ") for message in messages)
     with closing(open_app_db(tmp_path / "app.db")) as db:
@@ -181,3 +177,23 @@ def test_stop_also_stops_the_next_cities(runner, monkeypatch, tmp_path):
     assert "Stopped" in finish(runner)["message"]
     with closing(open_app_db(tmp_path / "app.db")) as db:
         assert get_search(db, 2) is None
+
+
+def test_the_time_that_is_left(runner, monkeypatch):
+    clock, seen = [1000.0], []
+    monkeypatch.setattr(background.time, "monotonic", lambda: clock[0])
+
+    def visit_all(websites):
+        for website in websites:
+            clock[0] += 20
+            yield website, [result()]
+            seen.append(runner.now()["time"])
+
+    monkeypatch.setattr(finder, "visit_all", visit_all)
+    runner.start("Berlin", "dentist")
+    assert finish(runner)["message"] == "Ready in 1 min"
+    assert seen[0].endswith("left, 20 s so far")
+    assert runner.now()["time"] == ""  # only while a search is running
+    runner.show(running=True)
+    runner.ends = 0.0
+    assert runner.now()["time"] == "1 min so far"  # the map is read, and nobody knows it yet

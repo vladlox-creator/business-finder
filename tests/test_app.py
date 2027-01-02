@@ -568,7 +568,9 @@ def test_your_own_list(client, monkeypatch):
     assert send_list(client, "my list.csv", data).status_code == 302
     client.application.extensions["background"].thread.join(10)
     page = client.get("/").text
-    assert "Your list: my list" in page and "Ready" in page
+    assert (
+        "Your list: my list" in page and "Ready in" in page and re.search(r", in \d+ s</td>", page)
+    )
     page = client.get("/search/1").text
     assert "Check again" not in page and "No website in your list" in page
     place = json.loads(re.search(r'id="data">(.*?)</script>', page, re.S)[1])[0]

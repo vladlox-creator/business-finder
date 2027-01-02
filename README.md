@@ -28,6 +28,7 @@ It is one program, and both ways do the same search:
 - **It looks for websites that are not on the map.** It tries likely names, and takes a website only if it shows the phone or address of the business
 - **It helps if something is missing.** Without an email, you get a link to the contact form of the website. Without an address, you see the nearest one on the map, marked as "near"
 - **It finds the Facebook and Instagram pages.** For some cafes they are the only way to write. The pages themselves are not opened
+- **It tells you how long it takes.** During a search, you see about how many minutes are left. A city with 200 businesses takes about 5 minutes the first time
 - **It saves businesses, not people.** `info@` is saved, `anna.schmidt@` never is
 - **It checks the websites too.** Does the website still exist, does it open without a warning, and is it more than a page like "This domain is for sale"? Is there a version for phones, a secure connection, a way to write or call? You see every problem with an explanation. It says "no problem found" and not "good", because it doesn't look at speed or design
 - **It shows who to contact first.** "Ready to contact" has the businesses with a reason and a phone or email. The most common reason is that the map has no website, so there is a button to search the web first. If you find one, paste it and the app checks it at once. Chains are skipped, because a branch doesn't buy a website
@@ -86,7 +87,8 @@ I tested it with places that I had not used while building it, and opened the we
 | Emails in the list that look like a person's | 0 of 46 |
 | Business emails on the websites that it finds | about half |
 | Businesses "confirmed open" by their own website that are in the official UK food register | 92% of 196 |
-| Businesses with a phone, an email or a website, in eight new cities | 71%, before version 1.2 it was 56% |
+| Businesses with a phone, an email or a website, in eight cities (version 1.3) | 71% of 1,035 |
+| Businesses with a page on Facebook or Instagram, in the same cities | 52% |
 
 It prefers a missing email to a wrong one. [All tests and mistakes](https://github.com/vladlox-creator/business-finder/blob/main/docs/accuracy.md)
 

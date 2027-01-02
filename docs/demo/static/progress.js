@@ -8,6 +8,7 @@ async function update() {
     if (!state.running) return location.reload();
     const count = state.message === "Stopping" ? "..." : state.total ? `: ${state.done} of ${state.total}` : "";
     document.getElementById("message").textContent = state.message + count;
+    document.getElementById("time").textContent = state.time;
     const list = document.getElementById("list");
     list.hidden = !state.search;
     list.href = `${document.body.dataset.root}/search/${state.search}`;
