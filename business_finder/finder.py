@@ -295,6 +295,8 @@ def write_check(place: Place, check: tuple[Result, str] | None) -> None:
     if place["address"]:
         place["nearest_address"] = ""
     place["contact_form"] = "" if place["email"] else result.get("contact_form", "")
+    place["facebook"] = result.get("facebook") or place.get("map_facebook", "")
+    place["instagram"] = result.get("instagram") or place.get("map_instagram", "")
     place["note"] = "" if place["email"] else result["note"]
     was_opened = result["read"] or place["website_check"] in OPENED
     place["checked_on"] = when[:10] if was_opened else ""
@@ -481,7 +483,7 @@ def add_overture(
         # more
         more = remember(
             db,
-            f"overture 4 {city['inside']} {kind}",
+            f"overture 5 {city['inside']} {kind}",
             lambda: overture.find_more(kind, border(city["inside"]), city["name"]),
             days=30,
         )

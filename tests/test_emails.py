@@ -585,3 +585,15 @@ def test_the_contact_form(sites, ask):
     pages["https://b.example/"] = form + '<a href="tel:+4930999999">Call</a>'
     assert ask("https://b.example/")["contact_form"] == "https://b.example/"
     assert ask("https://b.example/", phone="+49 30 123456")["contact_form"] == ""
+
+
+def test_social_networks_on_the_website(sites, ask, place):
+    pages, _ = sites
+    link = '<a href="https://www.instagram.com/smile/">Instagram</a> <a href="kontakt">Kontakt</a>'
+    pages["https://a.example/"] = "word " * 30 + link
+    found = ask("https://a.example/")
+    assert (found["instagram"], found["facebook"]) == ("https://www.instagram.com/smile", "")
+    chain = visit("https://a.example/", [place()], chain=True)
+    assert chain[0]["instagram"] == ""  # it is for all places of the chain
+    pages["https://a.example/"] += '<a href="tel:+494099999">Call</a>'
+    assert ask("https://a.example/", phone="+49 30 123456")["instagram"] == ""  # a stranger

@@ -20,6 +20,7 @@ from business_finder.check import simple_street, simplify
 from business_finder.emails import is_made_of, main_domain
 from business_finder.places import clean_website, fill_empty_cells, is_inside, meters
 from business_finder.rows import Place
+from business_finder.social import only_page
 from business_finder.web import api
 from business_finder.words import GENERAL_WORDS, is_directory
 
@@ -121,7 +122,7 @@ def find_more(kind: str, rings: list[list[Any]], city: str) -> list[Place]:
                 """
                 SELECT id, names."primary", addresses[1].freeform, addresses[1].postcode, addresses[1].locality,
                        phones, websites, emails, bbox.xmin, bbox.ymin, sources[1].dataset, sources[1].license,
-                       confidence, confidence >= ? AND list_has_any(taxonomy.hierarchy, ?)
+                       confidence, confidence >= ? AND list_has_any(taxonomy.hierarchy, ?), socials
                 FROM read_parquet(?)
                 WHERE bbox.xmin BETWEEN ? AND ? AND bbox.ymin BETWEEN ? AND ?
                   AND confidence >= ? AND operating_status IS DISTINCT FROM 'permanently_closed'
@@ -153,6 +154,7 @@ def make_row(place: tuple, city: str) -> Place:
         license_name,
         confidence,
         sure,
+        socials,
     ) = place
     return {
         "id": f"overture/{number}",
@@ -163,6 +165,8 @@ def make_row(place: tuple, city: str) -> Place:
         "phone": ", ".join(phones or []),
         "website": clean_website((websites or [""])[0]),
         "map_email": " ".join(emails or []),
+        "map_facebook": only_page("facebook", socials or []),
+        "map_instagram": only_page("instagram", socials or []),
         "opening_hours": "",
         "latitude": latitude,
         "longitude": longitude,

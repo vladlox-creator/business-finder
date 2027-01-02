@@ -41,6 +41,7 @@ from business_finder.score import (
     may_have_form,
     shows_phone,
 )
+from business_finder.social import only_page
 from business_finder.web import get_page
 from business_finder.words import CONTACT_LINKS, is_directory
 
@@ -108,10 +109,11 @@ def read_page(page: str | bytes, address: str) -> Site:
     contact_form = address if has_message_form(soup) else ""
     for tag in soup(["script", "style", "noscript", "template"]):
         tag.decompose()
-    links, others = [], set()
+    links, others, hrefs = [], set(), set()
     for link in soup.find_all("a", href=True):
         others.add(other_page(link, address))
         href = str(link["href"]).strip()
+        hrefs.add(href)
         if href.lower().startswith("mailto:"):
             found.append(unquote(href[7:].split("?")[0]))
         elif href.lower().startswith("tel:"):
@@ -135,6 +137,7 @@ def read_page(page: str | bytes, address: str) -> Site:
         "addresses": addresses,
         "hours": hours,
         "others": others - {None},
+        "hrefs": hrefs,
         "links": list(dict.fromkeys(url for _, url in links)),
     }
 
@@ -195,6 +198,8 @@ def compare(place: Place, site: Site, domains: set[str], chain: bool) -> Result:
     else:
         email, email_status = known, MAP_ONLY if known else ""
 
+    # The page of a chain is for all its places, and that of a stranger for somebody else
+    hrefs = () if stranger or chain else site["hrefs"]
     remarks = []
     if stranger:
         remarks.append("the website may belong to another business")
@@ -217,6 +222,8 @@ def compare(place: Place, site: Site, domains: set[str], chain: bool) -> Result:
         "remarks": remarks,
         "read": True,
         "contact_form": "" if stranger else site["contact_form"],
+        "facebook": only_page("facebook", hrefs),
+        "instagram": only_page("instagram", hrefs),
         "site_hours": "" if stranger or chain else site["hours"],
         "note": "" if email else why_no_email(site, stranger),
     }
@@ -327,6 +334,7 @@ def add_page(site: Site, more: Site) -> None:
     site["phones"] += more["phones"]
     site["addresses"] += [one for one in more["addresses"] if one not in site["addresses"]]
     site["others"] |= more["others"]
+    site["hrefs"] |= more["hrefs"]
     for name in "hours", "form", "hidden_form", "contact_form":
         site[name] = site[name] or more[name]
 

@@ -139,6 +139,11 @@ def row_links(place: Place) -> list[tuple[str, str]]:
         links = [("Open the website", place["website"])] if place["website_check"] != "gone" else []
         if place["website_check"] in LOOK_FIRST and not is_demo():
             links.append(("Search the web", search_link(place)))
+    if lead(place) == "no contact":  # the only way to write to some cafes
+        links += [
+            ("Facebook", place.get("facebook", "")),
+            ("Instagram", place.get("instagram", "")),
+        ]
     if lead(place) == "not sure" and not is_demo():
         links.append(("Look on Google Maps", google_maps_link(place)))
     return [

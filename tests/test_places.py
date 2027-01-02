@@ -496,3 +496,20 @@ def test_a_city_without_a_border(monkeypatch, answer):
 @pytest.mark.parametrize("geometry", [[], [None, None]])
 def test_a_house_without_a_shape(place, geometry):
     assert places.how_far(place(), {"type": "way", "geometry": geometry}) == float("inf")
+
+
+@pytest.mark.parametrize(
+    "tags, facebook, instagram",
+    [
+        ({"contact:facebook": "smile"}, "https://www.facebook.com/smile", ""),
+        ({"website": "www.facebook.com/smile"}, "https://www.facebook.com/smile", ""),
+        (
+            {"website": "smile.example", "instagram": "@smile"},
+            "",
+            "https://www.instagram.com/smile",
+        ),
+    ],
+)
+def test_social_networks_on_the_map(tags, facebook, instagram):
+    row = parse_place({**NODE, "tags": {"name": "Smile", **tags}}, "Berlin", "de")
+    assert (row["map_facebook"], row["map_instagram"]) == (facebook, instagram)
