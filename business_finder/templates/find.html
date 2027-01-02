@@ -5,7 +5,7 @@
 <div class="narrow">
 <h1 class="big">Find businesses with no website, or with a broken one</h1>
 <p class="lead">Choose a city and a kind of business. The app looks at every website it finds, and shows who to contact and why.</p>
-<form action="{{ url_for('start_search') }}" method="post">
+<form action="{{ url_for('search.run') }}" method="post">
   <div class="search">
     <label>City <input name="city" required maxlength="200" placeholder="Leeds, UK" autocomplete="off" value="{{ typed.city }}"></label>
     <label>Kind of business <select name="kind" required>
@@ -18,12 +18,12 @@
   {% if state.running and typed.city %}<p class="notice" role="alert">The search for {{ state.city }} is still running. Stop it or wait.</p>{% endif %}
   <p id="message" role="status">{{ state.error or state.message }}</p>
   <progress id="bar" max="{{ state.total or 1 }}" value="{{ state.done }}" aria-label="Websites checked" {% if not state.running %}hidden{% endif %}></progress>
-  <a id="list" href="{{ url_for('results_page', number=state.search or 0) }}"{% if not state.search %} hidden{% endif %}>Open the list</a>
+  <a id="list" href="{{ url_for('search.results', number=state.search or 0) }}"{% if not state.search %} hidden{% endif %}>Open the list</a>
   {% if state.running %}
-  <form action="{{ url_for('stop_search') }}" method="post"><button class="button">Stop</button></form>
+  <form action="{{ url_for('search.stop') }}" method="post"><button class="button">Stop</button></form>
   {% endif %}
   {% for city in state.cities %}
-  <form action="{{ url_for('start_search') }}" method="post">
+  <form action="{{ url_for('search.run') }}" method="post">
     <input type="hidden" name="city" value="{{ city }}"><input type="hidden" name="kind" value="{{ state.kind }}">
     <button class="button">{{ city }}</button>
   </form>
@@ -37,7 +37,7 @@
     <tbody>
     {% for search in searches %}
     <tr>
-      <td><a class="name" href="{{ url_for('results_page', number=search.id) }}">{{ search.title }}</a></td>
+      <td><a class="name" href="{{ url_for('search.results', number=search.id) }}">{{ search.title }}</a></td>
       <td class="num" data-name="ready to contact"><b>{{ "{:,}".format(ready[search.id]) }}</b></td>
       <td class="num" data-name="business{{ 'es' if search.businesses != 1 }}">{{ "{:,}".format(search.businesses) }}</td>
       <td class="muted">{{ search.saved_at | day }}{% if not search.finished %}, not finished{% endif %}</td>

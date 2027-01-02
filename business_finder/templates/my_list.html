@@ -6,7 +6,7 @@
 {% block main %}
 <h1>My list</h1>
 {% if not total %}
-<p class="lead">Nobody is on your list yet. Choose a status for a business in your <a href="{{ url_for('start_page') }}">search results</a>.</p>
+<p class="lead">Nobody is on your list yet. Choose a status for a business in your <a href="{{ url_for('search.start') }}">search results</a>.</p>
 {% else %}
 {% set all = [] %}{% for name, rows in groups.items() %}{% set _ = all.append((name, name | capitalize, rows | length)) %}{% endfor %}
 {{ tabs("todo", all, "Which part of the list") }}
@@ -19,7 +19,7 @@
   <tbody>
   {% for row in rows %}
   <tr>
-    <td><a class="name" href="{{ url_for('business_page', place_id=row.id) }}">{{ row.name }}</a><span class="muted">{{ row.kind | capitalize }}, {{ row.city }}</span></td>
+    <td><a class="name" href="{{ url_for('business.show_business', place_id=row.id) }}">{{ row.name }}</a><span class="muted">{{ row.kind | capitalize }}, {{ row.city }}</span></td>
     {% if name in ("won", "closed") %}<td></td>
     {% else %}<td class="{{ "bad" if row.next_contact < today else "warn" }}"><input type="date" name="next_contact" value="{{ row.next_contact }}" data-place="{{ row.id }}" data-name="{{ row.name }}" data-saved="{{ row.next_contact }}" aria-label="Next contact with {{ row.name }}"{% if demo %} disabled{% endif %}>
       {%- if row.next_contact and row.next_contact <= tomorrow %}<b>{{ row.next_contact | when }}</b>{% endif %}</td>{% endif %}

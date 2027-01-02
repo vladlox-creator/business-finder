@@ -7,12 +7,12 @@
 <script src="{{ url_for('static', filename='status.js') }}" defer></script>
 <script src="{{ url_for('static', filename='results.js') }}" defer></script>{% endblock %}
 {% block main %}
-<p class="crumb"><a href="{{ url_for('start_page') }}">Searches</a></p>
+<p class="crumb"><a href="{{ url_for('search.start') }}">Searches</a></p>
 <div class="head">
   <h1>{{ search.title }}</h1>
   <div class="acts">
     <button id="show-map" class="button" type="button" aria-expanded="false" aria-controls="map">{{ icon("map") }}<span>Map</span></button>
-    {% if not demo %}<form action="{{ url_for('excel', number=search.id) }}" method="post"><input type="hidden" name="ids" id="ids"><button id="export" class="button">{{ icon("download") }}<span>Export</span></button></form>{% endif %}
+    {% if not demo %}<form action="{{ url_for('search.excel', number=search.id) }}" method="post"><input type="hidden" name="ids" id="ids"><button id="export" class="button">{{ icon("download") }}<span>Export</span></button></form>{% endif %}
   </div>
 </div>
 {% if running %}<p class="notice">The websites are still being checked. The newest results appear here by themselves.</p>
@@ -47,11 +47,11 @@
 <details class="end"><summary>Check again or delete</summary>
   <p class="muted">"Check again" opens every website again. "Delete" removes this search. My list and your notes stay.</p>
   <div class="acts">
-    <form action="{{ url_for('start_search') }}" method="post">
+    <form action="{{ url_for('search.run') }}" method="post">
       <input type="hidden" name="city" value="{{ search.city }}"><input type="hidden" name="kind" value="{{ search.kind }}"><input type="hidden" name="again" value="on">
       <button class="button">Check again</button>
     </form>
-    <form action="{{ url_for('remove_search', number=search.id) }}" method="post"><button class="button danger">Delete</button></form>
+    <form action="{{ url_for('search.remove', number=search.id) }}" method="post"><button class="button danger">Delete</button></form>
   </div>
 </details>
 {% endif %}
