@@ -14,8 +14,10 @@ from requests.adapters import HTTPAdapter
 from urllib3.exceptions import HTTPError
 from urllib3.util.retry import Retry
 
+from business_finder import __version__
+
 BOT_NAME = "business-finder"
-USER_AGENT = f"{BOT_NAME}/1.0 (portfolio project)"
+USER_AGENT = f"{BOT_NAME}/{__version__} (portfolio project)"
 PAUSE = 2  # seconds between two pages of one website
 LONGEST_PAUSE = 30  # a site that asks for more is skipped
 MAX_BYTES = 3_000_000
