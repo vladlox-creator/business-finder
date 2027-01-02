@@ -46,6 +46,8 @@ class Place(TypedDict, total=False):
     phone: str  # can be several, with ", " between them
     website: str
     map_email: str
+    map_facebook: str
+    map_instagram: str
     opening_hours: str
     map_link: str
     source: str
@@ -66,6 +68,8 @@ class Place(TypedDict, total=False):
     phone_status: str
     email_status: str
     contact_form: str
+    facebook: str  # from the website, or from the map
+    instagram: str
     site_hours: str
     hours_from_website: bool
     read: bool  # the website could be read

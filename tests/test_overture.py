@@ -74,6 +74,7 @@ def overture_place(**changes):
         "license": "CDLA-Permissive-2.0",
         "confidence": 0.9,
         "sure": True,
+        "socials": ["https://www.facebook.com/smile"],
     }
     return make_row(tuple({**fields, **changes}.values()), "Berlin")
 

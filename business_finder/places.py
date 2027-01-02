@@ -13,6 +13,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 from business_finder.rows import City, Element, Place
+from business_finder.social import social_page
 from business_finder.web import Question, api
 
 BORDERS = {
@@ -431,6 +432,13 @@ def street_address(tags: dict[str, str], country: str) -> str:
     )
 
 
+def map_page(network: str, tags: dict[str, str]) -> str:
+    """Return the page on Facebook or Instagram. Many write it into the field for the website."""
+    own = first_value(tags, f"contact:{network}", network)
+    website = clean_website(first_value(tags, "website", "contact:website", "url"))
+    return social_page(network, own, name_is_enough=True) or social_page(network, website)
+
+
 def parse_place(element: Element, city: str, country: str) -> Place:
     """Turn one thing on the map into a row. Raise ValueError if it has no name."""
     tags = element["tags"]
@@ -466,6 +474,8 @@ def parse_place(element: Element, city: str, country: str) -> Place:
         ),
         "website": clean_website(first_value(tags, "website", "contact:website", "url")),
         "map_email": first_value(tags, "email", "contact:email"),
+        "map_facebook": map_page("facebook", tags),
+        "map_instagram": map_page("instagram", tags),
         "opening_hours": first_value(tags, "opening_hours"),
         "latitude": where["lat"],
         "longitude": where["lon"],
