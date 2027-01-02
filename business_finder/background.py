@@ -147,7 +147,10 @@ class Background:
             self.show(message="Stopped")
         except Exception:
             logging.exception("The search failed")
-            self.show(error="Something went wrong. The window where you started the app says more.")
+            self.show(
+                error="Something went wrong. More is in log.txt in your folder Business Finder, or in the "
+                "window where you started the app."
+            )
         finally:
             self.place_in_line = ""
             self.show(running=False)

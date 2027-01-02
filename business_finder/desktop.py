@@ -6,6 +6,7 @@ The lists and notes are in the folder "Business Finder" in your home folder.
 """
 
 import ctypes
+import logging
 import os
 import socket
 import subprocess
@@ -15,6 +16,7 @@ import time
 import webbrowser
 from contextlib import closing
 from http.client import HTTPConnection, HTTPException
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 import waitress
@@ -74,6 +76,11 @@ def show_open_window() -> None:
 
 def main() -> None:
     folder = data_folder()
+    if sys.stderr is None:  # without a black window, nobody would see what went wrong
+        file = RotatingFileHandler(
+            folder / "log.txt", maxBytes=500_000, backupCount=1, encoding="utf-8"
+        )
+        logging.basicConfig(handlers=[file], format="%(asctime)s %(message)s", level=logging.ERROR)
     try:
         server = start_server(folder)
     except OSError:
