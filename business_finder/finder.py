@@ -58,6 +58,7 @@ from business_finder.storage import (
     save,
     saved,
 )
+from business_finder.tech import is_old, newest_wordpress
 from business_finder.timing import estimate, in_words
 from business_finder.websites import SOCIAL, not_read, visit_all
 from business_finder.words import BUSINESS_PARTS, BUSINESS_WORDS, is_directory
@@ -332,6 +333,14 @@ def use_words_for_a_list(place: Place) -> None:
     place["remarks"] = place["remarks"].replace("no map has this website", "it is not in your list")
 
 
+def mark_old_versions(db: sqlite3.Connection, places: list[Place]) -> None:
+    """Compare every WordPress with the newest one. WordPress is only asked if somebody uses it."""
+    with_version = [place for place in places if place.get("version")]
+    newest = (remember(db, "wordpress 1", newest_wordpress, days=7) or "") if with_version else ""
+    for place in with_version:
+        place["old_version"] = is_old(place["version"], newest)
+
+
 def check_websites(
     db: sqlite3.Connection,
     places: list[Place],
@@ -355,6 +364,7 @@ def check_websites(
         if is_wrong_website(place, check):
             place["website"], check = "", None
         write_check(place, check)
+    mark_old_versions(db, places)
     mark_namesakes(places)
 
 

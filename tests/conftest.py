@@ -59,6 +59,11 @@ def no_guesses(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def newest_wordpress(monkeypatch):
+    monkeypatch.setattr("business_finder.finder.newest_wordpress", lambda: "7.2")
+
+
+@pytest.fixture(autouse=True)
 def no_neighbours(monkeypatch):
     """No place has another address close by. A test that needs one gives its own answer."""
     monkeypatch.setattr(

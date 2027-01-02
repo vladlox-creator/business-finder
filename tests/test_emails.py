@@ -649,3 +649,13 @@ def test_a_website_that_may_be_wrong(sites, place, name, changes, email):
     assert found["email"] == email
     if not email:
         assert found["remarks"] == ["the website may belong to another business"]
+
+
+def test_what_the_pages_show(sites, ask):
+    """The phone counts, also if the map has another one."""
+    pages, _ = sites
+    pages["https://a.example/"] = "word " * 30 + '<a href="/kontakt">Kontakt</a> 030 9999999'
+    pages["https://a.example/kontakt"] = "<form><textarea></textarea></form> fresha.com"
+    found = ask("https://a.example/", phone="+49 30 123456")
+    assert found["shows"] == {"phone": True, "writing": True}
+    assert found["booking"] == ["Fresha"]

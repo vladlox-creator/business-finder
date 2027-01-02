@@ -41,14 +41,16 @@
       <select id="contact" aria-label="Contact">
         <option value="">Any contact</option><option value="phone email form">Phone, email or form</option><option value="phone">Phone</option><option value="email">Email</option><option value="form">Contact form</option>
       </select>
+      <select id="built" aria-label="What the website is built with"></select>
       <label class="check"><input type="checkbox" id="new"> Not on my list yet</label>
     </div>
     <p id="found" class="muted" role="status"></p>
+    <label class="sort">Sort by <select id="sort"><option value="">Who to contact first</option><option value="worst">Worst website first</option><option value="best">Best website first</option><option value="name">Name</option></select></label>
   </div>
 </form>
 <div id="map" role="region" aria-label="Map of the businesses in the list" hidden></div>
 <table class="list" id="places"{% if running %} data-running{% endif %}>
-  <thead><tr><th scope="col">Business</th><th scope="col">Why contact them</th><th scope="col">Contact</th><th scope="col">Status</th></tr></thead>
+  <thead><tr><th scope="col" class="who">Business</th><th scope="col" class="mark" title="What the website has, from A to F">Website</th><th scope="col" class="why">Why contact them</th><th scope="col" class="contact">Contact</th><th scope="col" class="state">Status</th></tr></thead>
   <tbody></tbody>
 </table>
 <button id="more" class="button" type="button" hidden>Show more</button>

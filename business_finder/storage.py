@@ -60,7 +60,7 @@ def check_name(place: Place) -> str:
     If the map changes one of these details, it is a new question. With better rules, change the
     number: then every website is checked again.
     """
-    return "check 10 " + json.dumps(
+    return "check 11 " + json.dumps(
         [place[key] for key in ("website", "name", "address", "phone", "map_email")]
     )
 

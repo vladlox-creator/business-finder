@@ -83,6 +83,12 @@ class Place(TypedDict, total=False):
     website_points: int | str
     website_problems: str
     website_note: str
+    builder: str  # WordPress, Wix...
+    version: str  # only of WordPress
+    old_version: bool
+    booking: list[str]  # Fresha, OpenTable...
+    ads: list[str]  # Google Ads, Meta Pixel...
+    shows: dict[str, bool]  # if the pages show any phone, and any way to write
     found_by_name: str  # a website that no map knows
     namesake: str  # the website of another business with the same name
 

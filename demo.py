@@ -193,6 +193,23 @@ PROJECTS = [
 ]
 
 
+def technology(number, problems):
+    """Invent what a website is built with and what its pages show."""
+    builder = ("WordPress", "Wix", "WordPress", "", "Squarespace", "WordPress", "Jimdo")[number % 7]
+    version = ("7.2", "5.8", "7.1")[number % 3] if builder == "WordPress" else ""
+    return {
+        "builder": builder,
+        "version": version,
+        "old_version": version == "5.8",
+        "booking": ["Fresha"] if number % 9 == 2 else [],
+        "ads": ["Google Ads"] if number % 8 == 3 else [],
+        "shows": {
+            "phone": CONTACT not in problems,
+            "writing": CONTACT not in problems and number % 3 != 0,
+        },
+    }
+
+
 def invent(kind, number, name, website):
     """Return one business.
 
@@ -243,6 +260,7 @@ def invent(kind, number, name, website):
         if phone
         else "",
         "map_link": "",
+        **(technology(number, website) if read else {}),
         "checked_on": TODAY.isoformat() if read else "",
         "note": result["note"],
         "remarks": "",

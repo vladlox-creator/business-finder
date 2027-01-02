@@ -13,6 +13,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 import requests
 from bs4 import BeautifulSoup, Tag
 
+from business_finder import tech
 from business_finder.check import (
     CONFIRMED,
     DIFFERENT,
@@ -105,6 +106,7 @@ def read_page(page: str | bytes, address: str) -> Site:
     Only addresses that the page shows openly. If a site hides them from programs, that is its
     choice, so tricks like "info [at] example.com" are not decoded.
     """
+    code = page if isinstance(page, str) else page.decode("utf-8", errors="ignore")
     soup = BeautifulSoup(page, "html.parser")
     found, phones, addresses = structured(soup)
     hours = opening_hours(soup)
@@ -129,6 +131,7 @@ def read_page(page: str | bytes, address: str) -> Site:
     links.sort(key=lambda link: link[0])
     return {
         "text": text,
+        "tech": tech.find(code),
         "placeholder": is_placeholder(soup, text),
         "robot_check": is_robot_check(soup),
         "form": form,
@@ -342,6 +345,9 @@ def add_page(site: Site, more: Site) -> None:
     site["addresses"] += [one for one in more["addresses"] if one not in site["addresses"]]
     site["others"] |= more["others"]
     site["hrefs"] |= more["hrefs"]
+    for name in "booking", "ads":
+        new = [one for one in more["tech"][name] if one not in site["tech"][name]]
+        site["tech"][name] += new
     for name in "hours", "form", "hidden_form", "contact_form":
         site[name] = site[name] or more[name]
 
@@ -396,12 +402,16 @@ def visit(website: str, places: list[Place], chain: bool = False) -> list[Result
     if len(site["text"].split()) < 20 and not site["emails"]:
         return for_all(not_read("the website is empty without a browser"))
     problems = find_all_problems(site, first.url, pages)
+    shows = {
+        "phone": bool(site["phones"]) or shows_phone(site["text"]),
+        "writing": bool(site["emails"] or site["form"] or site["hidden_form"]),
+    }
     # An old link can lead to the home page of a menu service. That says nothing about the business
     old_link = page_name(address) != page_name(website)
     return [
         not_read(OLD_LINK)
         if old_link and not is_about(place, site, result, domains)
-        else {**result, "problems": problems}
+        else {**result, "problems": problems, "shows": shows, **site["tech"]}
         for place, result in zip(places, results, strict=True)
     ]
 
