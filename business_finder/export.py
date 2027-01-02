@@ -14,6 +14,7 @@ from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Font
 from openpyxl.worksheet.worksheet import Worksheet
 
+from business_finder.changes import GROUPS as GROUPS_OF_CHANGES
 from business_finder.links import call_links, form_link, write_link
 from business_finder.rows import Place
 from business_finder.score import explain, lead
@@ -168,7 +169,13 @@ def add_table(sheet: Worksheet, header: list[str], rows: Iterable[Sequence[Any]]
     sheet.freeze_panes = "A2"  # the header stays visible
 
 
-def save_excel(places: list[Place], summary: dict[str, Any], path: str | Path | io.BytesIO) -> None:
+def save_excel(
+    places: list[Place],
+    summary: dict[str, Any],
+    path: str | Path | io.BytesIO,
+    since: str = "",
+    changes: Sequence[dict[str, str]] = (),
+) -> None:
     book = Workbook()
     sheet = book.active
     sheet.title = "Businesses"
@@ -180,6 +187,12 @@ def save_excel(places: list[Place], summary: dict[str, Any], path: str | Path | 
     for cell, field in zip(sheet[1], FIELDS, strict=True):
         sheet.column_dimensions[cell.column_letter].width = WIDTHS.get(field, 13)
     sheet.auto_filter.ref = sheet.dimensions
+
+    if changes:
+        sheet = book.create_sheet("Changes")
+        rows = [[GROUPS_OF_CHANGES[change["group"]], change["name"]] for change in changes]
+        add_table(sheet, [f"Since {since[:10]}", "Business"], rows)
+        sheet.column_dimensions["A"].width, sheet.column_dimensions["B"].width = 32, 40
 
     sheet = book.create_sheet("Summary")
     add_table(

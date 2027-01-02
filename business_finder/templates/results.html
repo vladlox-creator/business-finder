@@ -17,6 +17,16 @@
 </div>
 {% if running %}<p class="notice">The websites are still being checked. The newest results appear here by themselves.</p>
 {% elif not search.finished %}<p class="notice">This search was stopped early, so some websites are not checked. {{ "Choose the list again" if own else "Search again" }} to go on.</p>{% endif %}
+{% if since and not running and search.finished %}
+{% set count = changes | map("last") | map("length") | sum %}
+<details class="changes"><summary>{{ "{:,}".format(count) if count else "No" }} change{{ "s" if count != 1 }} since {{ since | day }}</summary>
+  {% for title, group in changes if group %}
+  <h3>{{ title }} <span class="muted">{{ "{:,}".format(group | length) }}</span></h3>
+  <p>{% for change in group[:100] %}{% if change.id %}<a href="{{ url_for('business.show_business', place_id=change.id) }}">{{ change.name }}</a>{% else %}{{ change.name }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% if group | length > 100 %} and {{ "{:,}".format(group | length - 100) }} more, in the Excel file{% endif %}</p>
+  {% else %}<p class="muted">Nobody is new, closed or has another website.</p>
+  {% endfor %}
+</details>
+{% endif %}
 <form id="filters">
   {{ tabs("group", (("ready", "Ready to contact", places | selectattr("group", "equalto", "ready") | list | length),
                     ("no contact", "No contact yet", places | selectattr("group", "equalto", "no contact") | list | length),
