@@ -626,3 +626,26 @@ def test_the_name_of_the_website(place, name, kind, website, email, taken):
 def test_the_list_of_first_names():
     assert {"robert", "anna", "marko"} <= emails.first_names()
     assert not {"info", "pizzeria", "cafe"} & emails.first_names()
+
+
+@pytest.mark.parametrize(
+    "name, changes, email",
+    [
+        ("Fox Cafe", {"phone": "+49 30 999999"}, ""),  # the website of somebody else
+        ("Fox Cafe", {"phone": "+49 30 123456"}, "info@atlasdeli.example"),
+        ("Atlas Deli", {"phone": "+49 30 999999"}, "info@atlasdeli.example"),
+        ("Fox Cafe", {}, "info@atlasdeli.example"),  # nothing to compare with
+        ("Fox Cafe", {"phone": "+49 30 999999", "unsure_website": False}, "info@atlasdeli.example"),
+    ],
+)
+def test_a_website_that_may_be_wrong(sites, place, name, changes, email):
+    page = "word " * 30 + "info@atlasdeli.example Tel. 030 123456"
+    sites[0]["https://atlasdeli.example"] = page
+    row = {"name": name, "unsure_website": True, **changes}
+    [found] = visit(
+        "https://atlasdeli.example",
+        [place(**{"phone": "", "address": "", "website": "https://atlasdeli.example", **row})],
+    )
+    assert found["email"] == email
+    if not email:
+        assert found["remarks"] == ["the website may belong to another business"]

@@ -27,6 +27,7 @@ from business_finder.check import (
     structured,
 )
 from business_finder.emails import EMAIL, choose_email, is_named_after, main_domain, map_email
+from business_finder.overture import is_own_name
 from business_finder.places import meters
 from business_finder.rows import Place, Result, Site
 from business_finder.score import (
@@ -189,6 +190,10 @@ def compare(place: Place, site: Site, domains: set[str], chain: bool) -> Result:
     # from there
     something_same = known_is_shown or CONFIRMED in (phone_status, address_status)
     stranger = DIFFERENT in (phone_status, address_status) and not something_same
+    # Overture sometimes has the website of somebody else
+    nothing_same = MAP_ONLY in (phone_status, address_status) and not something_same
+    if place.get("unsure_website") and nothing_same and not is_own_name(place["website"], place):
+        stranger = True
     if stranger and phone_status == TAKEN:
         phone, phone_status = "", ""
 
