@@ -188,6 +188,7 @@ Then I made rules for "confirmed open", "probably open" and "not sure", and test
 - The first version called the same phone "confirmed" too. This test showed that it is not enough, so I changed it. I also compare the names better now if the address is the same. So the numbers are not completely independent of these cities
 - Some businesses are in the register under another name, or without a position. So the real numbers are a bit higher
 - For food in the UK, the register itself decides: what is in it is "confirmed open". If it has another business at the address, the app says "not sure", even if the old website still works
+- At one address, a new business can have a word in common with the old one. Version 1.2 took Spice Hub for Banophool Spice. In seven cities, 31 of 2,454 confirmations were only based on such a word. By their names, about 25 of them were wrong, so version 1.2.1 doesn't count words like spice or burger alone
 - I only tested food businesses in the UK. Other kinds and countries can be different
 - If the French register says that a business closed, it only counts if nobody changed it on the map after that. A new owner gets a new number
 - A place that the map calls former, like `disused:tourism=hotel`, is never added from another source. The mapper 9_tab told me about this tag
