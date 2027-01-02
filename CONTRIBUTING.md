@@ -13,7 +13,7 @@ Thank you for helping! Small changes are very welcome, and you don't need to ask
 
 1. Install what the tests need: `python -m pip install -r requirements-dev.txt`
 2. Make your change, and add a test for it. Tests need no internet
-3. Run `ruff check .`, `mypy finder.py app.py` and `python -m pytest`
+3. Run `ruff format .`, `ruff check .`, `mypy finder.py app.py` and `python -m pytest`
 4. If you changed a page of the app, run `python demo.py`
 5. Open a pull request and say in a few words what is better now
 

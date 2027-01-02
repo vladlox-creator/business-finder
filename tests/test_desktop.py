@@ -17,7 +17,9 @@ def test_the_folder_for_your_lists(monkeypatch, tmp_path):
 
 
 def test_the_app_starts_only_once(tmp_path, monkeypatch):
-    monkeypatch.setattr(socket, "getaddrinfo", look_up)  # a server talks to itself, but not to the internet
+    monkeypatch.setattr(
+        socket, "getaddrinfo", look_up
+    )  # a server talks to itself, but not to the internet
     monkeypatch.setattr(socket.socket, "connect", connect)
     with socket.socket() as other:
         other.bind(("127.0.0.1", 0))
@@ -41,6 +43,7 @@ def test_another_program_uses_our_port(tmp_path, monkeypatch):
     def hello(environ, start_response):
         start_response("200 OK", [])
         return [b"Hi"]
+
     ours = desktop.start_server(tmp_path, 0)
     other = waitress.create_server(hello, host="127.0.0.1", port=0)
     threading.Thread(target=other.run, daemon=True).start()

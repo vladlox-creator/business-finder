@@ -1,13 +1,26 @@
 """Look at the first page of a website and find what is wrong with it."""
+
 import re
 
 from business_finder.trust import OPEN, RANK, UNSURE, no_ads, trust
 from business_finder.words import BOOKING_LINKS, HOST_PAGES, ROBOT_CHECKS, UNFINISHED_PAGES
 
 # Titles that a website program writes when nobody changed them
-EMPTY_TITLES = {"home", "home page", "homepage", "index", "my site", "new page", "startseite", "untitled",
-                "untitled document", "website", "welcome"}
-PROBLEMS = {  # what can be wrong -> points. Together 100, more points means that the website needs more work
+EMPTY_TITLES = {
+    "home",
+    "home page",
+    "homepage",
+    "index",
+    "my site",
+    "new page",
+    "startseite",
+    "untitled",
+    "untitled document",
+    "website",
+    "welcome",
+}
+# what can be wrong -> points. Together 100, more points means that the website needs more work
+PROBLEMS = {
     "no version for phones": 30,
     "no secure connection": 25,
     "no way to write, call or book": 20,
@@ -26,10 +39,19 @@ SENTENCES = {
 OLD = 4  # years
 FORM_WORD = re.compile(r"(?<![a-z])forms?(?![a-z])|hsforms|jotform|typeform")
 NO_MESSAGE = re.compile(r"comment|review|g-recaptcha|search|checkout|cart|guestbook")
-SCRIPT_ROOTS = ["root", "app", "__next", "__nuxt", "___gatsby", "SITE_CONTAINER"]  # a script writes the page in here
+SCRIPT_ROOTS = [
+    "root",
+    "app",
+    "__next",
+    "__nuxt",
+    "___gatsby",
+    "SITE_CONTAINER",
+]  # a script writes the page in here
 YEAR = r"((?:19|20)\d\d)"
 # "© 2019", "© Smile Dental 2015-2019", "2019 ©". The dash is kept, see copyright_year
-COPYRIGHT = re.compile(rf"(?:©|\(c\)|copyright)\D{{0,60}}{YEAR}(?!\d)(\s*[-–—]\s*{YEAR}?)?|{YEAR}\s*©", re.I)
+COPYRIGHT = re.compile(
+    rf"(?:©|\(c\)|copyright)\D{{0,60}}{YEAR}(?!\d)(\s*[-–—]\s*{YEAR}?)?|{YEAR}\s*©", re.I
+)
 
 
 def no_phone_version(soup):
@@ -46,7 +68,9 @@ def not_secure(address):
 
 def no_title(soup):
     """The title is the blue line in a Google result. "Home" says nothing about the business."""
-    tag = next((tag for tag in soup.find_all("title") if not tag.find_parent("svg")), None)  # drawings have titles too
+    tag = next(
+        (tag for tag in soup.find_all("title") if not tag.find_parent("svg")), None
+    )  # drawings have titles too
     title = " ".join(tag.get_text().split()).lower() if tag else ""
     return len(title) < 3 or title in EMPTY_TITLES
 
@@ -60,11 +84,13 @@ def is_robot_check(soup):
 
 
 def is_placeholder(soup, text):
-    """The address works, but there is only a page of the host, of a domain seller, or "coming soon"."""
+    """Say if there is only a page of the host or of a domain seller, or "coming soon"."""
     title = title_of(soup)
     if any(words in title for words in HOST_PAGES):
         return True
-    about = soup.find("meta", attrs={"name": "description"})  # some pages write their text with a script
+    about = soup.find(
+        "meta", attrs={"name": "description"}
+    )  # some pages write their text with a script
     text = " ".join(text.split() + ((about.get("content") or "").split() if about else [])).lower()
     return len(text.split()) < 40 and any(words in text for words in UNFINISHED_PAGES)
 
@@ -72,8 +98,11 @@ def is_placeholder(soup, text):
 def no_description(soup):
     """Google often shows this text under the title."""
     names = {"description", "og:description"}
-    return not any(names & {(tag.get("name") or "").lower(), (tag.get("property") or "").lower()}
-                   and (tag.get("content") or "").strip() for tag in soup.find_all("meta"))
+    return not any(
+        names & {(tag.get("name") or "").lower(), (tag.get("property") or "").lower()}
+        and (tag.get("content") or "").strip()
+        for tag in soup.find_all("meta")
+    )
 
 
 def copyright_year(text, this_year):
@@ -90,41 +119,65 @@ def copyright_year(text, this_year):
 
 
 def has_form(soup):
-    """A form to write a message, or a link or a window to book something. A search box is not enough."""
+    """A form to write a message, or a link or a window to book something.
+
+    A search box is not enough.
+    """
     if soup.find("textarea") or soup.find("input", type="email"):
         return True
     links = [link.get("href") or link.get("src") or "" for link in soup.find_all(["a", "iframe"])]
-    return any(word in link.lower() for link in links if "facebook." not in link for word in BOOKING_LINKS)
+    return any(
+        word in link.lower() for link in links if "facebook." not in link for word in BOOKING_LINKS
+    )
 
 
 def has_message_form(soup):
-    """A form to write a message to the business. A comment, a review or a newsletter is something else."""
+    """A form to write a message to the business.
+
+    A comment, a review or a newsletter is something else.
+    """
     for text in soup.find_all("textarea"):
         form = text.find_parent("form")
         if not form:
             continue
-        names = [word for tag in (form, text) for word in (*tag.get("class", []), *(tag.get(name, "") for name in
-                                                                                 ("id", "name", "action")))]
+        names = [
+            word
+            for tag in (form, text)
+            for word in (
+                *tag.get("class", []),
+                *(tag.get(name, "") for name in ("id", "name", "action")),
+            )
+        ]
         if not NO_MESSAGE.search(" ".join(names).lower()):
             return True
     return False
 
 
 def may_have_form(soup):
-    """Many website builders add the form with a script. Then the page has no fields yet, only a place for them."""
+    """Many website builders add the form with a script.
+
+    Then the page has no fields yet, only a place for them.
+    """
     if soup.find(id=SCRIPT_ROOTS):
         return True
     for tag in soup.find_all(True):
         if tag.name in ("html", "body") or tag.name == "form" or tag.find_parent("form"):
-            continue  # a real form was already read, and the class of the whole page only names its style
-        names = [*tag.get("class", []), *(tag.get(name, "") for name in ("id", "src", "data-definition-name"))]
+            # a real form was already read, and the class of the whole page only names its style
+            continue
+        names = [
+            *tag.get("class", []),
+            *(tag.get(name, "") for name in ("id", "src", "data-definition-name")),
+        ]
         if FORM_WORD.search(" ".join(names).lower()):
             return True
     return False
 
 
 def find_problems(soup, text, address, this_year):
-    """Return what is wrong with a page, the most important first. If you can call or write needs more pages."""
+    """Return what is wrong with a page, the most important first.
+
+    If you can call or write needs more pages.
+    """
     year = copyright_year(text, this_year)
     found = {
         "no version for phones": no_phone_version(soup),
@@ -141,8 +194,14 @@ def points(problems):
 
 
 def shows_phone(text):
-    """A number like (030) 123 45 67. Dates can look the same, but it is better to miss a problem than to invent one."""
-    return any(len(re.sub(r"\D", "", number)) >= 7 for number in re.findall(r"\+?[\d(][\d ()/.-]{5,}\d", text))
+    """A number like (030) 123 45 67.
+
+    Dates can look the same, but it is better to miss a problem than to invent one.
+    """
+    return any(
+        len(re.sub(r"\D", "", number)) >= 7
+        for number in re.findall(r"\+?[\d(][\d ()/.-]{5,}\d", text)
+    )
 
 
 NOT_FOUND, WARNING = "the home page says “not found”", "browsers show a security warning"
@@ -157,16 +216,35 @@ NOT_READ = {  # why a website was not read -> what the list says
     "website not visited": "not checked",
 }
 # Everything that the list can say about a website, the most useful for you first
-CHECKS = ("broken", "no real website", "needs work", "gone", "only on another platform", "no website known",
-          "small fixes", "could not check", "not checked", "no problem found")
+CHECKS = (
+    "broken",
+    "no real website",
+    "needs work",
+    "gone",
+    "only on another platform",
+    "no website known",
+    "small fixes",
+    "could not check",
+    "not checked",
+    "no problem found",
+)
 REASONS = CHECKS[:6]  # good reasons to contact a business
-LOOK_FIRST = tuple(check for check in REASONS if check != "needs work")  # there can be a better website somewhere
-OPENED = ("broken", "no real website", "gone")  # the app did not read the website, but it knows what a visitor sees
+LOOK_FIRST = tuple(
+    check for check in REASONS if check != "needs work"
+)  # there can be a better website somewhere
+OPENED = (
+    "broken",
+    "no real website",
+    "gone",
+)  # the app did not read the website, but it knows what a visitor sees
 NEEDS_WORK = 20  # points: one big problem is enough
 
 
 def explain(place):
-    """Return why to contact a business: the colour, the reason in a few words, and what else there is to say."""
+    """Return why to contact a business.
+
+    The colour, the reason in a few words, and what else there is to say.
+    """
     check = place["website_check"]
     if place.get("closed"):
         return "", "Closed now", "The map says so. It may open again"
@@ -178,14 +256,27 @@ def explain(place):
         return "", "A place with this name has a website", "It is probably the same business"
     first, *others = place["website_problems"].split("; ")
     if first:
-        return "bad" if check == "needs work" else "", first.capitalize(), ", ".join(others).capitalize()
+        return (
+            "bad" if check == "needs work" else "",
+            first.capitalize(),
+            ", ".join(others).capitalize(),
+        )
     failed = place.get("website_note") or place["note"] or place["remarks"]
     return {
         "broken": ("bad", "Website is broken", failed.capitalize()),
         "no real website": ("bad", "No real website yet", failed.capitalize()),
-        "gone": ("warn", "Website is gone", "It can have a new website" if trust(place)[0] == OPEN else
-                 "It may be closed, or have a new website"),
-        "only on another platform": ("warn", "Only on another platform", "The map has no website of its own"),
+        "gone": (
+            "warn",
+            "Website is gone",
+            "It can have a new website"
+            if trust(place)[0] == OPEN
+            else "It may be closed, or have a new website",
+        ),
+        "only on another platform": (
+            "warn",
+            "Only on another platform",
+            "The map has no website of its own",
+        ),
         "no website known": ("", "No website on the map", "It can still have one"),
         "not checked": ("", "Not checked yet", ""),
         "no problem found": ("", "No problem found", "The app does not look at speed or design"),
@@ -197,21 +288,33 @@ LEADS = ("ready", "no contact", "not sure", "skipped")
 
 def lead(place):
     """Return the group of a business: can you contact it, and is there a reason to?"""
-    if place["website_check"] not in REASONS or place.get("chain") or place.get("namesake") or place.get("closed"):
+    if (
+        place["website_check"] not in REASONS
+        or place.get("chain")
+        or place.get("namesake")
+        or place.get("closed")
+    ):
         return "skipped"  # a branch of a chain does not buy a website
     if no_ads(place):
         return "skipped"
     if trust(place)[0] == UNSURE:
         return "not sure"  # it may be closed, so look first
-    return "ready" if place["phone"] or place["email"] or place.get("contact_form") else "no contact"
+    return (
+        "ready" if place["phone"] or place["email"] or place.get("contact_form") else "no contact"
+    )
 
 
 def order(place):
     """Sort with this: the most useful businesses first, and chains last."""
     last = bool(place.get("chain")), bool(place.get("namesake"))
     sure = RANK.index(trust(place)[0])
-    return (*last, CHECKS.index(place["website_check"]), sure, -(place["website_points"] or 0),
-            place["name"].casefold())
+    return (
+        *last,
+        CHECKS.index(place["website_check"]),
+        sure,
+        -(place["website_points"] or 0),
+        place["name"].casefold(),
+    )
 
 
 def by_group(place):
@@ -223,9 +326,17 @@ def rate(result):
     """Return one word for the website of a business, with its points and problems."""
     problems, stranger = result.get("problems"), "the website may belong to another business"
     if problems is None or stranger in result["remarks"]:
-        return {"website_check": NOT_READ.get(result["note"], "could not check"), "website_points": "",
-                "website_problems": "", "website_note": stranger if stranger in result["remarks"] else result["note"]}
+        return {
+            "website_check": NOT_READ.get(result["note"], "could not check"),
+            "website_points": "",
+            "website_problems": "",
+            "website_note": stranger if stranger in result["remarks"] else result["note"],
+        }
     total = points(problems)
     check = "needs work" if total >= NEEDS_WORK else "small fixes" if total else "no problem found"
-    return {"website_check": check, "website_points": total,
-            "website_problems": "; ".join(problems), "website_note": ""}
+    return {
+        "website_check": check,
+        "website_points": total,
+        "website_problems": "; ".join(problems),
+        "website_note": "",
+    }

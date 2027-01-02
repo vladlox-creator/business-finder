@@ -1,4 +1,5 @@
 """Read the websites of the businesses and compare them with the map."""
+
 import logging
 import queue
 import re
@@ -41,13 +42,15 @@ from business_finder.score import (
 from business_finder.web import get_page
 from business_finder.words import CONTACT_LINKS, is_directory
 
-logging.getLogger("bs4.dammit").setLevel(logging.ERROR)  # one strange letter on a page is not worth a message
+logging.getLogger("bs4.dammit").setLevel(
+    logging.ERROR
+)  # one strange letter on a page is not worth a message
 WORKERS = 8  # websites read at the same time. One website always gets one visitor
 CONTACT_PAGES = 3  # how many more pages to open when the first page does not show everything
 
 
 def contact_link(link, address):
-    """Return the full address of a link and how good it is, or None if it leads to no contact page of this site."""
+    """Return how good a contact link is and its full address, or None."""
     href = str(link["href"]).strip()
     text = f"{link.get_text(' ')} {unquote(href)}".lower()
     ranks = [rank for rank, word in enumerate(CONTACT_LINKS) if word in text]
@@ -69,7 +72,10 @@ def page_name(url):
 
 
 def other_page(link, address):
-    """Return the name of another page of this site, "contact" for a contact link to another site, or None."""
+    """Return the name of another page of this site, or None.
+
+    A contact link to another site is called "contact".
+    """
     href = str(link["href"]).strip()
     try:
         url = urljoin(address, href)
@@ -79,7 +85,11 @@ def other_page(link, address):
     if not url.startswith("http") or page_name(url) == page_name(address):
         return None
     if same_site:
-        return None if re.search(r"\.(avif|gif|jpe?g|png|svg|webp)$", urlsplit(url).path, re.I) else page_name(url)
+        return (
+            None
+            if re.search(r"\.(avif|gif|jpe?g|png|svg|webp)$", urlsplit(url).path, re.I)
+            else page_name(url)
+        )
     return "contact" if re.search(r"contact|kontakt", link.get_text(" "), re.I) else None
 
 
@@ -110,24 +120,47 @@ def read_page(page, address):
             links.append(contact)
     text = soup.get_text(" ")
     links.sort(key=lambda link: link[0])
-    return {"text": text, "placeholder": is_placeholder(soup, text), "robot_check": is_robot_check(soup),
-            "form": form, "hidden_form": hidden_form, "contact_form": contact_form,
-            "problems": find_problems(soup, text, address, date.today().year),
-            "emails": [email.lower() for part in [*found, text] for email in EMAIL.findall(part)],
-            "phones": phones, "addresses": addresses, "hours": hours, "others": others - {None},
-            "links": list(dict.fromkeys(url for _, url in links))}
+    return {
+        "text": text,
+        "placeholder": is_placeholder(soup, text),
+        "robot_check": is_robot_check(soup),
+        "form": form,
+        "hidden_form": hidden_form,
+        "contact_form": contact_form,
+        "problems": find_problems(soup, text, address, date.today().year),
+        "emails": [email.lower() for part in [*found, text] for email in EMAIL.findall(part)],
+        "phones": phones,
+        "addresses": addresses,
+        "hours": hours,
+        "others": others - {None},
+        "links": list(dict.fromkeys(url for _, url in links)),
+    }
 
 
 def is_about(place, site, result, domains):
-    """The page shows the name or a detail of the business, or its address has the name: smile.example."""
-    return (CONFIRMED in (result["email_status"], result["phone_status"], result["address_status"])
-            or simplify(place["name"]) in simplify(site["text"])
-            or any(is_named_after(domain.split(".")[0] + "@", place) for domain in domains))
+    """The page shows the name or a detail of the business, or its address has the name.
+
+    Smile.example.
+    """
+    return (
+        CONFIRMED in (result["email_status"], result["phone_status"], result["address_status"])
+        or simplify(place["name"]) in simplify(site["text"])
+        or any(is_named_after(domain.split(".")[0] + "@", place) for domain in domains)
+    )
 
 
 def cannot_contact(site):
-    """No email, phone, form or booking link on the pages that were read, and nothing that could become a form."""
-    return not (site["emails"] or site["phones"] or site["form"] or site["hidden_form"] or shows_phone(site["text"]))
+    """Say if the pages show no email, phone, form or booking link.
+
+    A script could also build a form later, so then the answer is no.
+    """
+    return not (
+        site["emails"]
+        or site["phones"]
+        or site["form"]
+        or site["hidden_form"]
+        or shows_phone(site["text"])
+    )
 
 
 def why_no_email(site, stranger):
@@ -145,7 +178,8 @@ def compare(place, site, domains, chain):
     phone, phone_status = check_phone(place["phone"], site, chain)
     address, postcode, address_status = check_address(place, site, chain)
 
-    # Old domains get new owners. If something is different and nothing is the same, take nothing from there
+    # Old domains get new owners. If something is different and nothing is the same, take nothing
+    # from there
     something_same = known_is_shown or CONFIRMED in (phone_status, address_status)
     stranger = DIFFERENT in (phone_status, address_status) and not something_same
     if stranger and phone_status == TAKEN:
@@ -170,11 +204,20 @@ def compare(place, site, domains, chain):
         remarks.append(f"the website shows the address {site['addresses'][0]['street']}")
     if chain and email_status in (CONFIRMED, TAKEN) and not is_named_after(email, place):
         remarks.append("the email is for the head office or for several places")
-    return {"email": email, "phone": phone, "address": address, "postcode": postcode, "email_status": email_status,
-            "phone_status": phone_status, "address_status": address_status, "remarks": remarks, "read": True,
-            "contact_form": "" if stranger else site["contact_form"],
-            "site_hours": "" if stranger or chain else site["hours"],
-            "note": "" if email else why_no_email(site, stranger)}
+    return {
+        "email": email,
+        "phone": phone,
+        "address": address,
+        "postcode": postcode,
+        "email_status": email_status,
+        "phone_status": phone_status,
+        "address_status": address_status,
+        "remarks": remarks,
+        "read": True,
+        "contact_form": "" if stranger else site["contact_form"],
+        "site_hours": "" if stranger or chain else site["hours"],
+        "note": "" if email else why_no_email(site, stranger),
+    }
 
 
 def has_secure_version(address):
@@ -187,19 +230,27 @@ def has_secure_version(address):
 
 def is_finished(result):
     """There is no reason to open more pages: nothing is missing or in doubt."""
-    return all(result[status] in (CONFIRMED, TAKEN) for status in ("email_status", "phone_status", "address_status"))
+    return all(
+        result[status] in (CONFIRMED, TAKEN)
+        for status in ("email_status", "phone_status", "address_status")
+    )
 
 
 SOCIAL = "the link is a social network or a directory"
 OLD_LINK = "the link is old, and the home page does not show this business"
 
-BAD_CERTIFICATE = (10, 18, 62)  # OpenSSL's numbers for: too old, made by the website itself, for another name
+BAD_CERTIFICATE = (
+    10,
+    18,
+    62,
+)  # OpenSSL's numbers for: too old, made by the website itself, for another name
 
 
 def what_is_broken(problem):
     """Return what every visitor sees, or "" if maybe only this program has a problem.
 
-    A slow answer, error 403 or an incomplete certificate is no proof: browsers can still open such a website.
+    A slow answer, error 403 or an incomplete certificate is no proof: browsers can still open such
+    a website.
     """
     if isinstance(problem, requests.HTTPError):
         return NOT_FOUND if problem.response.status_code in (404, 410) else ""
@@ -213,7 +264,8 @@ def what_is_broken(problem):
 def home_pages(website):
     """Return the ways to the home page: as in the link, and secure with and without www.
 
-    Not http:// for a link with https://. Browsers warn there too, and it often shows only a page of the host.
+    Not http:// for a link with https://. Browsers warn there too, and it often shows only a page of
+    the host.
     """
     host = urlsplit(website).hostname or ""
     other = host.removeprefix("www.") if host.startswith("www.") else f"www.{host}"
@@ -221,10 +273,11 @@ def home_pages(website):
 
 
 def first_page(website):
-    """Return the page of the link and its address. For an old or broken link, try every way to the home page.
+    """Return the page of the link and its address.
 
-    So a website is only called broken or gone if no way leads to it. The name in the link counts most: if it
-    has a proof, it does not matter that the name with or without www has no secure connection at all.
+    For an old or broken link, try every way to the home page. So a website is only called broken or
+    gone if no way leads to it. The name in the link counts most: if it has a proof, it does not
+    matter that the name with or without www has no secure connection at all.
     """
     unclear = proof = unclear_too = gone = None
     for address in dict.fromkeys([website, *home_pages(website)]):
@@ -245,9 +298,14 @@ def first_page(website):
 
 
 def visit(website, places, chain=False):
-    """Read a website and compare it with its places. Return one result for each, or why it did not work."""
+    """Read a website and compare it with its places.
+
+    Return one result for each, or why it did not work.
+    """
+
     def failed(note, *remarks):
         return [{"note": note, "remarks": list(remarks), "read": False}] * len(places)
+
     if is_directory(urlsplit(website).hostname):
         return failed(SOCIAL)
     try:
@@ -257,7 +315,9 @@ def visit(website, places, chain=False):
     except PermissionError as problem:
         return failed(str(problem))
     except socket.gaierror:
-        return failed("the website no longer exists", "possibly closed: the website no longer exists")
+        return failed(
+            "the website no longer exists", "possibly closed: the website no longer exists"
+        )
     except (OSError, requests.RequestException) as problem:
         if isinstance(problem, requests.HTTPError) and not what_is_broken(problem):
             return failed(f"the website answered with error {problem.response.status_code}")
@@ -293,13 +353,20 @@ def visit(website, places, chain=False):
         return failed("the website is empty without a browser")
     if "no secure connection" in site["problems"] and has_secure_version(first.url):
         site["problems"].remove("no secure connection")
-    if cannot_contact(site) and site["others"] <= read:  # a page that was not read can still have a phone number
+    if (
+        cannot_contact(site) and site["others"] <= read
+    ):  # a page that was not read can still have a phone number
         site["problems"].append("no way to write, call or book")
     problems = sorted(site["problems"], key=list(PROBLEMS).index)
-    # An old link can lead to the home page of a menu service. Its problems say nothing about the business
+    # An old link can lead to the home page of a menu service. Its problems say nothing about the
+    # business
     old_link = page_name(address) != page_name(website)
-    return [failed(OLD_LINK)[0] if old_link and not is_about(place, site, result, domains)
-            else {**result, "problems": problems} for place, result in zip(places, results, strict=True)]
+    return [
+        failed(OLD_LINK)[0]
+        if old_link and not is_about(place, site, result, domains)
+        else {**result, "problems": problems}
+        for place, result in zip(places, results, strict=True)
+    ]
 
 
 def visit_all(websites):
@@ -315,6 +382,7 @@ def visit_all(websites):
     def work(group):
         for website in group:
             done.put((website, visit(website, websites[website], is_chain(website, websites))))
+
     pool = ThreadPoolExecutor(WORKERS)
     try:
         for group in groups.values():
@@ -333,5 +401,10 @@ def visit_all(websites):
 def is_chain(website, websites):
     """One website for businesses in different streets: its details can be those of another branch."""
     host = urlsplit(website).hostname
-    places = [place for other, group in websites.items() if urlsplit(other).hostname == host for place in group]
+    places = [
+        place
+        for other, group in websites.items()
+        if urlsplit(other).hostname == host
+        for place in group
+    ]
     return any(meters(places[0], place) > 100 for place in places)

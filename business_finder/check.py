@@ -1,4 +1,5 @@
 """Compare what the map says about a business with what its own website says."""
+
 import json
 import re
 import unicodedata
@@ -11,40 +12,105 @@ NOT_CHECKED = "not checked"  # there is no website, or it could not be read
 
 NUMBER = re.compile(r"\+?\(?\d[\d\s()./\u2010-\u2013-]{5,24}\d")
 # "Tel.: +43 316 123456" in the text. A number without such a word can be anything
-WITH_LABEL = re.compile(r"\b(?:tel|telefon|telefono|telefone|telephone|phone|mobil|mobile|call us)\b[^\d+(\n]{0,12}"
-                        r"(\+?\(?\d[\d\s()./\u2010-\u2013-]{5,24}\d)", re.I)
+WITH_LABEL = re.compile(
+    r"\b(?:tel|telefon|telefono|telefone|telephone|phone|mobil|mobile|call us)\b[^\d+(\n]{0,12}"
+    r"(\+?\(?\d[\d\s()./\u2010-\u2013-]{5,24}\d)",
+    re.I,
+)
 # People write one street in several ways
-STREETS = {"str": "strasse", "st": "street", "saint": "street", "rd": "road", "ave": "avenue", "av": "avenue",
-           "sq": "square", "ln": "lane", "dr": "drive", "hwy": "highway", "blvd": "boulevard", "bd": "boulevard",
-           "bvd": "boulevard", "pl": "place", "platz": "place", "chem": "chemin", "rte": "route", "ul": "ulica",
-           "c": "calle", "carrer": "calle", "avenida": "avenue", "avinguda": "avenue", "al": "aleja", "aleje": "aleja",
-           "plac": "place", "placa": "place", "plaza": "place", "piazza": "place", "praca": "place", "r": "rue",
-           "rua": "rue", "os": "osiedle", "sw": "swietego", "prof": "professor"}
-SMALL_WORDS = {"d", "da", "das", "de", "del", "della", "des", "di", "do", "dos", "du", "el", "la", "les"}
+STREETS = {
+    "str": "strasse",
+    "st": "street",
+    "saint": "street",
+    "rd": "road",
+    "ave": "avenue",
+    "av": "avenue",
+    "sq": "square",
+    "ln": "lane",
+    "dr": "drive",
+    "hwy": "highway",
+    "blvd": "boulevard",
+    "bd": "boulevard",
+    "bvd": "boulevard",
+    "pl": "place",
+    "platz": "place",
+    "chem": "chemin",
+    "rte": "route",
+    "ul": "ulica",
+    "c": "calle",
+    "carrer": "calle",
+    "avenida": "avenue",
+    "avinguda": "avenue",
+    "al": "aleja",
+    "aleje": "aleja",
+    "plac": "place",
+    "placa": "place",
+    "plaza": "place",
+    "piazza": "place",
+    "praca": "place",
+    "r": "rue",
+    "rua": "rue",
+    "os": "osiedle",
+    "sw": "swietego",
+    "prof": "professor",
+}
+SMALL_WORDS = {
+    "d",
+    "da",
+    "das",
+    "de",
+    "del",
+    "della",
+    "des",
+    "di",
+    "do",
+    "dos",
+    "du",
+    "el",
+    "la",
+    "les",
+}
 
 
 def simplify(text):
     """Make texts comparable: "Café Müller" and "cafe muller" become the same."""
     text = unicodedata.normalize("NFKD", text.casefold())
-    return " ".join(re.findall(r"\w+", "".join(letter for letter in text if not unicodedata.combining(letter))))
+    return " ".join(
+        re.findall(r"\w+", "".join(letter for letter in text if not unicodedata.combining(letter)))
+    )
 
 
 def simple_street(text):
-    """Berliner Str. 12 and Berliner-Straße 12 become the same, and so do Rua do Norte 5 and R. Norte, nº 5."""
+    """Write a street in one way, so two addresses can be compared.
+
+    Berliner Str. 12 and Berliner-Straße 12 become the same, and so do Rua do Norte 5 and R. Norte,
+    nº 5.
+    """
     text = re.sub(r"\b(n ?o?|nr|numero) (?=\d)|\bno(?=\d)", "", simplify(text))
-    words = [re.sub(r"str$", "strasse", STREETS.get(word, word)) for word in text.split() if word not in SMALL_WORDS]
+    words = [
+        re.sub(r"str$", "strasse", STREETS.get(word, word))
+        for word in text.split()
+        if word not in SMALL_WORDS
+    ]
     return " ".join(words).replace(" strasse", "strasse")
 
 
 def is_shown(address, text, city=""):
     """Is this address in the text? Both come from simple_street.
 
-    1 High Street is not 1 High Street West, Leeds. But in 1 High Street, North Shields, the town starts with North.
+    1 High Street is not 1 High Street West, Leeds. But in 1 High Street, North Shields, the town
+    starts with North.
     """
     other_street = rf" (north|south|east|west)( {re.escape(simplify(city) or '$')}\b| \w*\d|$)"
-    turned = re.sub(r"^(\d+\w?) (.+)$|^(\D+) (\d+\w?)$",  # 12 High Street or High Street 12
-                    lambda found: f"{found[2] or found[4]} {found[1] or found[3]}", address)
-    if any(way in text and re.search(rf"\b{re.escape(way)}\b(?!{other_street})", text) for way in (address, turned)):
+    turned = re.sub(
+        r"^(\d+\w?) (.+)$|^(\D+) (\d+\w?)$",  # 12 High Street or High Street 12
+        lambda found: f"{found[2] or found[4]} {found[1] or found[3]}",
+        address,
+    )
+    if any(
+        way in text and re.search(rf"\b{re.escape(way)}\b(?!{other_street})", text)
+        for way in (address, turned)
+    ):
         return True
     # Teofila Lenartowicza 13 is often written ul. Lenartowicza 13 or T. Lenartowicza 13
     short = re.search(r"\w (\w{4,} \d+\w?)$", address)
@@ -69,15 +135,23 @@ def structured(soup):
             walk(child)
         if not isinstance(node, dict) or "Person" in str(node.get("@type")):
             return
-        texts = {key: " ".join(value.split()) for key, value in node.items() if isinstance(value, str)}
+        texts = {
+            key: " ".join(value.split()) for key, value in node.items() if isinstance(value, str)
+        }
         emails.append(texts.get("email", ""))
         if phone_key(texts.get("telephone", "")):
             phones.append(texts["telephone"])
         if texts.get("streetAddress"):
-            addresses.append({"street": texts["streetAddress"], "postcode": texts.get("postalCode", ""),
-                              "city": texts.get("addressLocality", "")})
+            addresses.append(
+                {
+                    "street": texts["streetAddress"],
+                    "postcode": texts.get("postalCode", ""),
+                    "city": texts.get("addressLocality", ""),
+                }
+            )
         for child in node.values():
             walk(child)
+
     for script in soup.find_all("script", type="application/ld+json"):
         try:
             walk(json.loads(script.string or ""))
@@ -86,17 +160,27 @@ def structured(soup):
     return emails, phones, addresses
 
 
-DAYS = {"monday": "Mo", "tuesday": "Tu", "wednesday": "We", "thursday": "Th", "friday": "Fr", "saturday": "Sa",
-        "sunday": "Su"}
+DAYS = {
+    "monday": "Mo",
+    "tuesday": "Tu",
+    "wednesday": "We",
+    "thursday": "Th",
+    "friday": "Fr",
+    "saturday": "Sa",
+    "sunday": "Su",
+}
 # What some website builders write if the owner fills in nothing
-NO_REAL_HOURS = re.compile(r"[a-z,; -]*(?:0?9:00-17:00|00:00-23:59)(?:[a-z,; -]+(?:0?9:00-17:00|00:00-23:59))*", re.I)
+NO_REAL_HOURS = re.compile(
+    r"[a-z,; -]*(?:0?9:00-17:00|00:00-23:59)(?:[a-z,; -]+(?:0?9:00-17:00|00:00-23:59))*", re.I
+)
 CLOCK = re.compile(r"([01]?\d|2[0-4]):([0-5]\d)")
 
 
 def opening_hours(soup):
-    """Return the opening hours that a page gives to search engines, like the map writes them: Mo-Fr 09:00-18:00.
+    """Return the opening hours that a page gives to search engines.
 
-    If a page has several, for example of every branch, nobody can say which ones are right.
+    They look like on the map: Mo-Fr 09:00-18:00. If a page has several, for example of every
+    branch, nobody can say which ones are right.
     """
     found = set()
 
@@ -121,18 +205,31 @@ def opening_hours(soup):
                 lines[-1][1] = day
             else:
                 lines.append([day, day, spans])
-        return "; ".join(f"{first}{f'-{last}' * (first != last)} {spans}" for first, last, spans in lines if spans)
+        return "; ".join(
+            f"{first}{f'-{last}' * (first != last)} {spans}"
+            for first, last, spans in lines
+            if spans
+        )
 
     def walk(node):
-        for child in node if isinstance(node, list) else node.values() if isinstance(node, dict) else []:
+        for child in (
+            node if isinstance(node, list) else node.values() if isinstance(node, dict) else []
+        ):
             walk(child)
         if isinstance(node, dict):
-            if text := times(node["openingHoursSpecification"]) if node.get("openingHoursSpecification") else "":
+            if (
+                text := times(node["openingHoursSpecification"])
+                if node.get("openingHoursSpecification")
+                else ""
+            ):
                 found.add(text)
             plain = node.get("openingHours")
             plain = "; ".join(map(str, plain)) if isinstance(plain, list) else plain
-            if isinstance(plain, str) and re.match(r"(Mo|Tu|We|Th|Fr|Sa|Su)\b.*\d:\d\d", plain.strip()):
+            if isinstance(plain, str) and re.match(
+                r"(Mo|Tu|We|Th|Fr|Sa|Su)\b.*\d:\d\d", plain.strip()
+            ):
                 found.add(" ".join(plain.split())[:200])
+
     for script in soup.find_all("script", type="application/ld+json"):
         try:
             walk(json.loads(script.string or ""))
@@ -142,14 +239,22 @@ def opening_hours(soup):
 
 
 def check_phone(phone, site, chain):
-    """Return the phone and its status. If the map has none, take it from a website that shows only one."""
-    numbers = "|".join(re.sub(r"\D", "", number) for number in NUMBER.findall(site["text"]) + site["phones"])
+    """Return the phone and its status.
+
+    If the map has none, take it from a website that shows only one.
+    """
+    numbers = "|".join(
+        re.sub(r"\D", "", number) for number in NUMBER.findall(site["text"]) + site["phones"]
+    )
     if phone:
         if any(key and key in numbers for key in map(phone_key, phone.split(","))):
             return phone, CONFIRMED
         return phone, DIFFERENT if site["phones"] and not chain else MAP_ONLY
-    # A number in the text is good enough to fill the gap, but no reason to say that another one is wrong
-    shown = site["phones"] or [" ".join(number.split()) for number in WITH_LABEL.findall(site["text"])]
+    # A number in the text is good enough to fill the gap, but no reason to say that another one is
+    # wrong
+    shown = site["phones"] or [
+        " ".join(number.split()) for number in WITH_LABEL.findall(site["text"])
+    ]
     if not chain and len(set(map(phone_key, shown))) == 1 and phone_key(shown[0]):
         return shown[0], TAKEN
     return "", ""
@@ -160,8 +265,16 @@ def check_address(place, site, chain):
     address, postcode, shown = place["address"], place["postcode"], site["addresses"]
     if address:
         # Without a street name or a house number there is too little to compare
-        street = simple_street(next((part for part in address.split(",")
-                                     if re.search(r"\d", part) and re.search(r"[^\W\d]{3}", part)), ""))
+        street = simple_street(
+            next(
+                (
+                    part
+                    for part in address.split(",")
+                    if re.search(r"\d", part) and re.search(r"[^\W\d]{3}", part)
+                ),
+                "",
+            )
+        )
         text = simple_street(" ".join([site["text"], *(item["street"] for item in shown)]))
         if street and is_shown(street, text, place["city"]):
             return address, postcode, CONFIRMED

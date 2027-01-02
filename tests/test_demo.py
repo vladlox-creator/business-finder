@@ -24,14 +24,29 @@ def test_the_demo_has_every_kind_of_result(tmp_path):
     page = (tmp_path / "demo/search/1/index.html").read_text(encoding="utf-8")
     places = json.loads(re.search(r'id="data">(.*?)</script>', page, re.S)[1])
     assert {place["website_check"] for place in places} == {
-        "gone", "needs work", "only on another platform", "small fixes", "no problem found", "no website known",
-        "could not check", "broken"}
+        "gone",
+        "needs work",
+        "only on another platform",
+        "small fixes",
+        "no problem found",
+        "no website known",
+        "could not check",
+        "broken",
+    }
     assert all(place["email"].endswith(".example") for place in places if place["email"])
     groups = Counter(place["group"] for place in places)
-    # Close to a real search for cafes in Norwich: 14 ready, 60 without a contact or not sure, and 94 skipped
-    for group, share in ("ready", 0.08), ("no contact", 0.28), ("not sure", 0.09), ("skipped", 0.56):
+    # Close to a real search for cafes in Norwich: 14 ready, 60 without a contact or not sure, and
+    # 94 skipped
+    for group, share in (
+        ("ready", 0.08),
+        ("no contact", 0.28),
+        ("not sure", 0.09),
+        ("skipped", 0.56),
+    ):
         assert abs(groups[group] / len(places) - share) < 0.06, group
-    assert {place["name"]: place["status"] for place in places}["Velvet Crumpet"] == "do not contact"
+    assert {place["name"]: place["status"] for place in places}[
+        "Velvet Crumpet"
+    ] == "do not contact"
 
 
 def test_the_example_report_is_invented(tmp_path):
@@ -42,7 +57,9 @@ def test_the_example_report_is_invented(tmp_path):
     assert places[0]["group"] == "ready" and places[0]["reason"][1] == "Website is broken"
     for place in places:
         assert place["phone"].startswith("+44 117 496 0") or not place["phone"]
-        assert all(place[detail].endswith(".example") for detail in ("email", "website") if place[detail])
+        assert all(
+            place[detail].endswith(".example") for detail in ("email", "website") if place[detail]
+        )
     assert (tmp_path / "example/bristol-cafe.xlsx").is_file()
 
 
@@ -61,7 +78,12 @@ def test_the_demo_for_another_website(tmp_path):
 
 def test_every_icon_exists(tmp_path):
     build(tmp_path / "demo")
-    icons = set(re.findall(r'<symbol id="([^"]+)"', (tmp_path / "demo/static/icons.svg").read_text(encoding="utf-8")))
+    icons = set(
+        re.findall(
+            r'<symbol id="([^"]+)"',
+            (tmp_path / "demo/static/icons.svg").read_text(encoding="utf-8"),
+        )
+    )
     used = {"phone", "mail"}  # results.js uses these
     for page in (tmp_path / "demo").rglob("*.html"):
         used |= set(re.findall(r"icons\.svg#([^\"]+)", page.read_text(encoding="utf-8")))

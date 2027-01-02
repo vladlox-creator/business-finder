@@ -26,9 +26,15 @@ def internet(monkeypatch):
         if url not in pages:
             return answer(404)
         return pages[url]
+
     monkeypatch.setattr(web, "download", download)
-    monkeypatch.setattr(socket, "getaddrinfo", lambda host, port: [
-        (0, 0, 0, "", ("192.168.1.1" if host == "router.example" else "93.184.215.14", 0))])
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        lambda host, port: [
+            (0, 0, 0, "", ("192.168.1.1" if host == "router.example" else "93.184.215.14", 0))
+        ],
+    )
     web.robots.cache_clear()
     return pages, opened
 
@@ -67,7 +73,11 @@ def test_a_page_that_only_forwards(internet):
     pages["https://a.example/"] = answer(text=forward)
     pages["https://a.example/start?a=1&b=2"] = answer(text=forward.replace("/start", "/again"))
     assert web.get_page("https://a.example/").url == "https://a.example/start?a=1&b=2", "only once"
-    for other in f"<noscript>{forward}</noscript>", forward.replace('"0;', '"300;'), forward + "word " * 1000:
+    for other in (
+        f"<noscript>{forward}</noscript>",
+        forward.replace('"0;', '"300;'),
+        forward + "word " * 1000,
+    ):
         pages["https://b.example/"] = answer(text=other)
         assert web.get_page("https://b.example/").url == "https://b.example/"
     pages["https://b.example/"] = answer(text=forward.replace("/start", "http://router.example/"))
@@ -83,6 +93,7 @@ def test_a_forward_to_a_wrong_name_is_not_a_missing_website(internet, monkeypatc
         if host.endswith("robots.txt") or host == "gone.example":
             raise socket.gaierror
         return known(host, port)
+
     monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
     monkeypatch.setattr(web.time, "sleep", lambda seconds: None)
     pages["https://a.example/robots.txt"] = answer(301, location="https://www.a.examplerobots.txt")
@@ -99,8 +110,10 @@ def test_a_redirect_loop_ends(internet):
         web.get_page("https://a.example/")
 
 
-@pytest.mark.parametrize("url", [
-    "http://router.example/", "file:///etc/passwd", "http://a.example:8080/", "ftp://a.example/"])
+@pytest.mark.parametrize(
+    "url",
+    ["http://router.example/", "file:///etc/passwd", "http://a.example:8080/", "ftp://a.example/"],
+)
 def test_only_public_websites_are_opened(internet, url):
     with pytest.raises(PermissionError):
         web.get_page(url)
@@ -136,6 +149,7 @@ def test_long_pauses_and_crawl_delay(internet, monkeypatch):
 
 class Stream:
     """A server that never stops sending."""
+
     is_redirect = False
 
     def __init__(self, size=50_000):
@@ -176,6 +190,7 @@ def test_a_page_that_comes_byte_by_byte(monkeypatch):
 def test_a_website_that_hangs_up(monkeypatch):
     def read1(*args, **options):
         raise web.HTTPError("the other side hung up")
+
     broken = Stream()
     broken.read1 = read1
     monkeypatch.setattr(web, "check_address", lambda url: None)
@@ -192,15 +207,25 @@ def test_a_name_is_looked_up_twice(monkeypatch):
         if isinstance(result, Exception):
             raise result
         return result
+
     monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
     assert web.look_up("busy.example") == ["found"]
     with pytest.raises(socket.gaierror):
         web.look_up("gone.example")
 
 
-@pytest.mark.parametrize("address, public", [
-    ("93.184.215.14", True), ("2606:4700::1111", True), ("64:ff9b::5db8:d70e", True),
-    ("127.0.0.1", False), ("::1", False), ("::ffff:10.0.0.1", False), ("64:ff9b::7f00:1", False), ("::7f00:1", False),
-])
+@pytest.mark.parametrize(
+    "address, public",
+    [
+        ("93.184.215.14", True),
+        ("2606:4700::1111", True),
+        ("64:ff9b::5db8:d70e", True),
+        ("127.0.0.1", False),
+        ("::1", False),
+        ("::ffff:10.0.0.1", False),
+        ("64:ff9b::7f00:1", False),
+        ("::7f00:1", False),
+    ],
+)
 def test_addresses_in_your_own_network(address, public):
     assert web.is_public(address) is public

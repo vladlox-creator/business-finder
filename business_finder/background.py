@@ -1,4 +1,5 @@
 """Run one search at a time in the background, so the app can show the progress."""
+
 import logging
 import threading
 from contextlib import closing
@@ -25,8 +26,17 @@ class Background:
         self.lock = threading.Lock()
         self.stopping = threading.Event()
         self.thread = None
-        self.state = {"running": False, "message": "", "done": 0, "total": 0, "search": None, "error": "", "cities": [],
-                      "city": "", "kind": ""}
+        self.state = {
+            "running": False,
+            "message": "",
+            "done": 0,
+            "total": 0,
+            "search": None,
+            "error": "",
+            "cities": [],
+            "city": "",
+            "kind": "",
+        }
 
     def show(self, **changes):
         with self.lock:
@@ -37,15 +47,25 @@ class Background:
             return dict(self.state)
 
     def start(self, city, kind, again=False):
-        """Start a search. Return False if another one is still running: the free map services allow no more.
+        """Start a search. Return False if another one is still running.
 
-        Again means that every website is opened again, also if its last check is new.
+        The free map services allow only one at a time. With again, every website is opened again,
+        also if its last check is new.
         """
         with self.lock:
             if self.state["running"]:
                 return False
-            self.state = {"running": True, "message": f"Looking for {city} on the map", "done": 0, "total": 0,
-                          "search": None, "error": "", "cities": [], "city": city, "kind": kind}
+            self.state = {
+                "running": True,
+                "message": f"Looking for {city} on the map",
+                "done": 0,
+                "total": 0,
+                "search": None,
+                "error": "",
+                "cities": [],
+                "city": city,
+                "kind": kind,
+            }
         self.stopping.clear()
         robots.cache_clear()  # the app can run for weeks, and websites change their rules
         self.thread = threading.Thread(target=self.run, args=(city, kind, again), daemon=True)
@@ -72,12 +92,18 @@ class Background:
 
     def run(self, city, kind, again):
         try:
-            with (closing(open_db(self.folder / "finder.db")) as db,
-                  closing(open_app_db(self.folder / "app.db")) as app_db):
+            with (
+                closing(open_db(self.folder / "finder.db")) as db,
+                closing(open_app_db(self.folder / "app.db")) as app_db,
+            ):
                 forget_old(db)
                 self.search(db, app_db, city, kind, again)
         except SearchError as problem:
-            text = "There are several places with this name. Which one?" if problem.cities else str(problem)
+            text = (
+                "There are several places with this name. Which one?"
+                if problem.cities
+                else str(problem)
+            )
             self.show(error=text, cities=list(problem.cities))
         except Stopped:
             self.show(message="Stopped")
@@ -108,7 +134,10 @@ class Background:
                     forget_check(db, {**place, "website": website})
 
         def save_ready():
-            """Save what is known now. Use copies, because the check needs the details as they are on the map."""
+            """Save what is known now.
+
+            Use copies, because the check needs the details as they are on the map.
+            """
             ready = [dict(place) for place in places]
             check_websites(db, ready, visit_websites=False)
             return save_search(app_db, city, kind, ready, finished=False)
@@ -119,11 +148,18 @@ class Background:
                 self.show(message=message, done=number, total=total)
                 if number and number % SAVE_EVERY == 0:
                     save_ready()
+
             return step
 
         self.show(search=save_ready())
         try:
-            find_websites(db, places, progress("Looking for websites that are not on the map"), again, check_stop)
+            find_websites(
+                db,
+                places,
+                progress("Looking for websites that are not on the map"),
+                again,
+                check_stop,
+            )
             check_websites(db, places, progress=progress("Checking websites"), waiting=check_stop)
         except Stopped:
             save_ready()

@@ -1,8 +1,10 @@
-"""Look for the websites that no map knows: the Restaurant Dragon Peak in Ireland could have dragonpeak.ie.
+"""Look for the websites that no map knows.
 
-Such a website only counts if it shows the phone number or the address of the business. So a wrong guess costs a
-little time, but never brings a wrong website.
+The Restaurant Dragon Peak in Ireland could have dragonpeak.ie. Such a website only counts if it
+shows the phone number or the address of the business. So a wrong guess costs a little time, but
+never brings a wrong website.
 """
+
 import re
 import socket
 import threading
@@ -16,14 +18,31 @@ from business_finder.words import GENERAL_WORDS
 WORKERS = 12
 TRIES = 4  # websites to open for one business
 # Countries where the websites of businesses have another ending than the code of the country
-ENDINGS = {"gb": "co.uk", "au": "com.au", "nz": "co.nz", "za": "co.za", "br": "com.br", "jp": "co.jp", "tr": "com.tr",
-           "us": "com", "in": "in", "mx": "com.mx", "ar": "com.ar", "ke": "co.ke", "il": "co.il", "kr": "co.kr"}
+ENDINGS = {
+    "gb": "co.uk",
+    "au": "com.au",
+    "nz": "co.nz",
+    "za": "co.za",
+    "br": "com.br",
+    "jp": "co.jp",
+    "tr": "com.tr",
+    "us": "com",
+    "in": "in",
+    "mx": "com.mx",
+    "ar": "com.ar",
+    "ke": "co.ke",
+    "il": "co.il",
+    "kr": "co.kr",
+}
 locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
 UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
 
 
 def addresses(name, city, country):
-    """Return the likely names of a website, the best first: dragonpeak.ie, dragon-peak.ie, dragonpeak.com..."""
+    """Return the likely names of a website, the best first.
+
+    Dragonpeak.ie, dragon-peak.ie, dragonpeak.com...
+    """
     found = []
     for text in dict.fromkeys((name.casefold().translate(UMLAUTS), name)):
         full = simplify(re.sub("['’`´]", "", text)).split()
@@ -47,10 +66,16 @@ def exists(host):
 
 def find_website(place):
     """Return the website of a business and what it says, or None."""
-    live = (host for host in addresses(place["name"], place["city"], place["country"]) if exists(host))
+    live = (
+        host for host in addresses(place["name"], place["city"], place["country"]) if exists(host)
+    )
     for _, host in zip(range(TRIES), live):
         website = f"http://{host}"
-        with locks[host]:  # two businesses with one name have the same ideas, but a website gets one visitor at a time
+        with locks[
+            host
+            # two businesses with one name have the same ideas, but a website gets one visitor at a
+            # time
+        ]:
             [result] = visit(website, [{**place, "website": website}])
         if CONFIRMED in (result.get("phone_status"), result.get("address_status")):
             return website, result

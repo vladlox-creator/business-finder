@@ -8,15 +8,25 @@ from business_finder import background, finder
 from business_finder.appdata import get_search, open_app_db, places_of, save_website
 from business_finder.background import Background
 
-ELEMENTS = [{"type": "node", "id": number, "lat": 52.5 + number, "lon": 13.4, "tags": {
-    "name": f"Dentist {number}", "website": f"https://{number}.example"}} for number in range(3)]
+ELEMENTS = [
+    {
+        "type": "node",
+        "id": number,
+        "lat": 52.5 + number,
+        "lon": 13.4,
+        "tags": {"name": f"Dentist {number}", "website": f"https://{number}.example"},
+    }
+    for number in range(3)
+]
 
 
 @pytest.fixture
 def runner(monkeypatch, tmp_path):
     monkeypatch.setattr(finder, "find_cities", lambda name: [BERLIN])
     monkeypatch.setattr(finder, "find_places", lambda area, tags: ELEMENTS)
-    monkeypatch.setattr(finder, "visit_all", lambda websites: ((website, [result()]) for website in websites))
+    monkeypatch.setattr(
+        finder, "visit_all", lambda websites: ((website, [result()]) for website in websites)
+    )
     monkeypatch.setattr(background, "SAVE_EVERY", 1)
     return Background(tmp_path)
 
@@ -30,7 +40,12 @@ def finish(runner):
 def test_a_search_in_the_background(runner, tmp_path):
     assert runner.start("Berlin", "dentist")
     state = finish(runner)
-    assert (state["running"], state["done"], state["total"], state["message"]) == (False, 3, 3, "Ready")
+    assert (state["running"], state["done"], state["total"], state["message"]) == (
+        False,
+        3,
+        3,
+        "Ready",
+    )
     db = open_app_db(tmp_path / "app.db")
     search = get_search(db, state["search"])
     assert search["finished"]
@@ -44,6 +59,7 @@ def test_check_again_opens_every_website_again(runner, monkeypatch):
     def visit_all(websites):
         visited.extend(websites)
         return ((website, [result()]) for website in websites)
+
     monkeypatch.setattr(finder, "visit_all", visit_all)
     for again, count in (False, 3), (False, 3), (True, 6):
         assert runner.start("Berlin", "dentist", again=again)
@@ -72,6 +88,7 @@ def test_only_one_search_at_a_time_and_stop(runner, monkeypatch, tmp_path):
             yield website, [result()]
             waiting.set()
             go_on.wait(10)
+
     monkeypatch.setattr(finder, "visit_all", visit_all)
     assert runner.start("Berlin", "dentist")
     assert waiting.wait(10)
@@ -84,7 +101,9 @@ def test_only_one_search_at_a_time_and_stop(runner, monkeypatch, tmp_path):
     db = open_app_db(tmp_path / "app.db")
     search = get_search(db, state["search"])
     assert not search["finished"]
-    assert "not checked" in [place["website_check"] for place in places_of(db, search)]  # the rest stays in the list
+    assert "not checked" in [
+        place["website_check"] for place in places_of(db, search)
+    ]  # the rest stays in the list
     db.close()
 
 
@@ -92,6 +111,7 @@ def test_stop_while_the_map_is_read(runner, monkeypatch):
     def find_cities(name):
         runner.stop()
         return [BERLIN]
+
     monkeypatch.setattr(finder, "find_cities", find_cities)
     runner.start("Berlin", "dentist")
     state = finish(runner)
@@ -101,7 +121,9 @@ def test_stop_while_the_map_is_read(runner, monkeypatch):
 
 
 def test_problems_are_shown(runner, monkeypatch):
-    monkeypatch.setattr(finder, "find_cities", lambda name: [BERLIN, {**BERLIN, "full_name": "Berlin, USA"}])
+    monkeypatch.setattr(
+        finder, "find_cities", lambda name: [BERLIN, {**BERLIN, "full_name": "Berlin, USA"}]
+    )
     runner.start("Berlin", "dentist")
     state = finish(runner)
     assert state["error"].endswith("Which one?")
@@ -114,11 +136,13 @@ def test_problems_are_shown(runner, monkeypatch):
 
 def test_stop_while_the_websites_are_slow(runner, monkeypatch):
     """The first website is ready, and the others never answer."""
+
     def visit_all(websites):
         yield next(iter(websites)), [result()]
         while True:
             runner.stop()
             yield None
+
     monkeypatch.setattr(finder, "visit_all", visit_all)
     runner.start("Berlin", "dentist")
     state = finish(runner)
