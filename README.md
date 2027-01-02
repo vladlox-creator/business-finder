@@ -38,6 +38,10 @@ It is one program, and both ways do the same search:
 
 ## Run it
 
+**On Windows,** download [BusinessFinder-Setup.exe](https://github.com/vladlox-creator/business-finder/releases/latest) from the newest release (under "Assets") and open it. You need nothing else. It is not signed, because a certificate costs money every year, so Windows warns you the first time: click "More info" and "Run anyway". GitHub [builds and tests the file](https://github.com/vladlox-creator/business-finder/actions/workflows/windows.yml) from the code that you see here.
+
+**On Mac and Linux,** or for the commands:
+
 1. Install [Python](https://www.python.org/downloads/) 3.11 or newer.
 2. Open **PowerShell** on Windows (press the Windows key and type its name), or the **Terminal** on Mac and Linux.
 3. Type these commands there. On Mac and Linux, write `python3` instead of `python`:
@@ -85,9 +89,9 @@ I tested it with places that I had not used while building it, and opened the we
 | Phones and addresses marked "confirmed" that are really on the website | 143 of 143 |
 | Websites called gone, broken or in need of work, and it was right | 29 of 31 |
 | Emails in the list that look like a person's | 0 of 46 |
-| Business emails on the websites that it finds | about half |
 | Businesses "confirmed open" by their own website that are in the official UK food register | 92% of 196 |
-| Businesses with a phone, an email or a website, in eight cities (version 1.3) | 71% of 1,035 |
+| Businesses with a phone, an email or a website, in eight cities | 71% of 1,036 |
+| An email, if the website can be read | 77% of 422 |
 | Businesses with a page on Facebook or Instagram, in the same cities | 52% |
 
 It prefers a missing email to a wrong one. [All tests and mistakes](https://github.com/vladlox-creator/business-finder/blob/main/docs/accuracy.md)
