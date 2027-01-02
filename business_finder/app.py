@@ -35,6 +35,7 @@ from business_finder.background import Background
 from business_finder.jobs import jobs_file
 from business_finder.links import call_links, form_link, google_maps_link, search_link, write_link
 from business_finder.pages import business_pages, db, list_pages, search_pages, work_pages
+from business_finder.timing import in_words
 from business_finder.trust import trust
 
 ERRORS = {
@@ -130,6 +131,7 @@ def create_app(
     app.jinja_env.filters.update(
         day=lambda text: day(text, today()),
         when=lambda text: when(text, today()),
+        duration=in_words,
         calls=call_links,
         write=write_link,
         form=form_link,

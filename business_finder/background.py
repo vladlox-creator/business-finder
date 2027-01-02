@@ -3,12 +3,13 @@
 import logging
 import sqlite3
 import threading
+import time
 from collections.abc import Mapping
 from contextlib import closing
 from pathlib import Path
 from typing import Any
 
-from business_finder.appdata import open_app_db, own_websites, save_search
+from business_finder.appdata import open_app_db, own_websites, save_search, save_time
 from business_finder.check import TAKEN
 from business_finder.emails import website_of
 from business_finder.finder import (
@@ -21,7 +22,8 @@ from business_finder.finder import (
 from business_finder.ownlist import list_title
 from business_finder.places import KINDS, split_cities, title_of
 from business_finder.rows import Place
-from business_finder.storage import forget_check, forget_old, open_db
+from business_finder.storage import forget_check, forget_old, known_check, open_db
+from business_finder.timing import about, estimate, in_words, seconds_left
 from business_finder.web import robots
 
 SAVE_EVERY = 10  # websites
@@ -44,6 +46,7 @@ class Background:
         self.stopping = threading.Event()
         self.thread: threading.Thread | None = None
         self.place_in_line = ""  # Leeds (2 of 3), if there are several cities
+        self.started = self.ends = 0.0  # ends is 0 as long as nobody can say it
         self.state = {
             "running": False,
             "message": "",
@@ -64,7 +67,16 @@ class Background:
 
     def now(self) -> dict[str, Any]:
         with self.lock:
-            return dict(self.state)
+            return {**self.state, "time": self.describe_time() if self.state["running"] else ""}
+
+    def describe_time(self) -> str:
+        """About 4 min left, 1 min 10 s so far"""
+        now = time.monotonic()
+        so_far = f"{in_words(now - self.started)} so far"
+        if not self.ends:
+            return so_far
+        left = about(max(0, self.ends - now))
+        return f"{left}{' for this city' if self.place_in_line else ''}, {so_far}"
 
     def start(
         self, city: str, kind: str, again: bool = False, places: list[Place] | None = None
@@ -90,6 +102,7 @@ class Background:
                 "city": city,
                 "kind": kind,
             }
+        self.started, self.ends = time.monotonic(), 0.0
         self.stopping.clear()
         robots.cache_clear()  # the app can run for weeks, and websites change their rules
         self.thread = threading.Thread(
@@ -151,6 +164,7 @@ class Background:
         problems = []
         for number, city in enumerate(cities, start=1):
             self.place_in_line = f"{city} ({number} of {len(cities)})"
+            self.ends = 0.0
             self.show(done=0, total=0, search=None)
             try:
                 self.search(db, app_db, city, kind, again, None)
@@ -159,7 +173,8 @@ class Background:
             if self.stopping.is_set():
                 return
         self.place_in_line = ""
-        self.show(message="Ready", error=". ".join(problems))
+        took = in_words(time.monotonic() - self.started)
+        self.show(message=f"Ready in {took}", error=". ".join(problems))
 
     def search(
         self,
@@ -170,6 +185,8 @@ class Background:
         again: bool,
         own_list: list[Place] | None,
     ) -> None:
+        began = time.monotonic()
+
         def check_stop():
             if self.stopping.is_set():
                 raise Stopped
@@ -204,9 +221,14 @@ class Background:
             check_websites(db, ready, visit_websites=False)
             return save_search(app_db, city, kind, ready, finished=False, title=title)
 
-        def progress(message):
+        def progress(message, after=0.0):
+            """After is how long the next step takes."""
+            start = time.monotonic()
+
             def step(number, total):
                 check_stop()
+                now = time.monotonic()
+                self.ends = now + seconds_left(number, total, now - start) + after
                 self.show(message=message, done=number, total=total)
                 if number and number % SAVE_EVERY == 0:
                     save_ready()
@@ -214,11 +236,14 @@ class Background:
             return step
 
         self.show(search=save_ready())
+        to_check = {
+            place["website"] for place in places if place["website"] and not known_check(db, place)
+        }
         try:
             find_websites(
                 db,
                 places,
-                progress("Looking for websites that are not on the map"),
+                progress("Looking for websites that are not on the map", estimate(len(to_check))),
                 again,
                 check_stop,
             )
@@ -228,5 +253,7 @@ class Background:
             action = "Choose the list again" if own_list else "Search again"
             self.show(message=f"Stopped. {action} to go on")
             return
-        save_search(app_db, city, kind, places, finished=True, title=title)
-        self.show(message="Ready")
+        took = time.monotonic() - began
+        number = save_search(app_db, city, kind, places, finished=True, title=title)
+        save_time(app_db, number, took)
+        self.show(message=f"Ready in {in_words(took)}")

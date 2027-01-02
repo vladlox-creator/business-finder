@@ -37,6 +37,7 @@ The code is in the folder `business_finder`. `app.py` and `finder.py` next to it
 | `guess.py` | Looks for websites that are not on the map |
 | `websites.py` | Reads the websites and compares them with the map |
 | `emails.py` | Decides which email belongs to the business |
+| `timing.py` | Guesses how long a search still takes |
 | `changes.py` | Compares a search with the one before |
 | `ownlist.py` | Reads a CSV or Excel file that you already have |
 | `social.py` | Recognizes the page of a business on Facebook and Instagram |

@@ -33,6 +33,7 @@ def open_app_db(path: str | Path) -> sqlite3.Connection:
         CREATE TABLE IF NOT EXISTS searches (
             id INTEGER PRIMARY KEY, kind, city, title, place_ids, finished, saved_at, UNIQUE (kind, city));
         CREATE TABLE IF NOT EXISTS compared (search INTEGER PRIMARY KEY, before, before_at, changes, since);
+        CREATE TABLE IF NOT EXISTS times (search INTEGER PRIMARY KEY, seconds);
         CREATE TABLE IF NOT EXISTS my_list (id PRIMARY KEY, data, status, note, next_contact, changed_at);
         CREATE TABLE IF NOT EXISTS own_websites (id PRIMARY KEY, website);
         CREATE TABLE IF NOT EXISTS own_chains (name PRIMARY KEY, chain);
@@ -134,12 +135,18 @@ def changes_of(db: sqlite3.Connection, number: int) -> tuple[str, list[dict[str,
     return (row["since"], json.loads(row["changes"])) if row and row["changes"] else ("", [])
 
 
+def save_time(db: sqlite3.Connection, number: int, seconds: float) -> None:
+    """Remember how long a search took."""
+    with db:
+        db.execute("INSERT OR REPLACE INTO times VALUES (?, ?)", (number, round(seconds)))
+
+
 def all_searches(db: sqlite3.Connection) -> list[sqlite3.Row]:
     """The newest first."""
     return db.execute(
         "SELECT id, title, city, finished, saved_at, place_ids, "
-        "json_array_length(place_ids) AS businesses "
-        "FROM searches ORDER BY saved_at DESC, id DESC"
+        "json_array_length(place_ids) AS businesses, seconds "
+        "FROM searches LEFT JOIN times ON search = id ORDER BY saved_at DESC, id DESC"
     ).fetchall()
 
 
@@ -152,6 +159,7 @@ def delete_search(db: sqlite3.Connection, number: int) -> None:
     with db:
         db.execute("DELETE FROM searches WHERE id = ?", (number,))
         db.execute("DELETE FROM compared WHERE search = ?", (number,))
+        db.execute("DELETE FROM times WHERE search = ?", (number,))
         db.execute(
             "DELETE FROM places WHERE id NOT IN (SELECT one.value FROM searches, json_each(place_ids) AS one)"
         )
