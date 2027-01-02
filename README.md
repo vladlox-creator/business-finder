@@ -31,7 +31,7 @@ It is one program, and both ways do the same search:
 - **It saves businesses, not people.** `info@` is saved, `anna.schmidt@` never is
 - **It checks the websites too.** Does the website still exist, does it open without a warning, and is it more than a page like "This domain is for sale"? Is there a version for phones, a secure connection, a way to write or call? You see every problem with an explanation. It says "no problem found" and not "good", because it doesn't look at speed or design
 - **It shows who to contact first.** "Ready to contact" has the businesses with a reason and a phone or email. The most common reason is that the map has no website, so there is a button to search the web first. If you find one, paste it and the app checks it at once. Chains are skipped, because a branch doesn't buy a website
-- **It says how sure it is that a business is open,** and why: "confirmed open", "probably open" or "not sure". It also looks for the business in official registers: food in the UK, Denmark and Norway, and nearly every kind in France. Real businesses that the map misses are added from there. "Not sure" has its own tab and is never "ready to contact"
+- **It says how sure it is that a business is open,** and why: "confirmed open", "probably open" or "not sure". It also looks for the business in official registers: food in the UK, Denmark, Norway and New York City, and nearly every kind in France. Real businesses that the map misses are added from there. "Not sure" has its own tab and is never "ready to contact"
 - **It shows what changed.** Search a city again after a month: you see who is new, whose website stopped working or came back, and who may be closed now
 - **It warns about old entries.** You see "possibly closed" if the website is gone, and "Closed now" if the map says so. If there is no email, the list says why
 
@@ -94,7 +94,7 @@ It prefers a missing email to a wrong one. [All tests and mistakes](https://gith
 
 - **It knows only what is in the open data.** In some cities and kinds of business, many are missing
 - **"No website on the map" is no proof.** Search the web for the name before you contact a business
-- **"Probably open" is no promise.** Maps are never complete or quite up to date, and no list knows who closed yesterday. Only the UK, France, Denmark and Norway have an official list in the app
+- **"Probably open" is no promise.** Maps are never complete or quite up to date, and no list knows who closed yesterday. Only the UK, France, Denmark, Norway and New York City have an official list in the app
 - **Some websites can't be checked,** because they are slow, don't let programs in, or build their text in the browser. The list says "could not check"
 - **It finds more emails in some languages:** English, German, French, Spanish, Portuguese, Italian, Dutch and Polish
 - **A public address is not a permission to send advertising.** Check the rules of your country first, for example GDPR and the German UWG
@@ -111,6 +111,7 @@ The official registers, which say if a business is open:
 - France: [Sirene](https://recherche-entreprises.api.gouv.fr) from INSEE, under the Licence Ouverte 2.0
 - Denmark: [findsmiley.dk](https://www.findsmiley.dk) from Fødevarestyrelsen. Companies that want no advertising are never "ready to contact"
 - Norway: [Smilefjes](https://smilefjes.mattilsynet.no) from Mattilsynet, under an open license
+- New York: [restaurant inspections](https://data.cityofnewyork.us/d/43nn-pn8j) from the Department of Health and Mental Hygiene, NYC Open Data
 
 The searches use the public [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) and [Overpass](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) services, which are for moderate use. You can also [use other servers](https://github.com/vladlox-creator/business-finder/blob/main/docs/command-line.md#other-servers).
 

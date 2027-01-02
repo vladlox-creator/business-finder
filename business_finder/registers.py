@@ -10,7 +10,7 @@ import itertools
 import math
 import re
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date
@@ -65,6 +65,18 @@ PAGE = 5000
 MILE = 1609
 
 DANISH_LIST = "https://pub.fvst.dk/publikationer/Smileydata.xml"
+NEW_YORK_LIST = "https://data.cityofnewyork.us/resource/43nn-pn8j.json"
+# The city and its five parts. Jersey City is as close, but it is another state
+NEW_YORK = {
+    "new york",
+    "city of new york",
+    "manhattan",
+    "brooklyn",
+    "queens",
+    "bronx",
+    "the bronx",
+    "staten island",
+}
 NORWEGIAN_LIST = "https://smilefjes.mattilsynet.no/api/tilsyn.csv"
 
 
@@ -299,12 +311,53 @@ def read_norwegian(places: list[Place], kind: str, say: Callable[[str], object])
     return list(found.values())
 
 
+def read_new_york(places: list[Place], kind: str, say: Callable[[str], object]) -> list[Entry]:
+    """Read the restaurants, cafes and bars that are active now.
+
+    The list has a line for every visit. Its phone numbers are not used: on 29 websites with a
+    number, 10 had another one, so it can be the private number of the owner.
+    """
+    fields = ["dba", "building", "street", "zipcode", "latitude", "longitude"]
+    latest = [f"max({field}) as {field}" for field in [*fields, "inspection_date"]]
+    question: Question = {
+        "$select": ", ".join(["camis", *latest]),
+        "$group": "camis",
+        "$limit": 60_000,
+    }
+    response = api.get(NEW_YORK_LIST, timeout=300, params=question)
+    response.raise_for_status()
+    found = []
+    for business in response.json():
+        day = real_day(business.get("inspection_date", "")[:10])
+        found.append(
+            entry(
+                business["camis"],
+                [business.get("dba")],
+                f"{business.get('building', '')} {business.get('street', '')}".strip(),
+                business.get("latitude"),
+                business.get("longitude"),
+                postcode=business.get("zipcode", ""),
+                checked=day if day > "2000" else "",  # 1900: nobody was there yet
+            )
+        )
+    return [one for one in found if one["latitude"]]  # 0 means that the position is unknown
+
+
+def register_of(city: Mapping[str, Any]) -> "Register | None":
+    """Return the official list for a city. In the USA, only New York has one here."""
+    if city["country"] == "us" and city["full_name"].split(",")[0].casefold() not in NEW_YORK:
+        return None
+    if city["country"] == "us" and "New York" not in city["full_name"]:
+        return None  # Brooklyn, Connecticut
+    return REGISTERS.get(city["country"])
+
+
 @dataclass(frozen=True)
 class Register:
     name: str
     kinds: frozenset[str]
     read: Callable
-    whole_country: bool = False  # one file for every city
+    one_file: bool = False  # the same for every city
     complete: bool = False  # what is not in this list is probably closed
 
 
@@ -314,12 +367,18 @@ REGISTERS = {
     ),
     "fr": Register("the French company register", frozenset(FRENCH), read_french),
     "dk": Register(
-        "the Danish food register", frozenset(FOOD | {"hotel"}), read_danish, whole_country=True
+        "the Danish food register", frozenset(FOOD | {"hotel"}), read_danish, one_file=True
+    ),
+    "us": Register(
+        "the food register of New York City",
+        frozenset({"bar", "cafe", "restaurant"}),
+        read_new_york,
+        one_file=True,
     ),
     "no": Register(
         "the Norwegian food register",
         frozenset(FOOD | {"hotel"}),
         read_norwegian,
-        whole_country=True,
+        one_file=True,
     ),
 }

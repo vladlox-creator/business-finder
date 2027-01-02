@@ -92,6 +92,7 @@ SOURCES = {
     "https://recherche-entreprises.api.gouv.fr",
     "Danish register": "Fødevarestyrelsen, https://www.findsmiley.dk",
     "Norwegian register": "Mattilsynet, NLOD, https://smilefjes.mattilsynet.no",
+    "New York register": "DOHMH, NYC Open Data, https://data.cityofnewyork.us/d/43nn-pn8j",
     "License": "Open Database License (ODbL)",
 }
 TEMPLATE = Path(__file__).with_name("report_template.html")

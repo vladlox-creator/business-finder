@@ -199,3 +199,43 @@ def test_one_bad_line_does_not_stop_the_others(ask):
         "florist",
     )
     assert [(one["id"], one["names"], one["address"]) for one in found] == [("1", ["LAC"], "")]
+
+
+def test_new_york(ask):
+    def line(number, **changes):
+        return {
+            "camis": number,
+            "dba": "SMILE CAFE",
+            "building": "5",
+            "street": "HIGH STREET",
+            "zipcode": "11201",
+            "phone": "7185550100",
+            "latitude": "40.69",
+            "longitude": "-73.99",
+            "inspection_date": "1900-01-01T00:00:00.000",
+            **changes,
+        }
+
+    lines = [line("1"), line("2", latitude="0", longitude="0"), {"camis": "3"}]
+    lines.append(line("4", inspection_date="2026-05-03T00:00:00.000"))
+    [new, checked], [question] = ask("us", lambda params: lines)
+    assert (new["id"], new["address"], new["checked"]) == ("1", "5 HIGH STREET", "")
+    assert checked["checked"] == "2026-05-03"
+    assert "7185550100" not in str(new)  # it can be the private number of the owner
+    assert question["$group"] == "camis"
+
+
+@pytest.mark.parametrize(
+    "country, name, found",
+    [
+        ("us", "City of New York, New York, United States", True),
+        ("us", "Brooklyn, Kings County, New York, United States", True),
+        ("us", "Brooklyn, Windham County, Connecticut, United States", False),
+        ("us", "Buffalo, Erie County, New York, United States", False),
+        ("gb", "Leeds, United Kingdom", True),
+        ("de", "Berlin, Germany", False),
+    ],
+)
+def test_which_cities_have_a_list(country, name, found):
+    register = registers.register_of({"country": country, "full_name": name})
+    assert bool(register) is found
