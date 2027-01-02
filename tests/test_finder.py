@@ -443,3 +443,14 @@ def test_what_came_from_the_old_website(place):
     here["website"] = "https://new.example"
     check_websites(db, [here], visit_websites=False)
     assert "no map has" not in here["remarks"]
+
+
+def test_the_register_is_read_for_every_kind(monkeypatch, place):
+    """The list is only read around the businesses of one kind. Another kind can be farther out."""
+    asked = []
+    use_register(monkeypatch, "gb", lambda places, kind, say: asked.append(kind) or [
+        entry("1", ["Smile"], "Main Street 1", 52.5, 13.4)])
+    with closing(open_db(":memory:")) as db:
+        for kind in "cafe", "bar", "cafe":
+            finder.add_register(db, LEEDS, kind, [place()], [], lambda text: None)
+    assert asked == ["cafe", "bar"]
