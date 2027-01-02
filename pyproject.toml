@@ -4,14 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "business-finder"
-version = "1.2"
 description = "Find the businesses in any city that have no website, or a broken one"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE", "business_finder/static/icons-LICENSE", "business_finder/static/*/LICENSE"]
 authors = [{ name = "Vladislav Nikitin" }]
-dynamic = ["dependencies"]
+dynamic = ["version", "dependencies"]
 
 [project.urls]
 Homepage = "https://github.com/vladlox-creator/business-finder"
@@ -29,6 +28,7 @@ packages = ["business_finder"]
 business_finder = ["report_template.html", "templates/*", "static/**"]
 
 [tool.setuptools.dynamic]
+version = { attr = "business_finder.__version__" }
 dependencies = { file = ["requirements.txt", "requirements-window.txt"] }
 
 [tool.pytest.ini_options]
