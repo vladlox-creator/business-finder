@@ -87,3 +87,17 @@ def test_a_list_without_positions(place, name, address, postcode, found):
     line = entry("1", ["KJ Minh"], "Ny Banegårdsgade 53, st", postcode="8000", town="Aarhus C")
     trust.look_up([here], [line], "Aarhus")
     assert ("id" in here["register"]) is found
+
+
+def test_an_entry_without_a_name(place):
+    here = place(name="!!!")
+    trust.look_up([here], [entry("1", [None, "***"], None, 52.5, 13.4)], "Berlin")
+    assert here["register"] == {"other": ""}
+
+
+def test_a_day_that_does_not_exist(place):
+    """It must not break the whole page."""
+    here = place(register={**FOUND, "checked": "2026-13-45"})
+    assert trust.trust(here) == (trust.OPEN, "It is in the official UK food register")
+    here = place(register={**FOUND, "closed": "2026-99-01"}, country="fr", on_both_maps=True)
+    assert trust.trust(here)[0] == trust.PROBABLY

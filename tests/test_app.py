@@ -236,6 +236,18 @@ def test_a_website_that_you_found(client, tmp_path, place, monkeypatch):
     assert post(client, "/business/node/1/website", website="smile.example").status_code == 409
 
 
+def test_the_opening_hours_of_a_wrong_website_go_away(client, tmp_path, place, monkeypatch):
+    monkeypatch.setattr("business_finder.finder.visit_all",
+                        lambda websites: ((website, [result(problems=[])]) for website in websites))
+    rows = [{**place(id=f"node/{number}", opening_hours="Mo 09:00-12:00"), "other_names": [], **more}
+            for number, more in ((1, {"hours_from_website": True}), (2, {}))]
+    with closing(open_app_db(tmp_path / "app.db")) as db:
+        save_search(db, BERLIN, "dentist", rows, finished=True)
+    for number, stays in (1, False), (2, True):  # the second one has them from the map
+        post(client, f"/business/node/{number}/website", website="new.example")
+        assert ("Mo 09:00-12:00" in client.get(f"/business/node/{number}").text) is stays
+
+
 def test_others_start_with_small_fixes_and_a_chain_is_your_decision(client, tmp_path, place):
     rows = [place(id="node/1", name="Good"), place(id="node/2", name="Costa", website_check="gone", chain=True),
             place(id="node/3", name="Refused", website_check="broken", website_note="x"),

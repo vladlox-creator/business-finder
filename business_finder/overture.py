@@ -157,7 +157,7 @@ def likeness(name, other, city):
     """Return 3 for the same name, 2 for nearly the same, 1 if one name is a part of the other, or 0."""
     full, full_other = (simplify(text).replace(" ", "") for text in (name, other))
     words, words_other = core(name, city), core(other, city)
-    if full == full_other or (words and words == words_other):
+    if (full and full == full_other) or (words and words == words_other):
         return 3
     # Lokal Mueller and Lokal Müller, Cafe Fontana and Caffe Fontana. Short names are too easy to mix up
     for one, two, least in ((full, full_other, 6), ("".join(sorted(words)), "".join(sorted(words_other)), 5)):

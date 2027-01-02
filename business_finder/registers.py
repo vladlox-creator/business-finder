@@ -4,6 +4,7 @@ Every reader returns entries: dicts with an id, the names, the address and, if t
 day of the last inspection, and the day when it closed.
 """
 import csv
+import io
 import itertools
 import math
 import re
@@ -11,8 +12,10 @@ import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from datetime import date
 from xml.etree import ElementTree
 
+from business_finder.check import simplify
 from business_finder.places import meters
 from business_finder.web import api
 
@@ -42,13 +45,22 @@ DANISH_LIST = "https://pub.fvst.dk/publikationer/Smileydata.xml"
 NORWEGIAN_LIST = "https://smilefjes.mattilsynet.no/api/tilsyn.csv"
 
 
+def real_day(text):
+    """Return a day like 2026-05-03, or "" if there is no such day."""
+    try:
+        return date.fromisoformat(text).isoformat()
+    except ValueError:
+        return ""
+
+
 def entry(number, names, address, latitude=None, longitude=None, **more):
     """One line of a register. Some lists hide the position of a business, or have none at all."""
     try:
         latitude, longitude = float(latitude), float(longitude)
     except (TypeError, ValueError):
         latitude = longitude = None
-    return {"id": str(number), "names": [name for name in dict.fromkeys(names) if name], "address": address,
+    names = [name for name in dict.fromkeys(names) if name and simplify(name)]
+    return {"id": str(number), "names": names, "address": address or "",
             "latitude": latitude, "longitude": longitude, "postcode": "", "town": "", "checked": "", "closed": "",
             "no_ads": False, **more}
 
@@ -72,10 +84,10 @@ def read_british(places, kind, say):
             response.raise_for_status()
             some = response.json()["establishments"]
             for one in some:
-                where, day = one.get("geocode") or {}, (one.get("RatingDate") or "")[:10]
+                where, day = one.get("geocode") or {}, real_day((one.get("RatingDate") or "")[:10])
                 lines = [one.get(f"AddressLine{line}") for line in (1, 2, 3)]
                 if where.get("latitude"):  # the others are mostly people who cook at home
-                    found.append(entry(one["FHRSID"], [one["BusinessName"]], ", ".join(filter(None, lines)),
+                    found.append(entry(one["FHRSID"], [one.get("BusinessName")], ", ".join(filter(None, lines)),
                                        where["latitude"], where["longitude"],
                                        checked=day if day > "2000" else ""))  # 1901: nobody was there yet
             if len(some) < PAGE:
@@ -126,14 +138,16 @@ def read_french_circle(numbers, latitude, longitude, size, found, say):
 def keep_french(answer, found):
     for company in answer["results"]:
         person = str(company.get("nature_juridique", "")).startswith("1")
-        for one in company["matching_etablissements"]:
-            names = [*(one["liste_enseignes"] or []), one["nom_commercial"]]
+        for one in company.get("matching_etablissements") or []:
+            names = [*(one.get("liste_enseignes") or []), one.get("nom_commercial")]
             if not person:  # a business, not a person: the name of its owner is not read
-                names += [company["nom_raison_sociale"], company["sigle"]]
-            closed = (one["date_fermeture"] or "unknown") if one["etat_administratif"] == "F" else ""
+                names += [company.get("nom_raison_sociale"), company.get("sigle")]
+            closed = (real_day(one.get("date_fermeture") or "") or "unknown") if one.get(
+                "etat_administratif") == "F" else ""
             if any(names):
-                found[one["siret"]] = entry(one["siret"], names, re.sub(r" \d{5} .*", "", one["adresse"] or ""),
-                                            one["latitude"], one["longitude"], postcode=one["code_postal"] or "",
+                found[one["siret"]] = entry(one["siret"], names, re.sub(r" \d{5} .*", "", one.get("adresse") or ""),
+                                            one.get("latitude"), one.get("longitude"),
+                                            postcode=one.get("code_postal") or "",
                                             closed=closed)
 
 
@@ -141,13 +155,17 @@ def read_danish(places, kind, say):
     response = api.get(DANISH_LIST, timeout=300)
     response.raise_for_status()
     found = []
-    for row in ElementTree.fromstring(response.content):
+    # One line after the other, because the whole file at once needs more than half a gigabyte of memory
+    for _, row in ElementTree.iterparse(io.BytesIO(response.content)):
+        if row.find("ID_nummer") is None:
+            continue
         one = {cell.tag: (cell.text or "").strip() for cell in row}
+        row.clear()
         if one.get("Virksomhedstype") == "Detail":  # not the wholesalers
             day = re.match(r"(\d\d)/(\d\d)/(\d{4})", one.get("Seneste_kontrol_dato", ""))  # the month comes first
-            found.append(entry(one["ID_nummer"], [one["Virksomhed"]], one.get("Adresse", ""),
+            found.append(entry(one["ID_nummer"], [one.get("Virksomhed")], one.get("Adresse", ""),
                                postcode=one.get("Postnummer", ""), town=one.get("By", ""),
-                               checked=f"{day[3]}-{day[1]}-{day[2]}" if day else "",
+                               checked=real_day(f"{day[3]}-{day[1]}-{day[2]}") if day else "",
                                no_ads=one.get("Reklamebeskyttelse") == "1"))
     return found
 
@@ -156,9 +174,10 @@ def read_norwegian(places, kind, say):
     response = api.get(NORWEGIAN_LIST, timeout=300)
     response.raise_for_status()
     found: dict[str, dict] = {}
-    for one in csv.DictReader(response.content.decode("utf-8-sig").splitlines(), delimiter=";"):
-        number, date = one["tilsynsobjektid"], one["dato"]  # 20112026
-        day = f"{date[4:]}-{date[2:4]}-{date[:2]}" if re.fullmatch(r"\d{8}", date) else ""
+    for one in csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"), newline=""), delimiter=";",
+                              restval=""):  # a short line must not stop the others
+        number, text = one["tilsynsobjektid"], one["dato"]  # 20112026
+        day = real_day(f"{text[4:]}-{text[2:4]}-{text[:2]}")
         if number not in found or day > found[number]["checked"]:
             found[number] = entry(number, [one["navn"]], one["adrlinje1"], postcode=one["postnr"],
                                   town=one["poststed"], checked=day)

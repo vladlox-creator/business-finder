@@ -63,7 +63,7 @@ def look_up(places, register, city):
         same, others = [], []
         for entry in candidates(place):
             away = 0 if entry["latitude"] is None else meters(place, entry)
-            if away > 300:  # first, because comparing names takes much longer
+            if away > 300 or not entry["names"]:  # first, because comparing names takes much longer
                 continue
             here = bool(street) and is_shown(street, simple_street(entry["address"]))
             like = max(likeness(place["name"], name, city) for name in entry["names"])
@@ -86,6 +86,14 @@ def look_up(places, register, city):
             place["register"] = {"other": min(others, default="")}
 
 
+def month(text):
+    """2026-05-03 becomes May 2026. An old list can have a day that does not exist."""
+    try:
+        return f"{date.fromisoformat(text):%B %Y}"
+    except ValueError:
+        return ""
+
+
 def trust(place):
     """Return how sure it is that a business is open, and the reason. An old list does not say it: then it is empty."""
     if place.get("closed"):
@@ -93,18 +101,18 @@ def trust(place):
     found = place.get("register") or {}
     official = REGISTERS.get(place.get("country") or "gb", REGISTERS["gb"])
     closed = found.get("closed", "")
-    if closed and not (place.get("edited") or "") < closed < "3":  # seen on the map after that: it has a new owner
+    # Somebody changed it on the map after that: then it has a new owner, with a new number
+    if closed and not (month(closed) and (place.get("edited") or "") < closed):
         found, closed = {}, ""
     if "id" in found and not closed:
-        day = found["checked"]
-        return OPEN, f"It is in {official.name}" + (
-            f", and the last inspection was in {date.fromisoformat(day):%B %Y}" if day else "")
+        checked = month(found.get("checked", ""))
+        return OPEN, f"It is in {official.name}" + (f", and the last inspection was in {checked}" if checked else "")
     complete = bool(found) and "id" not in found and official.complete and place.get("kind") in FOOD
-    if complete and found["other"]:  # an old website can stay online for years
+    if complete and found.get("other"):  # an old website can stay online for years
         return UNSURE, f"{official.name[0].upper()}{official.name[1:]} has {found['other']} at this address"
     doubt = ""
     if closed:
-        doubt = f"{official.name} says that it closed in {date.fromisoformat(closed):%B %Y}"
+        doubt = f"{official.name} says that it closed in {month(closed)}"
     elif complete:
         doubt = f"it is not in {official.name}"
     if place["address_status"] == CONFIRMED:

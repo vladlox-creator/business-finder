@@ -142,7 +142,10 @@ def border(where):
     response = api.get(f"{NOMINATIM}/lookup", timeout=60, params={
         "osm_ids": f"{letter}{number - start}", "format": "jsonv2", "polygon_geojson": 1, "polygon_threshold": 0.001})
     response.raise_for_status()
-    shape = response.json()[0]["geojson"]
+    found = response.json()
+    shape = found[0]["geojson"] if found else {"type": ""}
+    if shape["type"] not in ("Polygon", "MultiPolygon"):
+        raise ValueError("the map has no border for this city now")
     parts = shape["coordinates"] if shape["type"] == "MultiPolygon" else [shape["coordinates"]]
     return [ring for part in parts for ring in part]
 
@@ -240,6 +243,8 @@ def is_inside(east, north, rings):
 def how_far(place, element):
     """Return the meters from a business to something on the map: 0 inside a building, or else to its nearest wall."""
     points = [(one["lon"], one["lat"]) for one in element.get("geometry", [element]) if one]
+    if not points or abs(points[0][1] - place["latitude"]) > 0.01:  # a kilometer, and no house is so big
+        return math.inf
     if is_inside(place["longitude"], place["latitude"], [points]):
         return 0.0
     east = 111_000 * math.cos(math.radians(place["latitude"]))

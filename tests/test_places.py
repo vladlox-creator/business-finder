@@ -306,3 +306,15 @@ def test_the_last_edit():
     element = {"type": "node", "id": 1, "timestamp": "2024-03-01T10:00:00Z", "tags": {"check_date": "2026-02-03"}}
     assert places.last_edit(element) == "2026-02-03"
     assert places.last_edit({"tags": {"check_date": "last summer"}}) == ""
+
+
+@pytest.mark.parametrize("answer", [[], [{"geojson": {"type": "Point", "coordinates": [1, 2]}}]])
+def test_a_city_without_a_border(monkeypatch, answer):
+    monkeypatch.setattr(places.api, "get", lambda *args, **kwargs: Answer(answer))
+    with pytest.raises(ValueError, match="no border"):
+        places.border("area:3600000001")
+
+
+@pytest.mark.parametrize("geometry", [[], [None, None]])
+def test_a_house_without_a_shape(place, geometry):
+    assert places.how_far(place(), {"type": "way", "geometry": geometry}) == float("inf")

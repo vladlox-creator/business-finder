@@ -223,6 +223,7 @@ I read 5 of the added ones in each city or fewer, 31 together. All looked like r
 
 ## More limits
 
+- The French register answers slowly. Restaurants in Toulouse take a minute, but in Paris about ten. The answer is saved for a week
 - Very big searches can be too much for the free map service. Then it says so, and you can search one district
 - If a practice is named after its owner, its public address can contain that name
 - "Different on the website" can also mean that a street is written in another way. Look at those rows yourself

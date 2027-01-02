@@ -96,3 +96,18 @@ def test_the_norwegian_list(ask):
 def test_every_french_kind_is_a_kind():
     from business_finder.places import KINDS
     assert registers.FRENCH.keys() <= KINDS.keys()
+
+
+def test_one_bad_line_does_not_stop_the_others(ask):
+    """A missing name, an impossible day or a short line."""
+    found, _ = ask("no", lambda params: "tilsynsobjektid;navn;adrlinje1;postnr;poststed;dato\n"
+                                        "1;A\n2;B;C 1;5;X;99999999\n3;;D 1;5;X;01012026\n")
+    assert [(one["id"], one["names"], one["checked"]) for one in found] == [
+        ("1", ["A"], ""), ("2", ["B"], ""), ("3", [], "2026-01-01")]
+    found, _ = ask("dk", lambda params: "<a><row><Virksomhedstype>Detail</Virksomhedstype></row><row><ID_nummer>1"
+                                        "</ID_nummer><Virksomhedstype>Detail</Virksomhedstype></row></a>")
+    assert [(one["id"], one["names"]) for one in found] == [("1", [])]
+    broken = {"nature_juridique": "5710", "matching_etablissements": None}
+    found, _ = ask("fr", lambda params: {"total_results": 2, "total_pages": 1, "results": [
+        broken, {"nom_raison_sociale": "LAC", "matching_etablissements": [{"siret": "1"}]}]}, "florist")
+    assert [(one["id"], one["names"], one["address"]) for one in found] == [("1", ["LAC"], "")]
