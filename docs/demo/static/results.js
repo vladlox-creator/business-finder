@@ -11,7 +11,7 @@ function add(parent, tag, text, className) {
   if (className) element.className = className;
   return element;
 }
-const page = place => `${document.body.dataset.root}/business/${place.id}`;
+const page = place => encodeURI(`${document.body.dataset.root}/business/${place.id}`);
 const number = value => value.toLocaleString("en-US");
 
 function addIcon(parent, name) {
