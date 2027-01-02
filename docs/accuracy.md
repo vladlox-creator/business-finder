@@ -153,6 +153,8 @@ Links to social networks and directories don't count as a website here. Business
 
 If I leave out the ones marked "not sure", 688 are left. Of these, 73% have a website, 86% a phone, 47% an email and 90% any contact.
 
+**More emails after version 1.3.** 57 of these websites show an email, but the program took it for the address of a person. I read all 57. Now it knows 3,394 first names from Wikidata, so `robert@` stays out, and `food@` or an address with the name of the website is taken. That brought 24 more. In seven cities in other countries that I had not used for this, 362 websites could be read. They went from 199 emails to 214. I read the 15 new ones, and none was a person's.
+
 **How long it takes.** The eight searches took between 65 and 271 seconds. The app uses these times to say how long a search still takes. I tested that in two other cities: for 235 seconds in Bath it said 231 at the beginning, and for 75 in Coimbra it said 100. On a slower connection it takes longer, and the app notices that while it runs.
 
 ## The nearest address and the contact form

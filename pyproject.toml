@@ -37,7 +37,7 @@ business-finder-app = "business_finder.desktop:main"
 packages = ["business_finder"]
 
 [tool.setuptools.package-data]
-business_finder = ["report_template.html", "templates/*", "static/**"]
+business_finder = ["report_template.html", "first_names.txt", "templates/*", "static/**"]
 
 [tool.setuptools.dynamic]
 version = { attr = "business_finder.__version__" }

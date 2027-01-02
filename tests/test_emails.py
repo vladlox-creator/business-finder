@@ -597,3 +597,32 @@ def test_social_networks_on_the_website(sites, ask, place):
     assert chain[0]["instagram"] == ""  # it is for all places of the chain
     pages["https://a.example/"] += '<a href="tel:+494099999">Call</a>'
     assert ask("https://a.example/", phone="+49 30 123456")["instagram"] == ""  # a stranger
+
+
+@pytest.mark.parametrize(
+    "name, kind, website, email, taken",
+    [
+        ("Blue Kettle Cuts", "hairdresser", "bluekettlecuts.ie", "bluekettlecuts@gmail.com", True),
+        ("Dentaluna - Clinica", "dentist", "dentaluna.pt", "dentaluna@gmail.com", True),
+        ("Pizzeria Luna", "restaurant", "pizzeria-luna.si", "pizzerijaluna@siol.net", True),
+        ("Boa Mesa", "cafe", "boamesa21.wixsite.com", "boamesa21@gmail.com", True),
+        ("Villa Kestrel", "hotel", "inns.example", "villakestrel@inns.example", True),
+        ("Rose Garden", "hotel", "hotel-rosegarden-leeds.de", "info@hotel-rosegarden.de", True),
+        ("Kettle", "cafe", "kettle.co.uk", "food@kettle.co.uk", True),
+        ("Kettle", "cafe", "kettle.co.uk", "robert@kettle.co.uk", False),
+        ("Figaro", "hairdresser", "figaro.ie", "brianfigaro@hotmail.com", False),
+        ("Dr. Haase", "dentist", "drhaase.de", "drhaase@gmail.com", False),
+        ("Haase", "lawyer", "haase-recht.de", "haaserecht@gmail.com", False),
+        ("Anna Schmidt", "cafe", "annaschmidt.de", "annaschmidt@gmail.com", False),
+        ("Villa Emma", "hotel", "inns.example", "villaemma@inns.example", False),
+        ("Kettle", "cafe", "kettle.co.uk", "t.kaiser@kettle.co.uk", False),
+    ],
+)
+def test_the_name_of_the_website(place, name, kind, website, email, taken):
+    row = place(name=name, kind=kind, website=f"https://{website}")
+    assert choose_email([email], {main_domain(website)}, row) == (email if taken else "")
+
+
+def test_the_list_of_first_names():
+    assert {"robert", "anna", "marko"} <= emails.first_names()
+    assert not {"info", "pizzeria", "cafe"} & emails.first_names()
