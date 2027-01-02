@@ -562,6 +562,20 @@ def test_with_email(monkeypatch, tmp_path, capsys):
     ]
 
 
+def test_json(monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(finder, "find_cities", lambda name: [BERLIN])
+    element = {"type": "node", "id": 1, "lat": 52.5, "lon": 13.4, "tags": {"name": "Café Ä"}}
+    monkeypatch.setattr(finder, "find_places", lambda area, tags: [element])
+    run(monkeypatch, "Berlin", "cafe", "--no-websites", "--json")
+    assert "berlin-cafe.xlsx, .csv, .html and .json" in capsys.readouterr().out
+    saved = json.loads((tmp_path / "results" / "berlin-cafe.json").read_text(encoding="utf-8"))
+    assert saved["search"] == "Cafes in Berlin, Germany"
+    assert "OpenStreetMap" in saved["sources"]["Data from"]
+    [business] = saved["businesses"]
+    assert (business["name"], business["latitude"]) == ("Café Ä", 52.5)
+
+
 @pytest.mark.parametrize(
     "website, unsure, note, check",
     [

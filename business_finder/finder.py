@@ -22,7 +22,7 @@ import requests
 from business_finder import guess, overture, trust
 from business_finder.check import CONFIRMED, NOT_CHECKED, simple_street, simplify
 from business_finder.emails import main_domain, map_email, website_of
-from business_finder.export import save_csv, save_excel, save_html
+from business_finder.export import save_csv, save_excel, save_html, save_json
 from business_finder.places import (
     KINDS,
     border,
@@ -405,6 +405,9 @@ def read_arguments() -> argparse.Namespace:
     parser.add_argument(
         "--limit", type=int, help="only the first LIMIT businesses, for a quick try"
     )
+    parser.add_argument(
+        "--json", action="store_true", help="also save a JSON file, for other programs"
+    )
     args = parser.parse_args()
     args.kind = " ".join(args.kind.lower().replace("_", " ").split())
     if not args.tag and args.kind not in KINDS:
@@ -629,7 +632,9 @@ def find_businesses(
     return city, sorted(places, key=lambda place: simplify(place["name"]))
 
 
-def save_files(places: list[Place], summary: dict[str, Any], name: str) -> None:
+def save_files(
+    places: list[Place], summary: dict[str, Any], name: str, with_json: bool = False
+) -> None:
     folder = Path("results")
     folder.mkdir(exist_ok=True)
     path = folder / name.replace(" ", "-")
@@ -637,9 +642,12 @@ def save_files(places: list[Place], summary: dict[str, Any], name: str) -> None:
         save_excel(places, summary, f"{path}.xlsx")
         save_csv(places, f"{path}.csv")
         save_html(places, summary, f"{path}.html")
+        if with_json:
+            save_json(places, summary, f"{path}.json")
     except PermissionError as error:
         sys.exit(f"Cannot write {error.filename}. Close it in Excel and run again.")
-    print(f"Saved {len(places)} businesses to {path}.xlsx, .csv and .html")
+    endings = ".xlsx, .csv, .html and .json" if with_json else ".xlsx, .csv and .html"
+    print(f"Saved {len(places)} businesses to {path}{endings}")
 
 
 def main() -> None:
@@ -685,6 +693,7 @@ def main() -> None:
         places,
         summary,
         name + "-with-email" * args.with_email + (f"-first-{args.limit}" if args.limit else ""),
+        args.json,
     )
     print(report(summary))
 
