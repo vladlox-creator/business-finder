@@ -21,7 +21,7 @@ It is one program, and both ways do the same search:
 
 ## What it does
 
-- **It works for any city.** There are 29 kinds of business, from bakery to vet, and you can add others. The data comes from OpenStreetMap, the free map that anyone can edit. A second open source fills the gaps
+- **It works for any city,** and for several at once. There are 29 kinds of business, from bakery to vet, and you can add others. The data comes from OpenStreetMap, the free map that anyone can edit. A second open source fills the gaps
 - **It checks your own list too.** Choose a CSV or Excel file that you already have, and the app checks its websites, phones and emails in the same way
 - **It checks each row.** It opens the website of the business and compares the phone, address and email. Next to each one you see "confirmed on the website", "different on the website" or "not checked"
 - **It finds missing emails and phones.** For dentists in Berlin, the list went from 141 emails to 356, and got 62 more phone numbers

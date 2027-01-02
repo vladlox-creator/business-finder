@@ -32,12 +32,13 @@
 <p class="lead">Choose a city and a kind of business. The app looks at every website it finds, and shows who to contact and why.</p>
 <form action="/business-finder/demo/search" method="post">
   <div class="search">
-    <label>City <input name="city" required maxlength="200" placeholder="Leeds, UK" autocomplete="off" value=""></label>
+    <label>City <input name="city" required maxlength="1000" placeholder="Leeds, UK" aria-describedby="city-help" autocomplete="off" value=""></label>
     <label>Kind of business <select name="kind" required>
       <option value="bakery">Bakery</option><option value="bar">Bar</option><option value="beauty salon">Beauty salon</option><option value="bicycle shop">Bicycle shop</option><option value="bookshop">Bookshop</option><option value="cafe">Cafe</option><option value="car dealer">Car dealer</option><option value="car repair">Car repair</option><option value="clothes shop">Clothes shop</option><option value="dentist">Dentist</option><option value="doctor">Doctor</option><option value="driving school">Driving school</option><option value="electrician">Electrician</option><option value="estate agent">Estate agent</option><option value="florist">Florist</option><option value="gym">Gym</option><option value="hairdresser">Hairdresser</option><option value="hotel">Hotel</option><option value="language school">Language school</option><option value="lawyer">Lawyer</option><option value="optician">Optician</option><option value="pharmacy">Pharmacy</option><option value="photographer">Photographer</option><option value="physiotherapist">Physiotherapist</option><option value="plumber">Plumber</option><option value="restaurant">Restaurant</option><option value="tattoo studio">Tattoo studio</option><option value="toy shop">Toy shop</option><option value="vet">Vet</option>
     </select></label>
     <button class="button main" disabled>Search</button>
   </div>
+  <p class="muted help" id="city-help">For several cities, write ; between them: Leeds, UK; York, UK</p>
 </form>
 <details class="paste"><summary>Or check a list that you already have</summary>
   <p class="muted" id="list-help">A CSV or Excel file with up to 5,000 businesses. The first row has the names of the columns. "Name" is needed, and website, phone, address, postcode, city, country and email help.</p>

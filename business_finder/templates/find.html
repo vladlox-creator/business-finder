@@ -7,12 +7,13 @@
 <p class="lead">Choose a city and a kind of business. The app looks at every website it finds, and shows who to contact and why.</p>
 <form action="{{ url_for('search.run') }}" method="post">
   <div class="search">
-    <label>City <input name="city" required maxlength="200" placeholder="Leeds, UK" autocomplete="off" value="{{ typed.city }}"></label>
+    <label>City <input name="city" required maxlength="1000" placeholder="Leeds, UK" aria-describedby="city-help" autocomplete="off" value="{{ typed.city }}"></label>
     <label>Kind of business <select name="kind" required>
       {% for kind in kinds %}<option value="{{ kind }}"{% if kind == typed.kind %} selected{% endif %}>{{ kind | capitalize }}</option>{% endfor %}
     </select></label>
     <button class="button main"{% if demo %} disabled{% endif %}>Search</button>
   </div>
+  <p class="muted help" id="city-help">For several cities, write ; between them: Leeds, UK; York, UK</p>
 </form>
 <details class="paste"{% if problem %} open{% endif %}><summary>Or check a list that you already have</summary>
   <p class="muted" id="list-help">A CSV or Excel file with up to {{ "{:,}".format(most_rows) }} businesses. The first row has the names of the columns. "Name" is needed, and website, phone, address, postcode, city, country and email help.</p>

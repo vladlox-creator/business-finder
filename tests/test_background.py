@@ -147,3 +147,37 @@ def test_stop_while_the_websites_are_slow(runner, monkeypatch):
     runner.start("Berlin", "dentist")
     state = finish(runner)
     assert state["message"].startswith("Stopped") and state["done"] == 1
+
+
+def test_several_cities(runner, monkeypatch, tmp_path):
+    def find_cities(name):
+        return [] if name == "Berlni" else [{**BERLIN, "name": name, "full_name": name}]
+
+    messages, show = [], runner.show
+
+    def remember(**changes):
+        show(**changes)
+        messages.append(runner.now()["message"])
+
+    monkeypatch.setattr(finder, "find_cities", find_cities)
+    monkeypatch.setattr(runner, "show", remember)
+    runner.start("Berlin; Berlni ;  Bonn;Berlin", "dentist")
+    state = finish(runner)
+    assert state["message"] == "Ready"
+    assert state["error"] == "Berlni: Cannot find a city called Berlni"
+    assert any(message.startswith("Bonn (3 of 3): ") for message in messages)
+    with closing(open_app_db(tmp_path / "app.db")) as db:
+        assert [get_search(db, number)["city"] for number in (1, 2)] == ["Berlin", "Bonn"]
+
+
+def test_stop_also_stops_the_next_cities(runner, monkeypatch, tmp_path):
+    def visit_all(websites):
+        runner.stop()
+        yield None
+
+    monkeypatch.setattr(finder, "visit_all", visit_all)
+    monkeypatch.setattr(finder, "find_cities", lambda name: [{**BERLIN, "full_name": name}])
+    runner.start("Berlin; Bonn", "dentist")
+    assert "Stopped" in finish(runner)["message"]
+    with closing(open_app_db(tmp_path / "app.db")) as db:
+        assert get_search(db, 2) is None
