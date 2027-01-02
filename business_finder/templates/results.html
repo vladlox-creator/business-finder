@@ -48,12 +48,16 @@
     <label class="sort">Sort by <select id="sort"><option value="">Who to contact first</option><option value="worst">Worst website first</option><option value="best">Best website first</option><option value="name">Name</option></select></label>
   </div>
 </form>
+<div id="both">
 <div id="map" role="region" aria-label="Map of the businesses in the list" hidden></div>
+<div>
 <table class="list" id="places"{% if running %} data-running{% endif %}>
   <thead><tr><th scope="col" class="who">Business</th><th scope="col" class="mark" title="What the website has, from A to F">Website</th><th scope="col" class="why">Why contact them</th><th scope="col" class="contact">Contact</th><th scope="col" class="state">Status</th></tr></thead>
   <tbody></tbody>
 </table>
 <button id="more" class="button" type="button" hidden>Show more</button>
+</div>
+</div>
 <p id="said" role="status"></p>
 {% if not demo and not running %}
 <details class="end"><summary>{{ "Delete" if own else "Check again or delete" }}</summary>
