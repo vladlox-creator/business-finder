@@ -5,7 +5,7 @@
 {% block head %}<script src="{{ url_for('static', filename='business.js') }}" defer></script>{% endblock %}
 {% macro link(address, text, picture) %}{% if address.lower().startswith(("http://", "https://")) %}<a class="button" href="{{ address }}" target="_blank" rel="noopener noreferrer">{{ icon(picture) }}{{ text }}</a>{% endif %}{% endmacro %}
 {% block main %}
-<p class="crumb" data-id="{{ place.id }}"><a id="back" href="{{ url_for('start_page') }}">Searches</a>
+<p class="crumb" data-id="{{ place.id }}"><a id="back" href="{{ url_for('search.start') }}">Searches</a>
   <span id="pager" hidden><a id="previous">Previous</a> <span id="where"></span> <a id="next">Next</a></span></p>
 <h1>{{ place.name }}</h1>
 <p class="muted">{{ place.kind | capitalize }}{% for part in (place.address, place.postcode, place.city) if part %}, {{ part }}{% endfor %}</p>
@@ -31,16 +31,16 @@
       </p>
       {% if not demo %}
       <details class="paste"{% if look_first %} open{% endif %}><summary>Did you find another website?</summary>
-        <form action="{{ url_for('change_website', place_id=place.id) }}" method="post">
+        <form action="{{ url_for('business.change_website', place_id=place.id) }}" method="post">
           <label class="hidden" for="website">Address of the website</label><input id="website" name="website" required maxlength="2000" placeholder="www.example.com" autocomplete="off" inputmode="url">
           <button class="button">Check it</button>
         </form>
         <p id="wait" class="muted" role="status"></p>
       </details>
       {% if "map_website" in place %}
-      <form class="acts" action="{{ url_for('change_website', place_id=place.id) }}" method="post">
+      <form class="acts" action="{{ url_for('business.change_website', place_id=place.id) }}" method="post">
         {% if unsure %}<p role="status">This website does not show the phone, address or email of {{ place.name }}. Is it the right one?</p>
-        <a class="button" href="{{ url_for('business_page', place_id=place.id) }}">Keep</a>
+        <a class="button" href="{{ url_for('business.show_business', place_id=place.id) }}">Keep</a>
         <button class="button" name="map" value="on">Undo</button>
         {% else %}<p class="muted">You chose this website yourself. The map has {{ place.map_website or "no website" }}.</p>
         <button class="button" name="map" value="on">{{ "Use the website from the map" if place.map_website else "Remove this website" }}</button>{% endif %}
@@ -61,7 +61,7 @@
       </dl>
       {% if place.chain %}<p class="muted chain">Part of a chain, so the list shows it under Others.</p>{% endif %}
       <div class="acts">{{ link(place.map_link, "Show on the map", "map") }}{% if not demo %}{{ link(place | google_maps, "Look on Google Maps", "open") }}{% endif %}
-        {% if not demo %}<form action="{{ url_for('change_chain', place_id=place.id) }}" method="post">{% if not place.chain %}<input type="hidden" name="chain" value="on">{% endif %}<button class="button">{{ "This is not a chain" if place.chain else "This is a chain" }}</button></form>{% endif %}
+        {% if not demo %}<form action="{{ url_for('business.change_chain', place_id=place.id) }}" method="post">{% if not place.chain %}<input type="hidden" name="chain" value="on">{% endif %}<button class="button">{{ "This is not a chain" if place.chain else "This is a chain" }}</button></form>{% endif %}
       </div>
     </section>
   </div>

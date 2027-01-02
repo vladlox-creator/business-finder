@@ -11,9 +11,9 @@
 </head>
 <body data-root="{{ request.script_root }}">
 <header class="top">
-  <a class="brand" href="{{ url_for('start_page') }}"><img src="{{ url_for('static', filename='icon.svg') }}" alt="" width="26" height="26"><span>Business Finder</span></a>
+  <a class="brand" href="{{ url_for('search.start') }}"><img src="{{ url_for('static', filename='icon.svg') }}" alt="" width="26" height="26"><span>Business Finder</span></a>
   <nav aria-label="Main">
-    {% for name, address, text in (("find", "start_page", "Find"), ("list", "list_page", "My list"), ("work", "work_page", "Work")) %}
+    {% for name, address, text in (("find", "search.start", "Find"), ("list", "my_list.show_my_list", "My list"), ("work", "work.show_work", "Work")) %}
     {% if name != "work" or has_work or page == name %}<a href="{{ url_for(address) }}"{% if page == name %} aria-current="page"{% endif %}>{{ text }}</a>{% endif %}
 
     {% endfor %}
