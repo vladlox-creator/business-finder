@@ -18,6 +18,7 @@ from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 
 import waitress
+from waitress.server import BaseWSGIServer
 
 from business_finder.app import create_app
 from business_finder.appdata import open_app_db
@@ -27,13 +28,13 @@ PORT = 5117  # always the same one, so a second start notices the first
 ICON = Path(__file__).with_name("static") / "icon.ico"
 
 
-def data_folder():
+def data_folder() -> Path:
     folder = Path(os.environ.get("BUSINESS_FINDER_FOLDER") or Path.home() / TITLE)
     folder.mkdir(parents=True, exist_ok=True)
     return folder
 
 
-def start_server(folder, port=PORT):
+def start_server(folder: Path, port: int = PORT) -> BaseWSGIServer:
     """Start the app in the background. Raise OSError if it is already running."""
     with closing(open_app_db(folder / "app.db")):
         pass  # a clear error now is better than one in the window
@@ -52,7 +53,7 @@ def start_server(folder, port=PORT):
     return server
 
 
-def is_open():
+def is_open() -> bool:
     """Is it Business Finder that uses our port, or another program?"""
     with closing(HTTPConnection("127.0.0.1", PORT, timeout=5)) as connection:
         try:
@@ -62,7 +63,7 @@ def is_open():
             return False
 
 
-def show_open_window():
+def show_open_window() -> None:
     """Bring the window that is already open to the front."""
     if sys.platform == "win32" and (window := ctypes.windll.user32.FindWindowW(None, TITLE)):
         ctypes.windll.user32.ShowWindow(window, 9)  # 9 means: also if it is minimized
@@ -71,7 +72,7 @@ def show_open_window():
         webbrowser.open(f"http://127.0.0.1:{PORT}")
 
 
-def main():
+def main() -> None:
     folder = data_folder()
     try:
         server = start_server(folder)
@@ -112,7 +113,7 @@ $link.Save()
 Move-Item -LiteralPath $file -Destination ([Environment]::GetFolderPath('Desktop')) -Force"""
 
 
-def add_shortcut():
+def add_shortcut() -> None:
     """Put an icon on the desktop that starts the app without a black window."""
     python = Path(sys.executable).with_name("pythonw.exe")
     if not python.is_file():

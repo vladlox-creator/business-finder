@@ -7,19 +7,21 @@ them, 71%. If only one does, 49%.
 
 import itertools
 import re
+from collections.abc import Callable, Iterable
 from datetime import date
 
 from business_finder.check import CONFIRMED, is_shown, simple_street, simplify
 from business_finder.overture import likeness
 from business_finder.places import meters
 from business_finder.registers import FOOD, REGISTERS
+from business_finder.rows import Entry, Place
 from business_finder.words import FOOD_WORDS, GENERAL_WORDS, NOT_A_NAME
 
 OPEN, PROBABLY, UNSURE = "confirmed open", "probably open", "not sure"
 RANK = (OPEN, PROBABLY, "", UNSURE)
 
 
-def is_same_name(name, other, city):
+def is_same_name(name: str, other: str, city: str) -> bool:
     """At one address, much less is enough: Cafe #9 is Cafe No. 9, and Daff is Daffodil.
 
     One word that says something about the business, or two that many others have too: Chicken Shack
@@ -46,22 +48,22 @@ def is_same_name(name, other, city):
     return len(common) > 1
 
 
-def house(address):
+def house(address: str) -> str:
     """Ny Banegårdsgade 53, st. tv. is in the house Ny Banegårdsgade 53."""
     street = simple_street(address.split(",")[0])
     found = re.match(r"\D+ \d+\w?\b", street)
     return found[0] if found else street
 
 
-def finder_of(register):
+def finder_of(register: list[Entry]) -> Callable[[Place], Iterable[Entry]]:
     """Return a function that lists the entries that could be a business.
 
     Near it, or with its street or name.
     """
-    known: dict[tuple, list[dict]] = {}
+    known: dict[tuple, list[Entry]] = {}
     for entry in register:
-        signs = [("name", simplify(name)) for name in entry["names"]]
-        if entry["latitude"] is None:
+        signs: list[tuple] = [("name", simplify(name)) for name in entry["names"]]
+        if entry["latitude"] is None or entry["longitude"] is None:
             signs += [("street", house(entry["address"]))]
         else:
             signs += [(round(entry["latitude"], 2), round(entry["longitude"], 2))]
@@ -71,14 +73,14 @@ def finder_of(register):
     def candidates(place):
         north, east = round(place["latitude"], 2), round(place["longitude"], 2)
         steps = itertools.product((-0.01, 0, 0.01), repeat=2)
-        signs = [(round(north + up, 2), round(east + right, 2)) for up, right in steps]
+        signs: list[tuple] = [(round(north + up, 2), round(east + right, 2)) for up, right in steps]
         signs += [("name", simplify(place["name"])), ("street", house(place["address"]))]
         return {entry["id"]: entry for sign in signs for entry in known.get(sign, ())}.values()
 
     return candidates
 
 
-def look_up(places, register, city):
+def look_up(places: list[Place], register: list[Entry], city: str) -> None:
     """Write into every place what the official list says.
 
     The entry, or who else is at this address.
@@ -119,7 +121,7 @@ def look_up(places, register, city):
             place["register"] = {"other": min(others, default="")}
 
 
-def month(text):
+def month(text: str) -> str:
     """2026-05-03 becomes May 2026. An old list can have a day that does not exist."""
     try:
         return f"{date.fromisoformat(text):%B %Y}"
@@ -127,7 +129,7 @@ def month(text):
         return ""
 
 
-def trust(place):
+def trust(place: Place) -> tuple[str, str]:
     """Return how sure it is that a business is open, and the reason.
 
     An old list does not say it: then it is empty.
@@ -171,6 +173,6 @@ def trust(place):
     return UNSURE, f"Only one map source knows it{edited}"
 
 
-def no_ads(place):
+def no_ads(place: Place) -> bool:
     """Danish companies can say in the register that they want no advertising."""
     return bool((place.get("register") or {}).get("no_ads"))

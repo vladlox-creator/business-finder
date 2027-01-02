@@ -1,15 +1,18 @@
 """Run one search at a time in the background, so the app can show the progress."""
 
 import logging
+import sqlite3
 import threading
 from contextlib import closing
 from pathlib import Path
+from typing import Any
 
 from business_finder.appdata import open_app_db, own_websites, save_search
 from business_finder.check import TAKEN
 from business_finder.emails import website_of
 from business_finder.finder import SearchError, check_websites, find_businesses, find_websites
 from business_finder.places import KINDS
+from business_finder.rows import Place
 from business_finder.storage import forget_check, forget_old, open_db
 from business_finder.web import robots
 
@@ -21,11 +24,11 @@ class Stopped(Exception):
 
 
 class Background:
-    def __init__(self, folder):
+    def __init__(self, folder: Path | str) -> None:
         self.folder = Path(folder)
         self.lock = threading.Lock()
         self.stopping = threading.Event()
-        self.thread = None
+        self.thread: threading.Thread | None = None
         self.state = {
             "running": False,
             "message": "",
@@ -38,15 +41,15 @@ class Background:
             "kind": "",
         }
 
-    def show(self, **changes):
+    def show(self, **changes: Any) -> None:
         with self.lock:
             self.state.update(changes)
 
-    def now(self):
+    def now(self) -> dict[str, Any]:
         with self.lock:
             return dict(self.state)
 
-    def start(self, city, kind, again=False):
+    def start(self, city: str, kind: str, again: bool = False) -> bool:
         """Start a search. Return False if another one is still running.
 
         The free map services allow only one at a time. With again, every website is opened again,
@@ -72,17 +75,17 @@ class Background:
         self.thread.start()
         return True
 
-    def stop(self):
+    def stop(self) -> None:
         self.stopping.set()
         if self.now()["running"]:
             self.show(message="Stopping")
 
-    def check_one(self, place, website):
+    def check_one(self, place: Place, website: str) -> Place:
         """Check a website that you found yourself. Return the business with its new details."""
         place = {**place, "website": website, "unsure_website": False}
         for field in "phone", "address":  # these came from the old website, not from the map
-            if place[f"{field}_status"] == TAKEN:
-                place[field] = ""
+            if place[f"{field}_status"] == TAKEN:  # type: ignore[literal-required]
+                place[field] = ""  # type: ignore[literal-required]
         if place.pop("hours_from_website", False):
             place["opening_hours"] = ""
         with closing(open_db(self.folder / "finder.db")) as db:
@@ -90,7 +93,7 @@ class Background:
             check_websites(db, [place], progress=lambda *numbers: None)
         return place
 
-    def run(self, city, kind, again):
+    def run(self, city: str, kind: str, again: bool) -> None:
         try:
             with (
                 closing(open_db(self.folder / "finder.db")) as db,
@@ -113,7 +116,14 @@ class Background:
         finally:
             self.show(running=False)
 
-    def search(self, db, app_db, city_name, kind, again):
+    def search(
+        self,
+        db: sqlite3.Connection,
+        app_db: sqlite3.Connection,
+        city_name: str,
+        kind: str,
+        again: bool,
+    ) -> None:
         def check_stop():
             if self.stopping.is_set():
                 raise Stopped
@@ -138,7 +148,7 @@ class Background:
 
             Use copies, because the check needs the details as they are on the map.
             """
-            ready = [dict(place) for place in places]
+            ready = [place.copy() for place in places]
             check_websites(db, ready, visit_websites=False)
             return save_search(app_db, city, kind, ready, finished=False)
 

@@ -4,6 +4,10 @@ import json
 import re
 import unicodedata
 
+from bs4 import BeautifulSoup
+
+from business_finder.rows import Place, Site
+
 CONFIRMED = "confirmed on the website"  # the map and the website say the same
 TAKEN = "from the website"  # the map had nothing, or an older email
 MAP_ONLY = "from the map only"  # the website was read, but does not show it
@@ -72,7 +76,7 @@ SMALL_WORDS = {
 }
 
 
-def simplify(text):
+def simplify(text: str) -> str:
     """Make texts comparable: "Café Müller" and "cafe muller" become the same."""
     text = unicodedata.normalize("NFKD", text.casefold())
     return " ".join(
@@ -80,7 +84,7 @@ def simplify(text):
     )
 
 
-def simple_street(text):
+def simple_street(text: str) -> str:
     """Write a street in one way, so two addresses can be compared.
 
     Berliner Str. 12 and Berliner-Straße 12 become the same, and so do Rua do Norte 5 and R. Norte,
@@ -95,7 +99,7 @@ def simple_street(text):
     return " ".join(words).replace(" strasse", "strasse")
 
 
-def is_shown(address, text, city=""):
+def is_shown(address: str, text: str, city: str = "") -> bool:
     """Is this address in the text? Both come from simple_street.
 
     1 High Street is not 1 High Street West, Leeds. But in 1 High Street, North Shields, the town
@@ -117,13 +121,13 @@ def is_shown(address, text, city=""):
     return bool(short and re.search(rf"\b(ulica|[^\W\d]) {short[1]}\b", text))
 
 
-def phone_key(number):
+def phone_key(number: str) -> str:
     """The last 8 digits, because people write the start in different ways, like +49 30 and 030."""
     digits = re.sub(r"\D", "", number)
     return digits[-8:] if len(digits) >= 7 else ""
 
 
-def structured(soup):
+def structured(soup: BeautifulSoup) -> tuple[list[str], list[str], list[dict[str, str]]]:
     """Return the emails, phones and addresses that a page gives to search engines (schema.org).
 
     Details of single people, for example the doctors of a practice, are left out.
@@ -176,7 +180,7 @@ NO_REAL_HOURS = re.compile(
 CLOCK = re.compile(r"([01]?\d|2[0-4]):([0-5]\d)")
 
 
-def opening_hours(soup):
+def opening_hours(soup: BeautifulSoup) -> str:
     """Return the opening hours that a page gives to search engines.
 
     They look like on the map: Mo-Fr 09:00-18:00. If a page has several, for example of every
@@ -190,9 +194,10 @@ def opening_hours(soup):
             if not isinstance(one, dict) or one.get("validFrom"):  # only for some days of the year
                 return ""
             clock = [CLOCK.match(str(one.get(key) or "")) for key in ("opens", "closes")]
-            if not all(clock):
+            parts = [f"{int(part[1]):02}:{part[2]}" for part in clock if part]
+            if len(parts) < 2:
                 return ""
-            span = "-".join(f"{int(part[1]):02}:{part[2]}" for part in clock)
+            span = "-".join(parts)
             days = one.get("dayOfWeek") or []
             for day in days if isinstance(days, list) else [days]:
                 name = DAYS.get(str(day).rsplit("/", 1)[-1].casefold())
@@ -238,7 +243,7 @@ def opening_hours(soup):
     return "" if len(found) != 1 or NO_REAL_HOURS.fullmatch(min(found)) else found.pop()
 
 
-def check_phone(phone, site, chain):
+def check_phone(phone: str, site: Site, chain: bool) -> tuple[str, str]:
     """Return the phone and its status.
 
     If the map has none, take it from a website that shows only one.
@@ -260,7 +265,7 @@ def check_phone(phone, site, chain):
     return "", ""
 
 
-def check_address(place, site, chain):
+def check_address(place: Place, site: Site, chain: bool) -> tuple[str, str, str]:
     """Return the address, the postcode and the status of the address."""
     address, postcode, shown = place["address"], place["postcode"], site["addresses"]
     if address:

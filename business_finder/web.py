@@ -7,6 +7,8 @@ import re
 import socket
 import threading
 import time
+from collections.abc import Callable, Mapping
+from typing import Any
 from urllib.parse import urljoin, urlsplit
 
 import requests
@@ -16,6 +18,7 @@ from urllib3.exceptions import HTTPError
 from urllib3.util.retry import Retry
 
 from business_finder import __version__
+from business_finder.rows import Site
 
 BOT_NAME = "business-finder"
 USER_AGENT = f"{BOT_NAME}/{__version__} (portfolio project)"
@@ -50,11 +53,13 @@ api.mount(
     ),
 )
 
+Question = Mapping[str, str | float]  # what we ask a service
+
 last_visit: dict[str, float] = {}  # website -> when we last asked it for something
 own = threading.local()
 
 
-def session():
+def session() -> requests.Session:
     """Give every thread its own session, because one session is not made for several threads."""
     if not hasattr(own, "session"):
         own.session = requests.Session()
@@ -62,7 +67,7 @@ def session():
     return own.session
 
 
-def look_up(host):
+def look_up(host: str) -> list[Any]:
     """Ask twice before saying that a name does not exist.
 
     Under load, the first answer can be wrong.
@@ -74,7 +79,7 @@ def look_up(host):
         return socket.getaddrinfo(host, None)
 
 
-def is_public(address):
+def is_public(address: str) -> bool:
     """Also for the IPv6 forms with an IPv4 address inside.
 
     64:ff9b::7f00:1 and ::7f00:1 can mean 127.0.0.1.
@@ -85,7 +90,7 @@ def is_public(address):
     return ip.is_global
 
 
-def check_address(url):
+def check_address(url: str) -> None:
     """Allow only normal public websites.
 
     Anyone can write any link on the map, also http://192.168.1.1 or http://localhost, and a
@@ -102,7 +107,7 @@ def check_address(url):
             raise PermissionError("not a public website")
 
 
-def download(url):
+def download(url: str) -> requests.Response:
     """Get one address, without following redirects, and stop if it is too big or too slow."""
     check_address(url)
     site = "{0.scheme}://{0.netloc}".format(urlsplit(url))
@@ -126,7 +131,7 @@ def download(url):
     return response
 
 
-def follow(url, check):
+def follow(url: str, check: Callable[[str], object]) -> requests.Response:
     """Get a page and up to 5 redirects. check() sees every address before it is opened."""
     for step in range(6):
         try:
@@ -147,7 +152,7 @@ def follow(url, check):
 
 
 @functools.lru_cache(maxsize=10_000)
-def robots(site):
+def robots(site: Site) -> Protego:
     """Read the rules a website has for programs. No robots.txt means everything is allowed."""
     response = follow(f"{site}/robots.txt", lambda url: None)
     if 400 <= response.status_code < 500:
@@ -156,7 +161,7 @@ def robots(site):
     return Protego.parse(response.text)
 
 
-def check_robots(url):
+def check_robots(url: str) -> None:
     check_address(url)
     rules = robots("{0.scheme}://{0.netloc}".format(urlsplit(url)))
     if not rules.can_fetch(url, BOT_NAME):
@@ -167,7 +172,7 @@ def check_robots(url):
     time.sleep(max(0, delay - PAUSE))
 
 
-def get_page(url, again=True):
+def get_page(url: str, again: bool = True) -> requests.Response:
     """Download a page of a business website, only if its robots.txt allows it.
 
     Go on once if it only forwards.
