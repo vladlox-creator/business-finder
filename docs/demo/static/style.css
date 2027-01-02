@@ -103,8 +103,20 @@ td select, td input:not([type=checkbox]) { min-height: 36px; border-color: var(-
 .note { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 #more { margin-top: 16px; }
 #map { position: sticky; top: 0; z-index: 1; height: 340px; margin: 8px 0; border: 1px solid var(--line); }
-#map:not([hidden]) ~ .list tr { scroll-margin: 350px 0 20px; }
+#map:not([hidden]) ~ div tr { scroll-margin: 350px 0 20px; }
 #map { font: inherit; }
+#map p { margin: 3px 0; }
+#map .mark { margin-left: 6px; }
+#map .mark b { width: 22px; height: 22px; font-size: 13px; }
+main.full { max-width: 1800px; }
+body:has(main.full) .top { padding: 0 max(24px, calc((100% - 1752px) / 2)); }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 40%); gap: 20px; }
+.split #map { order: 2; top: 12px; height: 62vh; margin: 8px 0; }
+.split #map:not([hidden]) ~ div tr { scroll-margin: 20px; }
+.who { position: relative; }
+td.who { padding-right: 44px; }
+.pin { position: absolute; top: 50%; right: 8px; display: inline-flex; justify-content: center; align-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; translate: 0 -50%; }
+.pin:hover { background: var(--line); color: var(--main); }
 #map .name { color: var(--text); }
 #said:not(:empty) { position: fixed; left: 50%; bottom: 20px; z-index: 2; max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 6px; background: var(--text); color: #fff; translate: -50%; }
 
@@ -222,7 +234,7 @@ details[open] { padding-bottom: 12px; }
   #other-filters select { flex: 1; }
   #found { flex: 1 0 100%; margin: -4px 0; font-size: 14px; }
   #map { height: 38vh; }
-  #map:not([hidden]) ~ .list tr { scroll-margin-top: calc(38vh + 10px); }
+  #map:not([hidden]) ~ div tr { scroll-margin-top: calc(38vh + 10px); }
 
   thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   table, tbody, tr, td { display: block; }

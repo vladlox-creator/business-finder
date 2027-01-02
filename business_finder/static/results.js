@@ -87,6 +87,13 @@ function addPlace(place) {
   add(who, "a", place.name, "name").href = page(place);
   add(who, "span", [place.address || (place.nearest_address && `near ${place.nearest_address}`), place.postcode]
     .filter(Boolean).join(", "), "muted");
+  if (!$("show-map").hidden && place.latitude) {
+    const pin = add(who, "button", undefined, "pin");
+    Object.assign(pin, { type: "button", title: "Show on the map" });
+    pin.setAttribute("aria-label", `Show ${place.name} on the map`);
+    addIcon(pin, "pin");
+    pin.addEventListener("click", () => locate(place));
+  }
   const [sure, proof] = place.open;
   if (sure && group() === "not sure") add(who, "span", proof, "muted");
   else if (sure) add(who, "span", sure, sure === "confirmed open" ? "open" : "muted").title = proof;
@@ -174,7 +181,31 @@ addEventListener("pageshow", event => { if (event.persisted) location.reload(); 
 
 // The map loads from another website, so it waits for a click
 const COLORS = { bad: "#a5280f", warn: "#b06f00" };
-let map, points;
+let map, points, circles = new Map();
+
+// What you see after a click on a point
+function popupOf(place) {
+  const popup = document.createElement("div");
+  add(popup, "a", place.name, "name").href = page(place);
+  if (place.grade) {
+    const mark = add(popup, "span", undefined, "mark");
+    add(mark, "b", place.grade[0], place.grade[0]);
+  }
+  add(popup, "p", place.reason);
+  if (place.address) add(popup, "p", place.address, "muted");
+  if (place.phone && place.status !== "do not contact") add(popup, place.call ? "a" : "span", place.phone).href = place.call;
+  return popup;
+}
+
+// From a row to its point on the map
+function locate(place) {
+  openMap(true);
+  const circle = circles.get(place.id);
+  map.setView(circle.getLatLng(), Math.max(map.getZoom(), 16), { animate: false });
+  circle.openPopup();
+  mark(place);
+  if (!$("both").classList.contains("split")) $("map").scrollIntoView({ block: "start" });
+}
 
 function mark(place) {
   const index = found.indexOf(place);
@@ -187,19 +218,30 @@ function mark(place) {
 
 function drawMap() {
   points.clearLayers();
+  circles.clear();
   for (const place of found) {
-    const popup = document.createElement("div");
-    add(popup, "a", place.name, "name").href = page(place);
-    L.circleMarker([place.latitude, place.longitude], {
+    const circle = L.circleMarker([place.latitude, place.longitude], {
       radius: 7, color: "#fff", weight: 1.5, fillOpacity: 0.95, fillColor: COLORS[place.tone] || "#55625f",
-    }).bindPopup(popup).on("click", () => mark(place)).addTo(points);
+    }).bindPopup(() => popupOf(place)).on("click", () => mark(place)).addTo(points);
+    circles.set(place.id, circle);
   }
   if (found.length) map.fitBounds(points.getBounds(), { padding: [24, 24], maxZoom: 16, animate: false });
 }
 
-$("show-map").addEventListener("click", () => {
-  const open = $("map").hidden;
+// On a wide screen, the map is next to the list and stays there
+const wide = matchMedia("(min-width: 1440px)");
+function splitScreen() {
+  const split = wide.matches && !$("map").hidden;
+  $("both").classList.toggle("split", split);
+  document.querySelector("main").classList.toggle("full", split);
+  map?.invalidateSize();
+}
+wide.addEventListener("change", splitScreen);
+
+function openMap(open) {
+  if (open !== $("map").hidden) return;
   $("map").hidden = !open;
+  splitScreen();
   $("show-map").setAttribute("aria-expanded", open);
   if (map || !open) return map?.invalidateSize();
   map = L.map("map", { preferCanvas: true }).setView([0, 0], 1);
@@ -208,7 +250,8 @@ $("show-map").addEventListener("click", () => {
   }).addTo(map);
   points = L.featureGroup().addTo(map);
   drawMap();
-});
+}
+$("show-map").addEventListener("click", () => openMap($("map").hidden));
 
 $("more-filters").addEventListener("click", () => {
   const open = $("other-filters").classList.toggle("open");
